@@ -41,9 +41,25 @@
     else photoPreviewImg.removeAttribute('src');
   };
 
-  const openPanel = (name) => {
-    const panel = document.querySelector(`.eco-panel[data-panel="${name}"]`);
-    if (panel) panel.open = true;
+  const panelEl = (name) => document.querySelector(`.eco-panel[data-panel="${name}"]`);
+  const setPanelOpen = (name, open) => {
+    const panel = panelEl(name);
+    if (panel) panel.open = open;
+  };
+
+  // Panels 1 and 2 swap their titles to name the chosen bottle
+  // ("Alfamart 1.5L bottle selected"); the default title comes back for a
+  // new bottle. A profile name that already ends in "bottle" isn't doubled.
+  const titles = [...document.querySelectorAll('[data-cb-title]')].map((node) => ({
+    node,
+    plain: node.textContent,
+    chosen: node.dataset.chosenTitle || '',
+  }));
+  const setTitles = (name) => {
+    const clean = (name || '').trim().replace(/\s+bottle$/i, '');
+    titles.forEach(({ node, plain, chosen }) => {
+      node.textContent = clean && chosen ? chosen.replace('{name}', clean) : plain;
+    });
   };
 
   picker.addEventListener('change', () => {
@@ -56,9 +72,14 @@
       input.value = key === 'brand' ? value || '' : oneDecimal(value);
     });
     showPhoto(profile?.bottle_photo_url);
-    openPanel('bottle');
-    openPanel('specs');
-    document.querySelector('.eco-panel[data-panel="bottle"]')?.scrollIntoView({
+    setTitles(profile ? profile.label || profile.brand : '');
+
+    // A saved bottle is already measured: fold its two panels away and go
+    // straight to choosing parts. A new bottle opens them to be filled in.
+    setPanelOpen('bottle', !profile);
+    setPanelOpen('specs', !profile);
+    if (profile) setPanelOpen('components', true);
+    panelEl(profile ? 'components' : 'bottle')?.scrollIntoView({
       behavior: 'smooth',
       block: 'start',
     });

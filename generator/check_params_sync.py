@@ -112,6 +112,7 @@ def _checks(p: dict) -> list[tuple[str, str, float, float]]:
         # solar crossbar T + tilted panel (turtle_body v7.8.0-v7.10.3)
         ("p_solar_m3_pilot_d", "fin SOLAR_M3_PILOT_D", bf_ref.SOLAR_M3_PILOT_D),
         ("p_solar_panel_tilt", "fin SOLAR_PANEL_TILT", bf_ref.SOLAR_PANEL_TILT),
+        ("p_solar_panel_tilt_dir", "fin SOLAR_PANEL_TILT_DIR", bf_ref.SOLAR_PANEL_TILT_DIR),
         ("p_solar_panel_hole_inset", "fin SOLAR_PANEL_HOLE_INSET", bf_ref.SOLAR_PANEL_HOLE_INSET),
         ("p_solar_holder_h", "fin solar_holder_height(DEFAULTS)", bf_ref.solar_holder_height(bf)),
         ("p_solar_panel_screw_len", "fin panel_screw_len(DEFAULTS)", bf_ref.panel_screw_len(bf)),

@@ -86,6 +86,8 @@ STRINGS: Dict[str, Dict[str, str]] = {
     "rear": {"id": "belakang", "tr": "arka"},
     "panel {v}mm": {"id": "panel {v}mm", "tr": "panel {v}mm"},
     "Top surface cut at {a} deg so the panel sits flat on it,": {"id": "Permukaan atas dipotong {a} derajat agar panel menempel rata,", "tr": "Panel düz otursun diye üst yüzey {a} derece kesilir,"},
+    "low on the rear face, away from the body. Pilots run square to it.": {"id": "rendah di sisi belakang, menjauhi badan. Lubang pandu tegak lurus terhadapnya.", "tr": "arka yüzde, gövdeden uzakta alçak. Pilot delikler ona diktir."},
+    "Bevel the top edge {a} deg: {v}mm lower on the rear face.": {"id": "Miringkan tepi atas {a} derajat: {v}mm lebih rendah di sisi belakang.", "tr": "Üst kenara {a} derece pah kır: arka yüzde {v}mm daha alçak."},
     "low on the front (body) face. Pilots run square to it.": {"id": "rendah di sisi depan (badan). Lubang pandu tegak lurus terhadapnya.", "tr": "ön (gövde) yüzde alçak. Pilot delikler ona diktir."},
     "Bevel the top edge {a} deg: {v}mm lower on the front face.": {"id": "Miringkan tepi atas {a} derajat: {v}mm lebih rendah di sisi depan.", "tr": "Üst kenara {a} derece pah kır: ön yüzde {v}mm daha alçak."},
     "Inside corners: drill {d} tangent to both edges, then saw.": {"id": "Sudut dalam: bor {d} menyinggung kedua tepi, lalu gergaji.", "tr": "İç köşeler: iki kenara teğet {d} del, sonra kes."},

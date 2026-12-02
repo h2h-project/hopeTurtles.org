@@ -1,7 +1,7 @@
 // ==========================================================================
 //  GENERATED FILE -- DO NOT EDIT.
 //  Produced by build/build.py from components/Turtle_Head_Fin.scad
-//  Turtle Body version 7.12.0
+//  Turtle Body version 7.13.0
 //  Edit lib/ and src/ instead, then run: python3 build/build.py
 // ==========================================================================
 /*
@@ -506,14 +506,19 @@ function p_solar_m3_pilot_d()      = p_sail_m3_pilot_d();     // 2.8 in the cros
 // v7.10.3: was panel + t (16); the band-end 45 deg cuts leave too little wood
 // under a 16 mm screw 5 mm from the crossbar end.
 function p_solar_panel_screw_len() = ceil((p_solar_panel_t() + 0.75 * p_wood_t()) / 4) * 4;
-// v7.10.0: the panel tilts FORWARD (its edge toward the body, rear-local -X,
-// lowest) so rain runs off -- water pooled on the flat textured panel. The
+// v7.10.0: the panel tilts (v7.13.0: rear edge lowest, p_solar_panel_tilt_dir()) so rain runs off -- water pooled on the flat textured panel. The
 // yellow fin's top and the red crossbar's top edge are cut to the panel
 // plane; the screws stay square to the panel. 10 deg is the usual minimum
 // for rain shedding; 15 chosen (user, 2026-12-02) because single drops pin on
 // a textured surface and salt builds up. Not tested: check runoff with a
 // spray bottle on the real panel and adjust.
 function p_solar_panel_tilt()      = 15;    // degrees from horizontal
+// v7.13.0: WHICH edge is lowest (user, 2026-12-02). Tilted front-down
+// (v7.10.0-v7.12.2) the panel faced the body, where the sails shade it, so
+// it now tilts the other way: -1 = its REAR edge (away from the body,
+// rear-local +X) lowest, facing away from the sails; +1 = the front edge
+// (toward the body, -X) lowest, as before.
+function p_solar_panel_tilt_dir()  = -1;
 // v7.10.2: the red crossbar is a T ("dual L", user 2026-12-02) to cut its
 // wind profile: a full-length band p_solar_holder_band_h() deep under the
 // panel, and a central stem down to the bottom, p_solar_holder_stem_margin()

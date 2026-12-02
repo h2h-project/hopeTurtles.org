@@ -63,7 +63,7 @@ from back_fin_generator import (
     default_shaft_width as _bf_default_shaft_width,
     lock_from_clamp as _bf_lock_from_clamp,
     dimensions as _bf_dimensions,
-    SOLAR_M3_PILOT_D, SOLAR_PANEL_TILT, SOLAR_PANEL_HOLE_INSET,
+    SOLAR_M3_PILOT_D, SOLAR_PANEL_TILT, SOLAR_PANEL_SLOPE, SOLAR_PANEL_HOLE_INSET,
 )
 import math
 
@@ -157,20 +157,21 @@ class BackFinDerived:
     # turtle_body v7.0.0: centred collar-lock hole, nearer the shaft front.
     shaft_lock_hole_from_front: float
     # turtle_body v7.8.0-v7.10.3: the panel sits on ONE red crossbar (a T),
-    # centred on it and tilted forward; the fin top follows the panel plane.
+    # centred on it and tilted (rear edge low since v7.13.0); the fin top
+    # follows the panel plane.
     # The v7.3.0 front solar holder is gone.
     panel_pivot_z: float           # panel plane height over the crossbar centre
     fin_top_front: float           # fin top at its front (X = 0) edge
-    fin_top_rear: float            # fin top at its rear edge (= fin_height)
+    fin_top_rear: float            # fin top at its rear edge
     band_h: float                  # T band under the panel
     stem_half: float               # T stem half-width, around the fin slot
     end_cut: float                 # 45-degree cut off each band end's bottom corner
     corner_r: float                # stem/band inside-corner radius
-    bevel_rise: float              # top-edge bevel: rise across the board (t * tan(tilt))
+    bevel_rise: float              # top-edge bevel: rise across the board (t * |tan(tilt)|)
     panel_hole_y: float            # +- panel centre-hole screws from the crossbar centre
     panel_screw_len: float         # M3 length
     panel_pilot_depth: float       # along the (tilted) screw axis
-    panel_pilot_drift: float       # horizontal lean of the pilot across the board
+    panel_pilot_drift: float       # horizontal lean of the pilot across the board (signed, + = aft)
 
 
 def _shaft_holes(inputs, d) -> Tuple[Tuple[float, float], Tuple[float, float]]:
@@ -257,7 +258,7 @@ def derive_dimensions(inputs: BackFinInputs) -> BackFinDerived:
 
     return BackFinDerived(
         fin_width=fin_width,
-        fin_height=bf["fin_top_rear"],
+        fin_height=bf["fin_height"],
         fin_diagonal_rise=fin_diagonal_rise,
         fin_diagonal_run=fin_diagonal_run,
         shaft_length=shaft_length,
@@ -287,7 +288,7 @@ def derive_dimensions(inputs: BackFinInputs) -> BackFinDerived:
         stem_half=bf["stem_half"],
         end_cut=bf["end_cut"],
         corner_r=bf["corner_r"],
-        bevel_rise=t * math.tan(math.radians(SOLAR_PANEL_TILT)),
+        bevel_rise=t * abs(math.tan(math.radians(SOLAR_PANEL_SLOPE))),
         panel_hole_y=bf["panel_hole_y"],
         panel_screw_len=bf["panel_screw_len"],
         panel_pilot_depth=bf["panel_pilot_depth"],
@@ -355,7 +356,7 @@ def validate_inputs(inputs: BackFinInputs) -> List[str]:
         (d.panel_pilot_depth * math.cos(math.radians(SOLAR_PANEL_TILT))
          <= d.band_h - d.end_cut + (SOLAR_PANEL_HOLE_INSET - SOLAR_M3_PILOT_D / 2) - 2,
          "The panel screws would come too close to the holder's end cuts."),
-        (d.panel_pilot_drift / 2 + SOLAR_M3_PILOT_D / 2 <= t / 2 - 2,
+        (abs(d.panel_pilot_drift) / 2 + SOLAR_M3_PILOT_D / 2 <= t / 2 - 2,
          "The board is too thin for the tilted panel screws."),
         (inputs.shaft_hole_diameter < inputs.shaft_width,
          "The shaft's M5 holes are wider than the shaft."),
@@ -419,12 +420,12 @@ def _fin_solar_slot(inputs: BackFinInputs, d: BackFinDerived):
 
 
 def _fin_notches(inputs: BackFinInputs, d: BackFinDerived):
-    """Shaft slots, then the solar slot as a rect up to its taller (rear) wall."""
+    """Shaft slots, then the solar slot as a rect up to its taller wall."""
     x0, x1, z0 = _fin_solar_slot(inputs, d)
     return [
         (0.0, d.upper_shaft_z0 - inputs.half_lap_clearance / 2, d.joint_meet_x + inputs.half_lap_clearance / 2, d.joint_slot_opening),
         (0.0, d.lower_shaft_z0 - inputs.half_lap_clearance / 2, d.joint_meet_x + inputs.half_lap_clearance / 2, d.joint_slot_opening),
-        (x0, z0, x1 - x0, _fin_top(d, x1) - z0),
+        (x0, z0, x1 - x0, max(_fin_top(d, x0), _fin_top(d, x1)) - z0),
     ]
 
 
@@ -441,7 +442,8 @@ def _fin_outline(d: BackFinDerived):
 
 def _solar_cut_h(d: BackFinDerived) -> float:
     """Board height to saw: the top edge is then bevelled to the panel tilt,
-    from this height on the rear face down to H - rise on the front face."""
+    from this height on the high face down to H - rise on the low face
+    (the front face before v7.13.0, the rear face since)."""
     return d.solar_holder_height + d.bevel_rise / 2
 
 
@@ -479,8 +481,10 @@ def _solar_pilots(d: BackFinDerived):
 
 def _solar_notes(d: BackFinDerived, _tx=_EN):
     return [
-        _tx("Bevel the top edge {a} deg: {v}mm lower on the front face.",
-            a=f"{SOLAR_PANEL_TILT:g}", v=f"{d.bevel_rise:.1f}"),
+        (_tx("Bevel the top edge {a} deg: {v}mm lower on the rear face.",
+             a=f"{SOLAR_PANEL_TILT:g}", v=f"{d.bevel_rise:.1f}") if SOLAR_PANEL_SLOPE < 0 else
+         _tx("Bevel the top edge {a} deg: {v}mm lower on the front face.",
+             a=f"{SOLAR_PANEL_TILT:g}", v=f"{d.bevel_rise:.1f}")),
         _tx("Inside corners: drill {d} tangent to both edges, then saw.", d=f"⌀{2 * d.corner_r:g}"),
         _tx("2x {d} pilot DOWN from the top, {v}mm deep,", d=f"⌀{SOLAR_M3_PILOT_D:g}", v=f"{d.panel_pilot_depth:g}"),
         _tx("square to the bevel, {v}mm from each end.", v=f"{SOLAR_PANEL_HOLE_INSET:g}"),
@@ -762,7 +766,15 @@ def _fin_annotations(inputs: BackFinInputs, d: BackFinDerived, _tx=_EN):
         f"{_ceil_mm(d.fin_top_rear)}mm",
         {"ext1": (d.fin_width, 0), "ext2": (d.fin_width, d.fin_top_rear), "rotate_label": True},
     ))
-    labels.append(((d.fin_width / 2, d.fin_top_front - 8),
+    if d.fin_top_front > d.fin_top_rear:
+        # the front is the taller edge (rear-low panel, v7.13.0): give its
+        # height too, outside the two slot dimensions on the left
+        dims.append((
+            (-34, 0), (-34, d.fin_top_front),
+            f"{_ceil_mm(d.fin_top_front)}mm",
+            {"ext1": (0, 0), "ext2": (0, d.fin_top_front), "rotate_label": True, "label_side": "left"},
+        ))
+    labels.append(((d.fin_width / 2, _fin_top(d, d.fin_width / 2) - 8),
                    _tx("top slopes {a} deg", a=f"{SOLAR_PANEL_TILT:g}")))
 
     # --- Solar-panel-holder slot, cut in from the fin's top edge ---
@@ -813,13 +825,14 @@ def _draw_solar_side_view(c, inputs: BackFinInputs, d: BackFinDerived, x0: float
                           top_y: float, bottom_y: float, title_font: str, body_font: str, _tx=_EN) -> None:
     """End-on (side) view of the red T crossbar: the board thickness t across,
     its height up, and the top surface cut at the panel tilt (turtle_body
-    p_solar_panel_tilt(), 15 deg) -- t * tan(tilt) lower on the front (body)
-    face. The panel is drawn as a short stub resting on the cut, and one M3
+    p_solar_panel_tilt(), 15 deg) -- t * tan(tilt) lower on the low face: the
+    rear face since v7.13.0 (p_solar_panel_tilt_dir()), the front before. The panel is drawn as a short stub resting on the cut, and one M3
     pilot dashed, square to the cut and crossing the board centre at
     mid-depth (rf_panel_pilot_drift()). Drawn at its own, larger scale than
     the parts above so the bevel reads; it is a detail, not a cut shape."""
     t, H, Ht, rise = inputs.wood_thickness, d.solar_holder_height, _solar_cut_h(d), d.bevel_rise
-    th = math.radians(SOLAR_PANEL_TILT)
+    th = math.radians(SOLAR_PANEL_SLOPE)            # signed: + rises toward the rear
+    rear_low = SOLAR_PANEL_SLOPE < 0
     pt = inputs.solar_panel_thickness
     stub = 1.5 * t                                   # panel stub, each side of the centre, along the cut
     lift = 4.0                                       # panel drawn lifted off the cut (exploded) so the cut shows
@@ -844,7 +857,8 @@ def _draw_solar_side_view(c, inputs: BackFinInputs, d: BackFinDerived, x0: float
     c.drawString(x0 + 4, top_y - 10, _tx("Solar Panel Holder - side view"))
 
     # The board, end on.
-    profile = [(-t / 2, 0.0), (t / 2, 0.0), (t / 2, Ht), (-t / 2, Ht - rise)]
+    hf, hr = H - t / 2 * math.tan(th), H + t / 2 * math.tan(th)   # front / rear face tops
+    profile = [(-t / 2, 0.0), (t / 2, 0.0), (t / 2, hr), (-t / 2, hf)]
     c.setStrokeColor(colors.HexColor("#333333"))
     c.setLineWidth(0.8)
     path = c.beginPath()
@@ -872,29 +886,44 @@ def _draw_solar_side_view(c, inputs: BackFinInputs, d: BackFinDerived, x0: float
     c.line(*P(a), *P(b))
     c.setDash()
 
-    # 15-degree angle: horizontal reference off the front top corner + arc.
-    fx, fy = P((-t / 2, Ht - rise))
+    # Tilt angle: horizontal reference off the LOW top corner + arc, opening
+    # toward the board (rightward from the front corner, leftward from the rear).
+    lx = t / 2 if rear_low else -t / 2
+    fx, fy = P((lx, Ht - rise))
     r = t * s * 0.8
+    sgn = -1 if rear_low else 1
     c.setStrokeColor(colors.HexColor("#bbbbbb"))
     c.setLineWidth(0.3)
-    c.line(fx, fy, fx + t * s, fy)
+    c.line(fx, fy, fx + sgn * t * s, fy)
     c.setStrokeColor(colors.HexColor("#777777"))
     c.setLineWidth(0.5)
-    c.arc(fx - r, fy - r, fx + r, fy + r, 0, SOLAR_PANEL_TILT)
+    if rear_low:
+        c.arc(fx - r, fy - r, fx + r, fy + r, 180 - SOLAR_PANEL_TILT, SOLAR_PANEL_TILT)
+    else:
+        c.arc(fx - r, fy - r, fx + r, fy + r, 0, SOLAR_PANEL_TILT)
     c.setFont(body_font, 6.5)
     c.setFillColor(colors.HexColor("#333333"))
-    c.drawRightString(fx - 14, fy - 10, f"{SOLAR_PANEL_TILT:g}°")
+    if rear_low:
+        c.drawString(fx + 14, fy - 10, f"{SOLAR_PANEL_TILT:g}°")
+    else:
+        c.drawRightString(fx - 14, fy - 10, f"{SOLAR_PANEL_TILT:g}°")
 
-    # Heights: front face on the left, rear face on the right; the rise.
+    # Heights: front face on the left, rear face on the right; the rise,
+    # dimensioned on the high face's side.
     x_l, x_r = P((-t / 2, 0))[0], P((t / 2, 0))[0]
     y0 = P((0, 0))[1]
-    _draw_dimension_line(c, x_l - 10, y0, x_l - 10, fy, f"{_ceil_mm(Ht - rise)}mm", font=body_font, size=5.5,
-                         label_side="left", ext1=(x_l, y0), ext2=(fx, fy))
-    rx_top = P((t / 2, Ht))[1]
-    _draw_dimension_line(c, x_r + 10, y0, x_r + 10, rx_top, f"{_ceil_mm(Ht)}mm", font=body_font, size=5.5,
-                         ext1=(x_r, y0), ext2=(x_r, rx_top))
-    _draw_dimension_line(c, x_r + 30, fy, x_r + 30, rx_top, f"{rise:.1f}mm", font=body_font, size=5.5,
-                         ext1=(x_r, fy), ext2=(x_r, rx_top))
+    yl, yr = P((-t / 2, hf))[1], P((t / 2, hr))[1]
+    _draw_dimension_line(c, x_l - 10, y0, x_l - 10, yl, f"{_ceil_mm(hf)}mm", font=body_font, size=5.5,
+                         label_side="left", ext1=(x_l, y0), ext2=(x_l, yl))
+    _draw_dimension_line(c, x_r + 10, y0, x_r + 10, yr, f"{_ceil_mm(hr)}mm", font=body_font, size=5.5,
+                         ext1=(x_r, y0), ext2=(x_r, yr))
+    y_lo, y_hi = min(yl, yr), max(yl, yr)
+    if rear_low:
+        _draw_dimension_line(c, x_l - 30, y_lo, x_l - 30, y_hi, f"{rise:.1f}mm", font=body_font, size=5.5,
+                             label_side="left", ext1=(x_r, y_lo), ext2=(x_l, y_hi))
+    else:
+        _draw_dimension_line(c, x_r + 30, y_lo, x_r + 30, y_hi, f"{rise:.1f}mm", font=body_font, size=5.5,
+                             ext1=(x_l, y_lo), ext2=(x_r, y_hi))
     # Board thickness.
     _draw_dimension_line(c, x_l, y0 - 10, x_r, y0 - 10, f"{_ceil_mm(t)}mm", font=body_font, size=5.5, offset=-12,
                          ext1=(x_l, y0), ext2=(x_r, y0))
@@ -907,7 +936,8 @@ def _draw_solar_side_view(c, inputs: BackFinInputs, d: BackFinDerived, x0: float
 
     cy = y0 - 34
     for line in (_tx("Top surface cut at {a} deg so the panel sits flat on it,", a=f"{SOLAR_PANEL_TILT:g}"),
-                 _tx("low on the front (body) face. Pilots run square to it.")):
+                 (_tx("low on the rear face, away from the body. Pilots run square to it.") if rear_low
+                  else _tx("low on the front (body) face. Pilots run square to it."))):
         c.drawString(x0 + 4, cy, line)
         cy -= 6.5
 

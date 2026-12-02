@@ -78,10 +78,14 @@ SCREW_SIDE_OFFSET = SCREW_SIDE_OFFSET_MM  # 17; was 25 until turtle_body v4.2.0
 
 # Solar panel support (turtle_body v7.8.0-v7.10.3). ONE red crossbar, a T,
 # carries the panel through the panel's own two centre holes; the v7.3.0 front
-# solar holder is gone. The panel is centred on the crossbar and tilted
-# forward so rain runs off. All from turtle_body lib/params.scad:
+# solar holder is gone. The panel is centred on the crossbar and tilted so
+# rain runs off; since v7.13.0 its REAR edge is lowest, so it faces away from
+# the sails that shaded it. All from turtle_body lib/params.scad:
 SOLAR_HOLDER_DROP = 10.0        # p_solar_holder_h() = p_fin_board_w() - 10
-SOLAR_PANEL_TILT = 15.0         # p_solar_panel_tilt(), degrees, front (-X) lower
+SOLAR_PANEL_TILT = 15.0         # p_solar_panel_tilt(), degrees from horizontal
+SOLAR_PANEL_TILT_DIR = -1       # p_solar_panel_tilt_dir(): -1 rear edge lowest (v7.13.0), +1 front edge lowest
+# Signed slope angle, positive rising toward the rear (+X): turtle_body rf_panel_tilt().
+SOLAR_PANEL_SLOPE = SOLAR_PANEL_TILT_DIR * SOLAR_PANEL_TILT
 SOLAR_PANEL_HOLE_INSET = 5.0    # p_solar_panel_hole_inset(): hole centre in from the long edge
 SOLAR_M3_PILOT_D = 2.8          # p_solar_m3_pilot_d(): pilots in the crossbar's top edge
 BAND_H_T = 2.0                  # p_solar_holder_band_h() = 2t: the band under the panel
@@ -178,10 +182,10 @@ def dimensions(p: dict[str, float]) -> dict[str, float]:
     holder_h = solar_holder_height(p)
     pivot = upper + holder_h                      # rf_fin_height(): panel plane over the crossbar centre
     cx = rear + t/2                               # rf_panel_cx()
-    slope = math.tan(math.radians(SOLAR_PANEL_TILT))
+    slope = math.tan(math.radians(SOLAR_PANEL_SLOPE))
     clear = p.get("solar_slot_clearance", 0.2)
     pilot = panel_screw_len(p) - p["solar_panel_thickness"] + 2   # rf_panel_pilot_depth()
-    drift = pilot * math.sin(math.radians(SOLAR_PANEL_TILT))      # rf_panel_pilot_drift()
+    drift = pilot * math.sin(math.radians(SOLAR_PANEL_SLOPE))     # rf_panel_pilot_drift(), signed
     hole_from_front = p.get("shaft_hole_from_front")
     if hole_from_front is None:
         hole_from_front = default_shaft_hole_from_front(p)
@@ -191,7 +195,7 @@ def dimensions(p: dict[str, float]) -> dict[str, float]:
                 panel_pivot_z=pivot,
                 fin_top_front=pivot + (0 - cx)*slope,        # rf_fin_top_front()
                 fin_top_rear=pivot + (width - cx)*slope,     # rf_fin_top_rear()
-                fin_height=pivot + (width - cx)*slope,       # overall (rear) height
+                fin_height=pivot + max((0 - cx)*slope, (width - cx)*slope),  # overall: the taller edge
                 solar_holder_height=holder_h,
                 solar_slot_depth=holder_h/2,
                 band_h=BAND_H_T*t,
@@ -236,7 +240,7 @@ def validate(p: dict[str, float]) -> None:
         (d["panel_pilot_depth"]*math.cos(math.radians(SOLAR_PANEL_TILT))
          <= d["band_h"]-d["end_cut"]+(SOLAR_PANEL_HOLE_INSET-SOLAR_M3_PILOT_D/2)-2,
          "Panel screw pilot too close to the band-end cut"),
-        (d["panel_pilot_drift"]/2+SOLAR_M3_PILOT_D/2<=t/2-2, "Tilted panel pilot breaks out of the crossbar"),
+        (abs(d["panel_pilot_drift"])/2+SOLAR_M3_PILOT_D/2<=t/2-2, "Tilted panel pilot breaks out of the crossbar"),
         (p["shaft_hole_diameter"]<p["shaft_width"], "M5 hole wider than the shaft"),
         (d["shaft_lock_hole_from_front"]>p["shaft_hole_diameter"]/2 and
          d["shaft_front_x"]+p["shaft_hole_from_front"]+p["shaft_hole_diameter"]/2<0,

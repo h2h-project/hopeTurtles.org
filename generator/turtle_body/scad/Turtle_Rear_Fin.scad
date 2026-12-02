@@ -1,7 +1,7 @@
 // ==========================================================================
 //  GENERATED FILE -- DO NOT EDIT.
 //  Produced by build/build.py from components/Turtle_Rear_Fin.scad
-//  Turtle Body version 7.12.0
+//  Turtle Body version 7.13.0
 //  Edit lib/ and src/ instead, then run: python3 build/build.py
 // ==========================================================================
 /*
@@ -496,14 +496,19 @@ function p_solar_m3_pilot_d()      = p_sail_m3_pilot_d();     // 2.8 in the cros
 // v7.10.3: was panel + t (16); the band-end 45 deg cuts leave too little wood
 // under a 16 mm screw 5 mm from the crossbar end.
 function p_solar_panel_screw_len() = ceil((p_solar_panel_t() + 0.75 * p_wood_t()) / 4) * 4;
-// v7.10.0: the panel tilts FORWARD (its edge toward the body, rear-local -X,
-// lowest) so rain runs off -- water pooled on the flat textured panel. The
+// v7.10.0: the panel tilts (v7.13.0: rear edge lowest, p_solar_panel_tilt_dir()) so rain runs off -- water pooled on the flat textured panel. The
 // yellow fin's top and the red crossbar's top edge are cut to the panel
 // plane; the screws stay square to the panel. 10 deg is the usual minimum
 // for rain shedding; 15 chosen (user, 2026-12-02) because single drops pin on
 // a textured surface and salt builds up. Not tested: check runoff with a
 // spray bottle on the real panel and adjust.
 function p_solar_panel_tilt()      = 15;    // degrees from horizontal
+// v7.13.0: WHICH edge is lowest (user, 2026-12-02). Tilted front-down
+// (v7.10.0-v7.12.2) the panel faced the body, where the sails shade it, so
+// it now tilts the other way: -1 = its REAR edge (away from the body,
+// rear-local +X) lowest, facing away from the sails; +1 = the front edge
+// (toward the body, -X) lowest, as before.
+function p_solar_panel_tilt_dir()  = -1;
 // v7.10.2: the red crossbar is a T ("dual L", user 2026-12-02) to cut its
 // wind profile: a full-length band p_solar_holder_band_h() deep under the
 // panel, and a central stem down to the bottom, p_solar_holder_stem_margin()
@@ -735,7 +740,8 @@ function rf_fin_width()     = p_fin_board_w();   // 95 -- one board wide (v5.7.0
 // 3d - 3t (the pre-v7.8.0 fin top less the old 3t holder).
 // v7.10.0: the panel plane is tilted (rf_panel_z_at()); rf_fin_height() is
 // now its height over the red crossbar's centre line (the pivot). The fin
-// top is cut to that plane: lower at its front edge, higher at its rear.
+// top is cut to that plane: since v7.13.0 higher at its front edge (toward
+// the body), lower at its rear -- the panel's rear edge is lowest.
 function rf_fin_height()    = rf_upper_shaft_z0() + rf_solar_holder_h();          // 311 (252 before v7.8.0)
 function rf_diag()          = (2/3) * p_bottle_d();                              // 54.667
 function rf_shaft_length()  = p_rear_shaft_len();                               // 403 (418 v5.3.0-v5.6.0)
@@ -764,17 +770,28 @@ function rf_solar_meet_z()     = rf_upper_shaft_z0() + rf_solar_slot_depth();
 function rf_panel_cx()         = rf_solar_notch_x0() + rf_t() / 2;                   // 77 (crossbar centre = tilt pivot)
 function rf_panel_hole_y()     = p_solar_panel_w() / 2 - p_solar_panel_hole_inset(); // 69
 function rf_panel_pilot_depth() = p_solar_panel_screw_len() - p_solar_panel_t() + 2; // 15.5
-// v7.10.0 tilt: panel underside plane, rising toward +X (aft); front lower.
-function rf_panel_tilt()       = p_solar_panel_tilt();                                // 15
+// v7.10.0 tilt: panel underside plane. rf_panel_tilt() is the SIGNED slope
+// angle, positive rising toward +X (aft). v7.13.0: p_solar_panel_tilt_dir()
+// = -1, so it falls toward the rear (-15) and the panel faces away from the
+// sails; +1 restores the v7.10.0 front-down tilt.
+function rf_panel_tilt()       = p_solar_panel_tilt_dir() * p_solar_panel_tilt();   // -15
 function rf_panel_z_at(x)      = rf_fin_height() + (x - rf_panel_cx()) * tan(rf_panel_tilt());
 // The screws are square to the panel, so they lean 15 deg inside the 12 mm
-// crossbar. The hole line is set forward of the crossbar centre by half the
-// pilot's horizontal drift, so each pilot crosses the centre at mid-depth.
-function rf_panel_pilot_drift() = rf_panel_pilot_depth() * sin(rf_panel_tilt());    // 4.0
-function rf_panel_hole_x()     = rf_panel_cx() - rf_panel_pilot_drift() / 2;        // 75.0
+// crossbar. The hole line is set off the crossbar centre by half the pilot's
+// horizontal drift (aft of it when the rear is low), so each pilot crosses
+// the centre at mid-depth.
+function rf_panel_pilot_drift() = rf_panel_pilot_depth() * sin(rf_panel_tilt());    // -3.1 (signed; M3 x 12 pilot)
+function rf_panel_hole_x()     = rf_panel_cx() - rf_panel_pilot_drift() / 2;        // 78.6 (75.4 front-down)
 function rf_panel_x0()         = rf_panel_hole_x() - p_solar_panel_h() / 2 * cos(rf_panel_tilt()); // front edge (plan)
-function rf_fin_top_front()    = rf_panel_z_at(0);                                   // 290.4
-function rf_fin_top_rear()     = rf_panel_z_at(rf_fin_width());                      // 315.8
+function rf_fin_top_front()    = rf_panel_z_at(0);                                   // 321.6 (280.4 front-down)
+function rf_fin_top_rear()     = rf_panel_z_at(rf_fin_width());                      // 296.2 (305.8 front-down)
+// the fin's top over the solar slot (the slot must open through it)
+function rf_fin_top_at_slot(clear = 0) =
+    max(rf_panel_z_at(rf_solar_notch_x0() - clear / 2),
+        rf_panel_z_at(rf_solar_notch_x0() + rf_t() + clear / 2));
+// the panel's lowest edge, whichever end it is (plan X, and height)
+function rf_panel_x1()         = rf_panel_x0() + p_solar_panel_h() * cos(rf_panel_tilt()); // rear edge (plan)
+function rf_panel_low_z()      = min(rf_panel_z_at(rf_panel_x0()), rf_panel_z_at(rf_panel_x1()));
 
 // Place children in the panel's own frame: origin on its underside at the
 // middle of its hole line, X along the panel (aft), Z normal to it (up).
@@ -824,12 +841,13 @@ module rf_assert_valid(half_lap, solar_clear, hole_from_front, hole_d) {
     assert(p_solar_m3_pilot_d() < t / 2,
            "rear_fin: panel M3 pilot too wide for the crossbar edge.");
     // tilt: the leaning pilot keeps >= 2 mm of wood each side in the crossbar
-    assert(rf_panel_tilt() >= 0 && rf_panel_tilt() < 45, "rear_fin: panel tilt out of range.");
-    assert(rf_panel_pilot_drift() / 2 + p_solar_m3_pilot_d() / 2 <= t / 2 - 2,
+    assert(p_solar_panel_tilt() >= 0 && p_solar_panel_tilt() < 45, "rear_fin: panel tilt out of range.");
+    assert(abs(p_solar_panel_tilt_dir()) == 1, "rear_fin: p_solar_panel_tilt_dir() must be +1 or -1.");
+    assert(abs(rf_panel_pilot_drift()) / 2 + p_solar_m3_pilot_d() / 2 <= t / 2 - 2,
            "rear_fin: tilted panel M3 pilot breaks out of the crossbar faces.");
-    // the panel's low (front) edge stays clear above the upper green shaft
-    assert(rf_panel_z_at(rf_panel_x0()) > rf_upper_shaft_z0() + t + 10,
-           "rear_fin: tilted panel's front edge comes down onto the upper shaft.");
+    // the panel's low edge stays clear above the upper green shaft
+    assert(rf_panel_low_z() > rf_upper_shaft_z0() + t + 10,
+           "rear_fin: tilted panel's low edge comes down onto the upper shaft.");
 }
 
 module rear_fin_blank(half_lap = p_fit_clearance(), solar_clear = p_fit_clearance(),
@@ -850,7 +868,7 @@ module rear_fin_blank(half_lap = p_fit_clearance(), solar_clear = p_fit_clearanc
             translate([rf_solar_notch_x0() - solar_clear / 2,
                        rf_solar_meet_z() - solar_clear / 2])
                 square([t + solar_clear,
-                        rf_fin_top_rear() - rf_solar_meet_z() + solar_clear / 2 + eps]);
+                        rf_fin_top_at_slot(solar_clear) - rf_solar_meet_z() + solar_clear / 2 + eps]);
         }
 }
 
@@ -888,7 +906,7 @@ module solar_panel_holder(solar_clear = p_fit_clearance(), fn = undef,
     t = rf_t(); eps = p_eps();
     nn = fn == undef ? p_fn_wood() : fn;
     L = rf_solar_holder_len(); H = rf_solar_holder_h();
-    Ht = H + t * tan(rf_panel_tilt());            // before the top bevel
+    Ht = H + t * abs(tan(rf_panel_tilt()));       // before the top bevel
     zt = rf_solar_band_z(); f = rf_solar_stem_half(solar_clear);
     c = p_solar_holder_end_cut(); r = p_solar_holder_corner_r();
     wood_color("red", colored, p_wood_shade_rear_fin()) difference() {

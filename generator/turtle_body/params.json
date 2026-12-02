@@ -189,6 +189,7 @@
   "p_solar_m3_pilot_d": 2.8,
   "p_solar_panel_screw_len": 12,
   "p_solar_panel_tilt": 15,
+  "p_solar_panel_tilt_dir": -1,
   "p_solar_holder_band_h": 24,
   "p_solar_holder_stem_margin": 24,
   "p_solar_holder_end_cut": 12,
@@ -237,5 +238,5 @@
     0.26,
     0.17
   ],
-  "version": "7.12.0"
+  "version": "7.13.0"
 }

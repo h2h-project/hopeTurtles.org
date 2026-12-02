@@ -4,6 +4,7 @@
   // Only what the page script needs to prefill Panels 1-2 from a saved profile.
   const profileData = profiles.map((p) => ({
     profile_id: p.profile_id,
+    label: p.label,
     brand: p.brand,
     volume_ml: p.volume_ml,
     diameter_mm: p.diameter_mm,
@@ -17,9 +18,10 @@
   const components = [
     { key: 'cage', title: t.cbgen_part_cage, desc: t.cbgen_part_cage_desc },
     { key: 'cap', title: t.cbgen_part_cap, desc: t.cbgen_part_cap_desc },
-    { key: 'mold', title: t.cbgen_part_mold, desc: t.cbgen_part_mold_desc },
-    { key: 'shaft', title: t.cbgen_part_shaft, desc: t.cbgen_part_shaft_desc },
-    { key: 'servo', title: t.cbgen_part_servo, desc: t.cbgen_part_servo_desc, comingSoon: true },
+    { key: 'plug', title: t.cbgen_part_plug, desc: t.cbgen_part_plug_desc },
+    { key: 'ballast', title: t.cbgen_part_ballast, desc: t.cbgen_part_ballast_desc },
+    { key: 'boards', title: t.cbgen_part_boards, desc: t.cbgen_part_boards_desc },
+    { key: 'gear', title: t.cbgen_part_gear, desc: t.cbgen_part_gear_desc, comingSoon: true },
   ];
 %>
 <main id="main" class="layout generate-page cbgen-page">
@@ -27,14 +29,6 @@
     <div class="generate-banner__inner">
       <div class="generate-banner__content">
         <div class="generate-banner__intro">
-          <div class="eco-dev-notice eco-dev-notice--top" role="status">
-            <i class="fa-solid fa-flask" aria-hidden="true"></i>
-            <span>
-              <strong><%= t.cbgen_notice_title %></strong>
-              <%= t.cbgen_notice_body %>
-            </span>
-          </div>
-
           <div class="generate-intro">
             <h1><%= t.cbgen_title %></h1>
             <p><%= t.cbgen_hero_blurb %></p>
@@ -66,7 +60,7 @@
         </div>
 
         <figure class="generate-banner__media generate-banner__media--product">
-          <img src="/images/control-tower-preview.webp" alt="" loading="lazy" />
+          <img src="/images/control-tower-preview2.webp" alt="" loading="lazy" />
         </figure>
       </div>
     </div>
@@ -80,7 +74,7 @@
         <summary class="eco-panel__head">
           <span class="eco-panel__step">1</span>
           <span class="eco-panel__heading">
-            <span class="eco-panel__title"><%= t.cbgen_p1_title %></span>
+            <span class="eco-panel__title" data-cb-title data-chosen-title="<%= t.cbgen_p1_title_chosen %>"><%= t.cbgen_p1_title %></span>
             <span class="eco-panel__desc"><%= t.cbgen_p1_desc %></span>
           </span>
           <i class="fa-solid fa-chevron-down eco-panel__chevron" aria-hidden="true"></i>
@@ -124,7 +118,7 @@
         <summary class="eco-panel__head">
           <span class="eco-panel__step">2</span>
           <span class="eco-panel__heading">
-            <span class="eco-panel__title"><%= t.cbgen_p2_title %></span>
+            <span class="eco-panel__title" data-cb-title data-chosen-title="<%= t.cbgen_p2_title_chosen %>"><%= t.cbgen_p2_title %></span>
             <span class="eco-panel__desc"><%= t.cbgen_p2_desc %></span>
           </span>
           <i class="fa-solid fa-chevron-down eco-panel__chevron" aria-hidden="true"></i>
@@ -193,7 +187,7 @@
             <div class="eco-panel__text">
               <p><%= t.cbgen_p3_body %></p>
               <ul class="eco-fab-list">
-                <% components.forEach((part) => { %>
+                <% components.forEach((part, index) => { %>
                 <li class="eco-fab-option<%= part.comingSoon ? ' eco-fab-option--unavailable cbgen-option--soon' : '' %>">
                   <span class="eco-fab-option__info">
                     <span class="eco-fab-option__title">
@@ -209,7 +203,7 @@
                       name="components"
                       value="<%= part.key %>"
                       aria-label="<%= part.title %>"
-                      <%= part.comingSoon ? 'disabled' : 'checked' %>
+                      <%= part.comingSoon ? 'disabled' : (index === 0 ? 'checked' : '') %>
                     />
                     <span class="ht-toggle__slider" aria-hidden="true"></span>
                   </label>
