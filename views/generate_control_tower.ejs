@@ -240,13 +240,17 @@
                 </label>
               </div>
               <ul class="eco-fab-list">
-                <li class="eco-fab-option">
+                <%# STL needs an OpenSCAD render per part on the server: not built yet. %>
+                <li class="eco-fab-option eco-fab-option--unavailable cbgen-option--soon">
                   <span class="eco-fab-option__info">
-                    <span class="eco-fab-option__title"><%= t.cbgen_fmt_stl %></span>
+                    <span class="eco-fab-option__title">
+                      <%= t.cbgen_fmt_stl %>
+                      <span class="build-badge"><%= t.cbgen_coming_soon %></span>
+                    </span>
                     <span class="eco-fab-option__desc"><%= t.cbgen_fmt_stl_desc %></span>
                   </span>
                   <label class="ht-toggle">
-                    <input type="checkbox" id="cb-fmt-stl" name="formats" value="stl" aria-label="STL" checked />
+                    <input type="checkbox" id="cb-fmt-stl" name="formats" value="stl" aria-label="STL" disabled />
                     <span class="ht-toggle__slider" aria-hidden="true"></span>
                   </label>
                 </li>
@@ -256,7 +260,7 @@
                     <span class="eco-fab-option__desc"><%= t.cbgen_fmt_scad_desc %></span>
                   </span>
                   <label class="ht-toggle">
-                    <input type="checkbox" id="cb-fmt-scad" name="formats" value="scad" aria-label="SCAD" />
+                    <input type="checkbox" id="cb-fmt-scad" name="formats" value="scad" aria-label="SCAD" checked />
                     <span class="ht-toggle__slider" aria-hidden="true"></span>
                   </label>
                 </li>
@@ -273,12 +277,14 @@
         <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i> <%= t.cbgen_submit %>
       </button>
     </div>
-    <div class="eco-dev-notice" data-cb-pending hidden role="status">
-      <i class="fa-solid fa-flask" aria-hidden="true"></i>
-      <span><%= t.cbgen_submit_pending %></span>
-    </div>
+    <div class="eco-results" id="cb-results" aria-live="polite"></div>
   </form>
 </main>
 <%# `<` is escaped so a string containing markup cannot close this tag early. %>
 <script id="cb-profiles" type="application/json"><%- JSON.stringify(profileData).replace(/</g, '\\u003c') %></script>
+<%
+  const cbStrings = {};
+  ["cbgen_generating", "cbgen_submit", "cbgen_res_error_title", "cbgen_res_ready_lede", "gen_res_ready_title", "gen_res_retention", "cbgen_part_cage", "cbgen_part_cap", "cbgen_part_plug", "cbgen_file_ballast_tray", "cbgen_file_ballast_lid", "cbgen_file_boards", "cbgen_file_board_spacer"].forEach((key) => { cbStrings[key] = t[key]; });
+%>
+<script id="cb-i18n" type="application/json"><%- JSON.stringify(cbStrings).replace(/</g, '\\u003c') %></script>
 <%- include('partials/footer', { pageScripts: ['/js/control-tower-generate.js'] }) %>

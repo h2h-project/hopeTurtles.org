@@ -1407,6 +1407,74 @@
     };
   };
 
+  // --- Panel view after choosing a design ------------------------------------
+  // Same mechanism as /turtles/generate_control_tower: a loaded design's
+  // bottle is already measured, so Panels 1-2 fold away and their titles name
+  // the bottle ("Alfamart 1.5L bottle selected"). Panel 3 (material) stays
+  // folded if the design already filled it; the first panel still needing
+  // the user (3 if incomplete, else 4, the component type) opens and takes
+  // focus. "New design" restores the default titles and opens Panels 1-2.
+  const panelEl = (name) =>
+    document.querySelector(`.eco-panel[data-panel="${name}"]`);
+  const setPanelOpen = (name, open) => {
+    const panel = panelEl(name);
+    if (panel) panel.open = open;
+  };
+  const panelTitles = [...document.querySelectorAll("[data-eco-title]")].map(
+    (node) => ({
+      node,
+      plain: node.textContent,
+      chosen: node.dataset.chosenTitle || "",
+    }),
+  );
+  const setPanelTitles = (name) => {
+    // A design name that already ends in "bottle" isn't doubled.
+    const clean = (name || "").trim().replace(/\s+bottle$/i, "");
+    panelTitles.forEach(({ node, plain, chosen }) => {
+      node.textContent =
+        clean && chosen ? chosen.replace("{name}", clean) : plain;
+    });
+  };
+  const MATERIAL_FIELDS = ["eco-material", "eco-thickness", "eco-board-max-width"];
+  const materialFilled = () =>
+    MATERIAL_FIELDS.every((id) => el(id) && String(el(id).value).trim() !== "");
+
+  const focusPanel = (name) => {
+    const panel = panelEl(name);
+    if (!panel) return;
+    panel.open = true;
+    panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    // Focus the first empty field (or the panel heading) without a second,
+    // competing scroll.
+    const target =
+      [...panel.querySelectorAll("input:not([type=hidden]), select")].find(
+        (field) => !field.disabled && String(field.value).trim() === "",
+      ) || panel.querySelector("summary");
+    if (target) target.focus({ preventScroll: true });
+  };
+
+  const showDesignView = (design) => {
+    const snapshot = designSnapshot(design);
+    setPanelTitles(
+      (loadedDesign && loadedDesign.label) || snapshot.label || snapshot.brand,
+    );
+    setPanelOpen("bottle", false);
+    setPanelOpen("specs", false);
+    if (materialFilled()) {
+      setPanelOpen("material", false);
+      focusPanel("type");
+    } else {
+      focusPanel("material");
+    }
+  };
+
+  const showNewDesignView = () => {
+    setPanelTitles("");
+    setPanelOpen("bottle", true);
+    setPanelOpen("specs", true);
+    panelEl("bottle")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   const loadDesignById = async (designId) => {
     try {
       const response = await fetch(
@@ -1415,6 +1483,7 @@
       const body = await response.json().catch(() => ({}));
       if (!response.ok || !body.success) return false;
       applyDesignToForm(body.data);
+      showDesignView(body.data);
       return true;
     } catch {
       return false;
@@ -1443,6 +1512,7 @@
 
       if (!designPicker.value) {
         loadedDesign = null;
+        showNewDesignView();
         return;
       }
       loadDesignById(designPicker.value);

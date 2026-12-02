@@ -66,6 +66,17 @@ export const PART_QUANTITIES_BY_TYPE = {
   head_fin: [
     { key: 'head_fin', part: 'Head Fin', quantity: 1 },
     { key: 'head_fin_slat', part: 'Head Fin Slat', quantity: 2 }
+  ],
+  // 3D-printed (plus the wooden board spacer); the page generates only the
+  // components the builder switched on, so this is the full set.
+  control_tower: [
+    { key: 'turtle_cage', part: 'Turtle Cage', quantity: 1 },
+    { key: 'control_cap', part: 'Control Cap', quantity: 1 },
+    { key: 'bottom_plug', part: 'Bottom Plug', quantity: 1 },
+    { key: 'ballast_container_tray', part: 'Ballast Container Tray', quantity: 1 },
+    { key: 'ballast_container_lid', part: 'Ballast Container Lid', quantity: 1 },
+    { key: 'circuit_board', part: 'Circuit Board', quantity: 2 },
+    { key: 'board_spacer', part: 'Board Spacer', quantity: 1 }
   ]
 };
 
@@ -119,7 +130,8 @@ const FIELD_MAPPERS = {
   ballast: (body) => mapBallastFields(body),
   sails: (body) => mapSailsFields(body),
   sail_cutout: (body) => mapSailCutoutFields(body),
-  head_fin: (body) => mapHeadFinFields(body)
+  head_fin: (body) => mapHeadFinFields(body),
+  control_tower: (body) => mapControlTowerFields(body)
 };
 
 export const mapFormFields = (body = {}) =>
@@ -632,6 +644,69 @@ const mapSailCutoutFields = (body = {}) => {
   };
 };
 
+// Control tower (/turtles/generate_control_tower): 3D-printed parts, one SCAD
+// per chosen component (generator/objects/control_tower.py). Only the plug's
+// mouth and the ballast container follow the bottle; the rest is sized to the
+// PVC pipe. Height is optional (it only reaches the ballast container).
+const CONTROL_TOWER_COMPONENTS = ['cage', 'cap', 'plug', 'ballast', 'boards'];
+const CONTROL_TOWER_FORMATS = ['scad']; // STL not yet: needs an OpenSCAD render
+
+const mapControlTowerFields = (body = {}) => {
+  const errors = [];
+
+  const brand = String(body.brand ?? '').trim();
+  if (!brand) errors.push('Please tell us the bottle brand.');
+  if (brand.length > 60) errors.push('Bottle brand must be 60 characters or fewer.');
+
+  const numbers = {};
+  for (const key of ['diameter', 'cap', 'collar', 'capHeight', 'topTapper']) {
+    const parsed = toNumber(body[key]);
+    if (parsed === null) errors.push(`Missing value: ${key}.`);
+    else if (Number.isNaN(parsed)) errors.push(`${key} must be a number.`);
+    else numbers[key] = parsed;
+  }
+
+  const optional = {};
+  const height = toNumber(body.height);
+  if (height !== null) {
+    if (Number.isNaN(height)) errors.push('height must be a number.');
+    else optional.bottle_height = height;
+  }
+  const clearance = toNumber(body.clearance);
+  if (clearance !== null) {
+    if (Number.isNaN(clearance)) errors.push('clearance must be a number.');
+    else optional.print_clearance = clearance;
+  }
+
+  const asList = (value) => (Array.isArray(value) ? value : value ? [value] : []).map(String);
+  const components = CONTROL_TOWER_COMPONENTS.filter((c) => asList(body.components).includes(c));
+  if (!components.length) errors.push('Choose at least one component.');
+
+  const formats = CONTROL_TOWER_FORMATS.filter((f) => asList(body.formats).includes(f));
+  if (!formats.length) errors.push('Choose at least one file format.');
+
+  if (errors.length) {
+    throw new EcojoinerRequestError('Please check the form values.', errors);
+  }
+
+  return {
+    inputs: {
+      object_type: 'control_tower',
+      bottle_brand: brand,
+      bottle_diameter: numbers.diameter,
+      cap_diameter: numbers.cap,
+      collar_diameter: numbers.collar,
+      cap_height: numbers.capHeight,
+      taper_height: numbers.topTapper,
+      components,
+      formats,
+      ...optional
+    },
+    context: { ecojoinerType: 'control_tower' },
+    notices: []
+  };
+};
+
 // The Python slugifier strips brand text to [a-z0-9-], but assert containment
 // here too: nothing derived from user input may escape the exports directory.
 const assertInsideExports = (jobSlug) => {
@@ -747,7 +822,7 @@ export const runGenerator = async (body, { dryRun = false, lang = 'en' } = {}) =
     ...manifest,
     files: (manifest.files || []).map((file) => ({
       ...file,
-      label_key: labelKeyFor(file.url)
+      label_key: manifest.object_type === 'control_tower' ? null : labelKeyFor(file.url)
     })),
     parts: PART_QUANTITIES_BY_TYPE[manifest.object_type] || PART_QUANTITIES_BY_TYPE['6fc'],
     context,

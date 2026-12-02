@@ -34,14 +34,6 @@
     <div class="generate-banner__inner">
       <div class="generate-banner__content">
         <div class="generate-banner__intro">
-          <div class="eco-dev-notice eco-dev-notice--top" role="status">
-            <i class="fa-solid fa-flask" aria-hidden="true"></i>
-            <span>
-              <strong><%= t.gen_notice_title %></strong>
-              <%= t.gen_notice_body %>
-            </span>
-          </div>
-
           <div class="generate-intro">
             <h1><%= t.gen_hero_title %></h1>
             <p><%= t.gen_hero_blurb %></p>
@@ -59,7 +51,7 @@
             <label class="eco-field eco-field--lang">
               <span class="eco-field__label">Turtle Version</span>
               <select id="eco-turtle-version" name="turtleVersion">
-                <option value="v1" selected>Version 1</option>
+                <option value="v1.1" selected>Version 1.1</option>
                 <option value="" disabled>More to come!</option>
               </select>
             </label>
@@ -81,7 +73,7 @@
         <summary class="eco-panel__head">
           <span class="eco-panel__step">1</span>
           <span class="eco-panel__heading">
-            <span class="eco-panel__title"><%= t.gen_p1_title %></span>
+            <span class="eco-panel__title" data-eco-title data-chosen-title="<%= t.gen_p1_title_chosen %>"><%= t.gen_p1_title %></span>
             <span class="eco-panel__desc"><%= t.gen_p1_desc %></span>
           </span>
           <i class="fa-solid fa-chevron-down eco-panel__chevron" aria-hidden="true"></i>
@@ -124,7 +116,7 @@
         <summary class="eco-panel__head">
           <span class="eco-panel__step">2</span>
           <span class="eco-panel__heading">
-            <span class="eco-panel__title"><%= t.gen_p2_title %></span>
+            <span class="eco-panel__title" data-eco-title data-chosen-title="<%= t.gen_p2_title_chosen %>"><%= t.gen_p2_title %></span>
             <span class="eco-panel__desc"><%= t.gen_p2_desc %></span>
           </span>
           <i class="fa-solid fa-chevron-down eco-panel__chevron" aria-hidden="true"></i>

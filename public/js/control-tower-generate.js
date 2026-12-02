@@ -1,6 +1,7 @@
-/* /turtles/generate_control_tower — form layout only for now. Fills the
-   bottle fields from a saved profile; generation is not wired up yet (the
-   next step is driving turtle_body's control-tower SCAD modules). */
+/* /turtles/generate_control_tower — fills the bottle fields from a saved
+   profile, then posts the form to /api/ecojoiner/generate (ecojoinerType
+   "control_tower", generator/objects/control_tower.py) and lists the SCAD
+   downloads. STL is not offered yet. */
 (() => {
   const form = document.getElementById('cb-generate');
   const picker = document.querySelector('[data-cb-profile-picker]');
@@ -93,9 +94,116 @@
     });
   }
 
-  const pending = document.querySelector('[data-cb-pending]');
-  form.addEventListener('submit', (event) => {
+  let strings = {};
+  try {
+    strings = JSON.parse(document.getElementById('cb-i18n')?.textContent || '{}');
+  } catch {
+    strings = {};
+  }
+  const esc = (value) =>
+    String(value ?? '').replace(
+      /[&<>"']/g,
+      (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c],
+    );
+
+  // File stem (see COMPONENT_FILES in generator/objects/control_tower.py) →
+  // translated name; the server's English label is the fallback.
+  const FILE_LABELS = [
+    [/_cage\.scad$/, 'cbgen_part_cage'],
+    [/_control_cap\.scad$/, 'cbgen_part_cap'],
+    [/_bottom_plug\.scad$/, 'cbgen_part_plug'],
+    [/_ballast_tray\.scad$/, 'cbgen_file_ballast_tray'],
+    [/_ballast_lid\.scad$/, 'cbgen_file_ballast_lid'],
+    [/_circuit_boards\.scad$/, 'cbgen_file_boards'],
+    [/_board_spacer\.scad$/, 'cbgen_file_board_spacer'],
+  ];
+  const fileLabel = (file) => {
+    const match = FILE_LABELS.find(([pattern]) => pattern.test(file.url || ''));
+    return (match && strings[match[1]]) || file.label;
+  };
+
+  const results = el('cb-results');
+  const submitBtn = el('cb-generate-btn');
+  const submitHtml = submitBtn ? submitBtn.innerHTML : '';
+  const setBusy = (busy) => {
+    if (!submitBtn) return;
+    submitBtn.disabled = busy;
+    submitBtn.innerHTML = busy
+      ? `<i class="fa-solid fa-circle-notch fa-spin" aria-hidden="true"></i> ${esc(strings.cbgen_generating)}`
+      : submitHtml;
+  };
+
+  const showErrors = (errors) => {
+    results.innerHTML = `
+      <div class="eco-results__card eco-results__card--error" role="alert">
+        <h3 class="eco-results__title">
+          <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> ${esc(strings.cbgen_res_error_title)}
+        </h3>
+        <ul class="eco-results__errors">${errors.map((e) => `<li>${esc(e)}</li>`).join('')}</ul>
+      </div>`;
+    results.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
+  const showFiles = (data) => {
+    const files = data.files || [];
+    results.innerHTML = `
+      <div class="eco-results__card">
+        <h3 class="eco-results__subtitle">
+          <i class="fa-solid fa-circle-check" aria-hidden="true"></i> ${esc(strings.gen_res_ready_title)}
+        </h3>
+        <p class="eco-results__lede">${esc(strings.cbgen_res_ready_lede)}</p>
+        <ul class="eco-results__files">
+          ${files
+            .map(
+              (f) => `<li>
+                <a href="${esc(f.url)}" download>
+                  <span class="eco-results__format">${esc(f.format)}</span>
+                  <span>${esc(fileLabel(f))}</span>
+                  <i class="fa-solid fa-download" aria-hidden="true"></i>
+                </a>
+              </li>`,
+            )
+            .join('')}
+        </ul>
+        <p class="eco-results__notice">${esc(strings.gen_res_retention)}</p>
+      </div>`;
+    results.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  };
+
+  const checkedValues = (name) =>
+    [...form.querySelectorAll(`input[name="${name}"]:checked`)].map((input) => input.value);
+
+  form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (pending) pending.hidden = false;
+    const payload = {
+      ecojoinerType: 'control_tower',
+      brand: el('cb-brand')?.value,
+      diameter: el('cb-diameter')?.value,
+      height: el('cb-height')?.value,
+      cap: el('cb-cap')?.value,
+      collar: el('cb-collar')?.value,
+      capHeight: el('cb-cap-height')?.value,
+      topTapper: el('cb-top-tapper')?.value,
+      clearance: el('cb-clearance')?.value,
+      components: checkedValues('components'),
+      formats: checkedValues('formats'),
+    };
+
+    setBusy(true);
+    results.innerHTML = '';
+    try {
+      const response = await fetch('/api/ecojoiner/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (response.ok && body.success) showFiles(body.data);
+      else showErrors(body.errors || [body.message || `HTTP ${response.status}`]);
+    } catch (error) {
+      showErrors([error.message]);
+    } finally {
+      setBusy(false);
+    }
   });
 })();

@@ -7,7 +7,7 @@ machine-readable form of the upstream geometry contract (see the repo root
 | File | Source in turtle_body | What it is |
 |---|---|---|
 | `params.json` | `build/params.json` (from `build/export_params.py`, run by `build/build.py`) | every `lib/params.scad` `p_*()` value + the version string |
-| `scad/*.scad` | `v1.0 SCADs/*.scad` | the four self-contained wooden-component bundles |
+| `scad/*.scad` | `scads_v1.1/*.scad` | the five self-contained wooden-component bundles + the seven 3D-printed control-tower bundles (`Control_*`, `control_tower`, `Sand_Ballast_Container_*`) |
 | `VERSION` | — | `turtle_body <version>`, stamped by the sync script |
 
 ## Updating after a turtle_body release
