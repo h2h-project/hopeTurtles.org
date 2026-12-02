@@ -7004,6 +7004,20 @@ body.ocean-bg {
   color: #fff;
 }
 
+/* Build page Step 5 "Generate Control Tower": the same solid fuchsia. */
+.button.build-actions__fuchsia {
+  border-color: #ff00ff;
+  background: #ff00ff;
+  color: #fff;
+}
+
+.button.build-actions__fuchsia:hover,
+.button.build-actions__fuchsia:focus-visible {
+  border-color: #c026d3;
+  background: #c026d3;
+  color: #fff;
+}
+
 .button.eco-actions__generate:disabled {
   opacity: 0.6;
 }
