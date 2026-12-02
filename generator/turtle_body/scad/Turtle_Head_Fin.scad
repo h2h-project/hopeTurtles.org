@@ -208,16 +208,18 @@ function p_eco_screw_pair_offset() =
 //  slot instead of centred on the nominal neck. Lock centre -> near slot edge
 //  = one board (the crossing Little John the ring rests on) + the collar
 //  height ROUNDED UP to 2 + half the M5 bite hole (5.2 / 2 = 2.6, rounding the
-//  5 mm shank up) = 16.6 at t = 12. Every term is rounded up on purpose: the
-//  screw may sit slightly HIGHER than the neck (toward the cap / dome) -- the
-//  bottle's natural slope guides it into position as it is turned in -- but
-//  it must never land on the support ring. Only the ring side is asserted.
+//  5 mm shank up) = 16.6 at t = 12, and the total is then rounded UP to a whole
+//  millimetre (17) -- the rule, so the mark is always a whole mm. Every step
+//  rounds up on purpose: the screw may sit slightly HIGHER than the neck
+//  (toward the cap / dome) -- the bottle's natural slope guides it into
+//  position as it is turned in -- but it must never land on the support ring.
+//  Only the ring side is asserted.
 function p_eco_lock_collar_allow() = 2;   // p_bottle_collar_h() (1) rounded up
-function p_eco_lock_slot_clear() = p_wood_t() + p_eco_lock_collar_allow()
-                                 + p_m5_hole_d() / 2;                     // 16.6 lock centre -> slot edge
+function p_eco_lock_slot_clear() = ceil(p_wood_t() + p_eco_lock_collar_allow()
+                                      + p_m5_hole_d() / 2);               // 17 (16.6 rounded up) lock centre -> slot edge
 function p_eco_lock_x() = p_port_length() + p_wood_t()
-                        - p_eco_lock_slot_clear();                        // 77.4 from the John's outer end (was 78.5)
-function p_eco_lock_from_clamp() = p_eco_lock_x() - p_screw_side_offset(); // 60.4 inboard of the clamp screw
+                        - p_eco_lock_slot_clear();                        // 77 from the John's outer end (was 78.5)
+function p_eco_lock_from_clamp() = p_eco_lock_x() - p_screw_side_offset(); // 60 inboard of the clamp screw
 function p_eco_lock_bolt_len()   = 55;   // M5 x 55: John 12 + reach to the neck, head ~4.5 mm off the face
 function p_eco_lock_tip_gap()    = 0.5;  // tip stops this short of the neck -- a pin, not a clamp on the PET
 

@@ -133,14 +133,15 @@ lower_neck_start_z =
 // Centred M5 holes bolting this slat to the Ecojoiner Little John (mirrors
 // turtle_body lib/ballast_fin.scad bl_mount_hole_*() / bl_lock_hole_*(),
 // v7.0.0): the clamp hole, and the collar-lock hole p_eco_lock_from_clamp()
-// = (port_length - collar allow - M5 hole/2) - screw_side_offset nearer the top
-// (p_eco_lock_from_clamp(), turtle_body v7.12.0).
+// = (port_length + t - ceil(t + collar allow + M5 hole/2)) - screw_side_offset
+// nearer the top (p_eco_lock_from_clamp(), turtle_body v7.12.0).
 mount_hole_from_top =
     port_length + wood_thickness - screw_side_offset;
 
 lock_hole_from_top =
     mount_hole_from_top
-    - ((port_length - lock_collar_allow - mount_hole_diameter / 2) - screw_side_offset);
+    - ((port_length + wood_thickness
+        - ceil(wood_thickness + lock_collar_allow + mount_hole_diameter / 2)) - screw_side_offset);
 
 mount_hole_x =
     slat_width / 2;
@@ -899,7 +900,7 @@ def main() -> None:
     print(f"  Green slat width: {green_width:g} mm")
     print(f"  Green slat height: {green_height:g} mm")
     print(f"  Green lower slot depth: {green_slot_depth:g} mm")
-    lock_from_top = mount_hole_from_top - collar_lock_from_clamp(port_length)
+    lock_from_top = mount_hole_from_top - collar_lock_from_clamp(port_length, t)
     print(f"  Green M5 holes (centred, Ø{MOUNT_HOLE_DIAMETER:g}mm) from top: clamp {mount_hole_from_top:g} mm, "
           f"collar lock {lock_from_top:g} mm")
     print(f"  Orange board length: {orange_length:g} mm")

@@ -251,7 +251,7 @@ def derive_dimensions(inputs: BallastInputs) -> BallastDerived:
     mount_hole_from_top = port_length + t - _BALLAST_SCREW_SIDE_OFFSET
     mount_hole_x = slat_width / 2
     mount_hole_y = slat_height - mount_hole_from_top
-    lock_hole_from_top = mount_hole_from_top - collar_lock_from_clamp(port_length)
+    lock_hole_from_top = mount_hole_from_top - collar_lock_from_clamp(port_length, t)
     lock_hole_y = slat_height - lock_hole_from_top
 
     # +2t (turtle_body v5.5.0, p_ballast_board_len()): keeps every slot where

@@ -412,6 +412,24 @@ Safety rules: user values are passed only inside a temp JSON file (`--json`), ne
 never through a shell. Output is confined to `public/ecojoiner_exports/<jobSlug>/` (served at
 `/ecojoiner_exports`); the trusted `generator/` source directory is never a write target.
 
+### Collar-lock position rule (turtle_body v7.12.0, 2026-12-02)
+
+The collar-lock hole on every Little/Master John is placed from the John's top slot, not
+centred on the bottle neck. Distance from the lock-hole centre to the near edge of the adjacent
+slot = `ceil(t + 2 + 2.6)`: one board width (the crossing Little John the support ring rests
+on) + the collar height **rounded up** to 2 mm + half the M5 bite hole (Ø5.2 / 2 = 2.6, the
+5 mm shank rounded up), and then the **total rounded up to a whole millimetre** (16.6 → 17 at
+t = 12, so the lock sits 77 mm from the John end and 60 mm from the clamp hole). Upstream:
+`p_eco_lock_slot_clear()` / `p_eco_lock_x()`; here: `common.collar_lock_slot_clear()` /
+`collar_lock_x()`, which the rear shafts, head-fin slats and ballast core slats follow too.
+
+Every step rounds **up** on purpose. It is fine for the lock screw to sit slightly higher
+than the bottle neck (toward the cap): the natural slope of the bottle guides the screw into
+position as it is turned in. It must never land on the support ring, which is the only
+side turtle_body's `eco_assert_valid()` checks. Don't "correct" the rounding back toward the
+nominal neck centre. The 6FC PDF shows this distance as a dimension on the Little and Master
+John; the explanation lives here, not on the sheet.
+
 ### Fin calibration rulers (turtle_body v6.6.0)
 
 Front/head and rear/back fin exports include signed millimetre rulers at the
