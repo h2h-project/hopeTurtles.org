@@ -1,6 +1,7 @@
 # STL generation plan — control tower
 
-Status: **planned, not started** (written 2026-12-02).
+Status: **planned, not started** (written 2026-12-02; updated 2026-12-02 with the cage
+profiling, the board sandwich and the sync model).
 Page: `/turtles/generate_control_tower`. Generator: `generator/objects/control_tower.py`.
 
 ## Where we are
@@ -18,7 +19,11 @@ Not every part depends on the bottle (turtle_body v7.13.0):
 | Control cap | `Control_Tower_Cap.scad` | No — pipe-sized |
 | Bottom plug | `control_tower.scad` (`part="plug"`) | **Yes** — mouth: `p_bottle_cap_d`, `p_collar_d`, `p_bottle_cap_h` |
 | Ballast container | `Sand_Ballast_Container_Bottom.scad` + `_Lid.scad` | **Yes** — `p_bottle_d`, `p_bottle_h`, `p_top_dome_h` |
-| Circuit boards + spacer | `Control_Board.scad` (`part="pair"`), `Control_Board_Spacer.scad` | No — pipe-sized (and not printed: board outline reference + wooden spacer) |
+| Board sandwich | `Control_Board.scad` (`part="board_pos_x"` = board A, curved edges; `"board_neg_x"` = board B), `Control_Board_Spacer.scad` | No — pipe-sized |
+
+The board sandwich is **wood** (two boards + the spacer); the PCB is mounted on it later. Builders
+without carpentry access get the option to **3D-print** all three pieces, so they are real
+printable parts here, not reference outlines.
 
 ### Measured render times
 
@@ -26,16 +31,34 @@ OpenSCAD 2021.01 (CGAL), dev machine, 90 mm test bottle, `openscad -o part.stl p
 
 | Part | Time | STL size |
 |---|---|---|
-| Cage | 84.5 s | 12.9 MB (ASCII) |
-| Control cap | 13.6 s | 1.7 MB |
+| Cage | 84.5 s → **9.1 s** since v7.13.1 | 12.9 → 1.8 MB (ASCII) |
+| Control cap | 13.6 s → **7.1 s** since v7.13.1 | 1.7 MB |
 | Bottom plug | 3.6 s | 0.8 MB |
-| Circuit boards | 2.5 s | 0.6 MB |
+| Boards (old "pair" view) | 2.5 s | 0.6 MB |
 | Ballast tray | 0.9 s | 0.1 MB |
 | Ballast lid | 0.5 s | 0.05 MB |
 | Board spacer | 0.3 s | 0.1 MB |
 
-All rendered with no upstream `assert()` failures. The generator timeout
-(`ECOJOINER_TIMEOUT_MS`, default 30 s) is shorter than the cage render alone.
+All rendered with no upstream `assert()` failures. Before v7.13.1 the generator timeout
+(`ECOJOINER_TIMEOUT_MS`, default 30 s) was shorter than the cage render alone.
+
+### Why the cage is slow (measured)
+
+The cage bundle rendered *everything* at `curve_segments = 120`, including the eight Ø9 bearing
+hemispheres (`sphere(d = bump_d, $fn = nn)` intersected with a cube: ~7,000 facets each, and
+CGAL booleans scale badly with facet count), the eight Ø3.2 M3 holes, and a 240-segment wave
+wall. Experiments on the vendored bundle, same OpenSCAD 2021.01:
+
+| Change | Render |
+|---|---|
+| As shipped | 84.5 s |
+| Hemispheres at `$fn = 32` | 10.3 s |
+| + M3 holes at `$fn = 24` | 8.5 s |
+| + `wave_segments` 120, `curve_segments` 96 | 7.4 s |
+
+The hemispheres alone are ~88 % of the time. At 32 segments a Ø9 hemisphere deviates from
+the true sphere by ~0.02 mm, far below print resolution. The control cap (13.6 s) has the
+same pattern: its wire channels are hulls of spheres at `$fn = 120`.
 
 ## Approach
 
@@ -52,6 +75,28 @@ in CLAUDE.md's backlog is for the *flat wooden* parts and stays separate.)
   the old OpenSCAD.
 
 ## Steps
+
+### Step 0 — Simplify the slow SCAD upstream (turtle_body) — DONE (v7.13.1, 2026-12-02)
+
+Done in turtle_body v7.13.1 and synced here: `cage_detail_fn()` = 32 for the bearing bumps
+(now a revolved quarter-disc with an exact pole vertex) and the M3 holes; the cap's wire-channel
+spheres at 24. Cage 84.5 → 9.1 s, cap 13.6 → 7.1 s, bounding boxes unchanged. The wave wall
+was left at 240 (only ~1 s more to gain). Upstream's mesh regression (`build/test.py`) is
+maintainer-run and was **not** run; it compares bounding boxes, which did not move.
+
+Original notes:
+
+The cage/cap fixes belong in **turtle_body** (`lib/control_cage.scad`, `lib/control_cap.scad`),
+not in the vendored copies here (those are never hand-edited). A patch bump per the bump rules:
+
+- Give small features their own resolution, independent of the part's `fn`: bearing
+  hemispheres and wire-channel spheres at ~32, M3/USB-C holes at ~24–32. Better still, build
+  the hemisphere as a `rotate_extrude` of a quarter circle instead of sphere ∩ cube.
+- Consider lowering the cage's `wave_segments` default (240 → 120) if the print looks the same.
+- Check the control_cage / control_cap render baselines still match within tolerance
+  (`build/baseline.py`), then sync here.
+
+This makes SCAD-to-STL fast for users exporting at home as well as for the server.
 
 ### Step 1 — Install a modern OpenSCAD on the production server
 
@@ -75,8 +120,16 @@ in CLAUDE.md's backlog is for the *flat wooden* parts and stays separate.)
   2. Render them here from the vendored bundles (a `--render-stls` flag on the sync script,
      needs OpenSCAD on the dev machine), so they always match `VERSION`.
   Option 2 is preferred: one source, no version skew.
-- Board outlines: decide whether to ship STLs at all (the boards are PCBs, not printed). The
-  spacer is wood; an STL is still useful as a reference. Probably: spacer yes, boards no.
+- The board sandwich (board A, board B, spacer) ships as STLs: it's wood, but printing is the
+  no-workshop option. Upstream gaps to close first (turtle_body):
+  - the boards have no print pose: they stand 200 mm tall and 6 mm thin. Add a
+    `part="print"` that lays each board flat (a slicer can rotate it, but the default
+    should already print well);
+  - `Control_Board.scad` still describes the board as a "6 mm envelope: PCB + components".
+    Correct it to the wooden board and confirm the 6 mm thickness is the wood stock you
+    want printed;
+  - the spacer is 12 mm wood stock (`p_wood_t()`); check that its rounded-corner-down pose
+    prints without supports.
 - Use **binary** STL (the cage is ~13 MB as ASCII).
 - `--check` should flag stale STLs the same way it flags stale bundles.
 
@@ -145,8 +198,36 @@ Don't invent the mapping in this repo.
 - Consider removing the **wall thickness** and **cut height** fields from the form: no
   v1.1 part uses them (left over from the cut-bottle control tower).
 
+## How the turtle_body link works (and why STL can use it too)
+
+There is **no live link** to turtle_body over the web. `generator/sync_from_turtle_body.py`
+copies files from a local turtle_body checkout (`~/PycharmProjects/turtle_body`) into
+`generator/turtle_body/` (`params.json`, the `scad/` bundles, `VERSION`). Those copies are
+committed to this repo and reach production with the normal deploy (`git pull`). On every
+upstream release someone runs:
+
+```bash
+python3 generator/sync_from_turtle_body.py   # copy the new master files in
+npm run lint                                 # includes check_params_sync.py
+git commit generator/turtle_body/ ...        # then deploy
+```
+
+So the server always holds a **pinned, reviewed master copy** of the SCAD. Until someone
+syncs, it keeps serving the previous version. That's deliberate: an untested upstream change
+can't reach users by itself, and the site doesn't depend on GitHub being up.
+
+STL generation uses the same mechanism:
+- the bottle-sized parts render on the server from those same vendored SCAD masters;
+- the fixed parts' STLs are rendered **at sync time** (Step 2, option 2) and vendored next
+  to the SCAD, so one sync refreshes both, stamped with the same `VERSION`.
+
+Possible later improvement: make staleness visible. Add `sync_from_turtle_body.py --check`
+to CI (or to a turtle_body release checklist) so a new upstream version is flagged instead
+of silently lagging. Fetching straight from GitHub at runtime is not recommended. If it's
+ever wanted, pin it to a release tag, not `main`.
+
 ## Open questions
 
 - Which OpenSCAD build goes on the server, and how is it updated?
 - Should fixed-part STLs live in git (~5 MB binary) or be fetched at deploy time?
-- Ship board-outline STLs at all?
+- Board thickness to print (6 mm today) and whether boards A and B should be one print plate.

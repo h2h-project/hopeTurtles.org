@@ -1,7 +1,7 @@
 // ==========================================================================
 //  GENERATED FILE -- DO NOT EDIT.
 //  Produced by build/build.py from components/Control_Tower_Cap.scad
-//  Turtle Body version 7.13.0
+//  Turtle Body version 7.13.1
 //  Edit lib/ and src/ instead, then run: python3 build/build.py
 // ==========================================================================
 /*
@@ -986,12 +986,15 @@ module cap_side_tabs(wall_d, outer_wall_d, roof_t, lip_h, tab_width, tab_wall_in
     // entry point and the cavity-breakout exit point, both at local
     // X = x_off, Y = sign * radius (matching the raw_block sign convention
     // above, slid the same x_off as the rest of the tab).
+    // v7.13.1: the Ø5 channel's spheres use their own 24 segments, not the
+    // tab's fn (120 on the master cap): it is a wire passage, not a fit, and
+    // at 120 the two capsules were about half of the cap's render time.
     module wire_channel(sign) {
         hull() {
             translate([x_off, sign * wire_entry_r, tip_z])
-                sphere(d = wire_hole_d, $fn = fn);
+                sphere(d = wire_hole_d, $fn = 24);
             translate([x_off, sign * wire_exit_r, wire_exit_z])
-                sphere(d = wire_hole_d, $fn = fn);
+                sphere(d = wire_hole_d, $fn = 24);
         }
     }
 

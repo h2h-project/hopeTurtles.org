@@ -60,9 +60,13 @@ COMPONENT_FILES = {
         ("Sand_Ballast_Container_Bottom.scad", {"part": "print"}, "ballast_tray", "Ballast container tray", True),
         ("Sand_Ballast_Container_Lid.scad", {"part": "print"}, "ballast_lid", "Ballast container lid", True),
     ],
+    # The board sandwich is wood (the PCB is mounted on it later); builders
+    # without a workshop can 3D-print it instead, so each piece is its own
+    # file. The two boards differ: +X has its long edges curved to the bore.
     "boards": [
-        ("Control_Board.scad", {"part": "pair"}, "circuit_boards", "Circuit board outlines", False),
-        ("Control_Board_Spacer.scad", {}, "board_spacer", "Wooden board spacer", False),
+        ("Control_Board.scad", {"part": "board_pos_x"}, "board_a_curved", "Board A (curved edges)", False),
+        ("Control_Board.scad", {"part": "board_neg_x"}, "board_b", "Board B", False),
+        ("Control_Board_Spacer.scad", {}, "board_spacer", "Board spacer", False),
     ],
 }
 COMPONENT_ORDER = ("cage", "cap", "plug", "ballast", "boards")
@@ -73,7 +77,8 @@ PART_QUANTITIES = {
     "Bottom Plug": 1,
     "Ballast Container Tray": 1,
     "Ballast Container Lid": 1,
-    "Circuit Board": 2,
+    "Board A (curved edges)": 1,
+    "Board B": 1,
     "Board Spacer": 1,
 }
 

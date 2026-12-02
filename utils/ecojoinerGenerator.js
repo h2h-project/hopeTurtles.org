@@ -67,7 +67,8 @@ export const PART_QUANTITIES_BY_TYPE = {
     { key: 'head_fin', part: 'Head Fin', quantity: 1 },
     { key: 'head_fin_slat', part: 'Head Fin Slat', quantity: 2 }
   ],
-  // 3D-printed (plus the wooden board spacer); the page generates only the
+  // 3D-printed; the board sandwich (boards + spacer) is wood but can be
+  // printed instead. The page generates only the
   // components the builder switched on, so this is the full set.
   control_tower: [
     { key: 'turtle_cage', part: 'Turtle Cage', quantity: 1 },
@@ -75,7 +76,8 @@ export const PART_QUANTITIES_BY_TYPE = {
     { key: 'bottom_plug', part: 'Bottom Plug', quantity: 1 },
     { key: 'ballast_container_tray', part: 'Ballast Container Tray', quantity: 1 },
     { key: 'ballast_container_lid', part: 'Ballast Container Lid', quantity: 1 },
-    { key: 'circuit_board', part: 'Circuit Board', quantity: 2 },
+    { key: 'board_a', part: 'Board A (curved edges)', quantity: 1 },
+    { key: 'board_b', part: 'Board B', quantity: 1 },
     { key: 'board_spacer', part: 'Board Spacer', quantity: 1 }
   ]
 };

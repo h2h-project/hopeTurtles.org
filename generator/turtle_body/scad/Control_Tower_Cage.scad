@@ -1,7 +1,7 @@
 // ==========================================================================
 //  GENERATED FILE -- DO NOT EDIT.
 //  Produced by build/build.py from components/Control_Tower_Cage.scad
-//  Turtle Body version 7.13.0
+//  Turtle Body version 7.13.1
 //  Edit lib/ and src/ instead, then run: python3 build/build.py
 // ==========================================================================
 /*
@@ -633,6 +633,13 @@ function cage_wall_tip_z(bearing_d = p_cage_bearing_d(),
                          extension = p_cage_peak_extension()) =
     bearing_d / 2 - skirt - extension;
 
+// v7.13.1: resolution for the cage's small features (the Ø9 bearing bumps and
+// the Ø3.2 M3 holes), independent of the body's `fn`. At the body's 120 the
+// eight bumps alone were ~88 % of an 84 s CGAL render; at 32 the export takes
+// ~8 s. 32 is a multiple of 4, so the bump profile keeps a vertex at its pole
+// and the bearing height stays exact.
+function cage_detail_fn() = 32;
+
 module control_cage(inner_d       = p_cage_inner_d(),
                     outer_d       = p_cage_outer_d(),
                     roof_t        = p_cage_roof_t(),
@@ -789,12 +796,15 @@ module control_cage(inner_d       = p_cage_inner_d(),
         }
     }
 
+    // Lower hemisphere (pole down, flat face eps above z = 0): a revolved
+    // quarter-disc rather than sphere() minus a cube, which is both cheaper
+    // for CGAL and, unlike sphere(), has a vertex exactly at the pole.
     module hemisphere()
-        intersection() {
-            sphere(d = bump_d, $fn = nn);
-            translate([-bump_d, -bump_d, -bump_d])
-                cube([2 * bump_d, 2 * bump_d, bump_d + eps]);
-        }
+        rotate_extrude($fn = cage_detail_fn())
+            intersection() {
+                circle(d = bump_d, $fn = cage_detail_fn());
+                translate([0, -bump_d / 2 - eps]) square([bump_d / 2 + eps, bump_d / 2 + 2 * eps]);
+            }
 
     $fn = nn;
     difference() {
@@ -834,7 +844,7 @@ module control_cage(inner_d       = p_cage_inner_d(),
         for (a = [0 : 90 : 270]) rotate([0, 0, a])
             for (z = [mount_hole_z, lower_hole_z])
                 translate([cut_start, 0, z]) rotate([0, 90, 0])
-                    cylinder(d = m3_d, h = cut_length);
+                    cylinder(d = m3_d, h = cut_length, $fn = cage_detail_fn());
         if (roof_bevel > 0) roof_bevel_cutter();
     }
 

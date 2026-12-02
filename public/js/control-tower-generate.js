@@ -114,7 +114,8 @@
     [/_bottom_plug\.scad$/, 'cbgen_part_plug'],
     [/_ballast_tray\.scad$/, 'cbgen_file_ballast_tray'],
     [/_ballast_lid\.scad$/, 'cbgen_file_ballast_lid'],
-    [/_circuit_boards\.scad$/, 'cbgen_file_boards'],
+    [/_board_a_curved\.scad$/, 'cbgen_file_board_a'],
+    [/_board_b\.scad$/, 'cbgen_file_board_b'],
     [/_board_spacer\.scad$/, 'cbgen_file_board_spacer'],
   ];
   const fileLabel = (file) => {

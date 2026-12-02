@@ -284,7 +284,7 @@
 <script id="cb-profiles" type="application/json"><%- JSON.stringify(profileData).replace(/</g, '\\u003c') %></script>
 <%
   const cbStrings = {};
-  ["cbgen_generating", "cbgen_submit", "cbgen_res_error_title", "cbgen_res_ready_lede", "gen_res_ready_title", "gen_res_retention", "cbgen_part_cage", "cbgen_part_cap", "cbgen_part_plug", "cbgen_file_ballast_tray", "cbgen_file_ballast_lid", "cbgen_file_boards", "cbgen_file_board_spacer"].forEach((key) => { cbStrings[key] = t[key]; });
+  ["cbgen_generating", "cbgen_submit", "cbgen_res_error_title", "cbgen_res_ready_lede", "gen_res_ready_title", "gen_res_retention", "cbgen_part_cage", "cbgen_part_cap", "cbgen_part_plug", "cbgen_file_ballast_tray", "cbgen_file_ballast_lid", "cbgen_file_board_a", "cbgen_file_board_b", "cbgen_file_board_spacer"].forEach((key) => { cbStrings[key] = t[key]; });
 %>
 <script id="cb-i18n" type="application/json"><%- JSON.stringify(cbStrings).replace(/</g, '\\u003c') %></script>
 <%- include('partials/footer', { pageScripts: ['/js/control-tower-generate.js'] }) %>
