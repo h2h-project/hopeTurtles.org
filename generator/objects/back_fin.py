@@ -62,17 +62,16 @@ from back_fin_generator import (
     default_shaft_hole_from_front as _bf_default_shaft_hole_from_front,
     default_shaft_width as _bf_default_shaft_width,
     lock_from_clamp as _bf_lock_from_clamp,
-    front_hole_y as _bf_front_hole_y,
-    SOLAR_M3_CLEAR_D, SOLAR_M3_PILOT_D, SOLAR_M3_CBORE_D, SOLAR_M3_CBORE_DEPTH,
-    front_screw_len as _bf_front_screw_len,
+    dimensions as _bf_dimensions,
+    SOLAR_M3_PILOT_D, SOLAR_PANEL_TILT, SOLAR_PANEL_HOLE_INSET,
 )
+import math
 
 
 PART_QUANTITIES = {
     "Rear Fin": 1,
     "Bottle Holder Shaft": 2,
     "Solar Panel Holder": 1,
-    "Front Solar Holder": 1,
 }
 
 
@@ -146,7 +145,6 @@ class BackFinDerived:
     lower_shaft_z0: float
     solar_holder_length: float
     solar_holder_height: float
-    solar_chamfer: float
     solar_slot_depth: float
     solar_meet_z: float
     fin_solar_notch_x0: float
@@ -158,14 +156,21 @@ class BackFinDerived:
     shaft_hole_from_front: float
     # turtle_body v7.0.0: centred collar-lock hole, nearer the shaft front.
     shaft_lock_hole_from_front: float
-    # turtle_body v7.3.0 front solar holder (rf_front_holder_*()): same board
-    # as the red holder, flush under the panel's front edge; its bottom notch
-    # straddles the upper shaft. Two M3 holes drilled DOWN from its top edge
-    # (counterbored) into pilots through both shafts.
-    front_notch_width: float
-    front_notch_depth: float
-    front_hole_y: float            # +- across the shaft centreline
-    front_pilot_from_front: float  # pilot centre, from the shaft front edge
+    # turtle_body v7.8.0-v7.10.3: the panel sits on ONE red crossbar (a T),
+    # centred on it and tilted forward; the fin top follows the panel plane.
+    # The v7.3.0 front solar holder is gone.
+    panel_pivot_z: float           # panel plane height over the crossbar centre
+    fin_top_front: float           # fin top at its front (X = 0) edge
+    fin_top_rear: float            # fin top at its rear edge (= fin_height)
+    band_h: float                  # T band under the panel
+    stem_half: float               # T stem half-width, around the fin slot
+    end_cut: float                 # 45-degree cut off each band end's bottom corner
+    corner_r: float                # stem/band inside-corner radius
+    bevel_rise: float              # top-edge bevel: rise across the board (t * tan(tilt))
+    panel_hole_y: float            # +- panel centre-hole screws from the crossbar centre
+    panel_screw_len: float         # M3 length
+    panel_pilot_depth: float       # along the (tilted) screw axis
+    panel_pilot_drift: float       # horizontal lean of the pilot across the board
 
 
 def _shaft_holes(inputs, d) -> Tuple[Tuple[float, float], Tuple[float, float]]:
@@ -209,29 +214,31 @@ def parse_inputs_from_dict(data: Dict[str, object]) -> BackFinInputs:
 
 def derive_dimensions(inputs: BackFinInputs) -> BackFinDerived:
     t = inputs.wood_thickness
-    # One board wide (turtle_body v5.7.0 rf_fin_width() = p_fin_board_w());
-    # was board + a 15 mm rear tab, wider than the board it is cut from.
+    # The rules live in back_fin_generator.dimensions() (= turtle_body
+    # lib/rear_fin.scad rf_*()); this adds the drawing-only values.
+    bf = _bf_dimensions({
+        "wood_thickness": t, "fin_board_width": inputs.fin_board_width,
+        "bottle_height": inputs.bottle_height, "cap_height": inputs.cap_height,
+        "bottle_diameter": inputs.bottle_diameter, "port_fit_mm": inputs.port_fit_mm,
+        "solar_panel_width": inputs.solar_panel_width,
+        "solar_panel_thickness": inputs.solar_panel_thickness,
+        "solar_slot_clearance": inputs.solar_slot_clearance,
+        "taper_height": inputs.taper_height,
+        "shaft_hole_from_front": inputs.shaft_hole_from_front,
+    })
+    # One board wide (turtle_body v5.7.0 rf_fin_width() = p_fin_board_w()).
     fin_width = inputs.fin_board_width
-    fin_height = 3 * inputs.bottle_diameter
     fin_diagonal_rise = fin_diagonal_run = 2 * inputs.bottle_diameter / 3
-    # turtle_body v5.3.0 p_rear_shaft_len(): + the fin overlap (fin_width -
-    # 2t = 69) so the bottle base abuts the fin's front edge. 403 at defaults.
-    shaft_length = (
-        inputs.bottle_height
-        + (2 / 3) * (inputs.fin_board_width - 2 * t)
-        - inputs.cap_height
-        + (fin_width - 2 * t)
-    )
+    shaft_length = bf["shaft_length"]
     solar_holder_length = inputs.solar_panel_width
-    solar_holder_height = 3 * t
-    solar_chamfer = 1.5 * t
-    solar_slot_depth = solar_holder_height / 2
+    solar_holder_height = bf["solar_holder_height"]
+    solar_slot_depth = bf["solar_slot_depth"]
     fin_solar_notch_x0 = fin_width - 2 * t
     shaft_rear_x = fin_solar_notch_x0
     shaft_front_x = shaft_rear_x - shaft_length
     joint_slot_depth = joint_meet_x = shaft_rear_x / 2
     joint_slot_opening = t + inputs.half_lap_clearance
-    upper_shaft_z0 = fin_height - 3 * t
+    upper_shaft_z0 = bf["upper_shaft_z0"]
     # The shafts clamp the bottle at the Ecojoiner's PORT height (bottle
     # diameter + the form's "Adjust connection" offset), matching the Little
     # Johns they sit against -- see back_fin_generator.TUNING["port_fit_mm"].
@@ -240,32 +247,17 @@ def derive_dimensions(inputs: BackFinInputs) -> BackFinDerived:
     solar_slot_width = t + inputs.solar_slot_clearance
 
     # Rear-edge notch on the bottle holder shaft, in shaft-local coordinates
-    # (u=0 at the shaft's front edge, v=0 at its bottom edge). See
-    # back_fin_generator.py:122-126 for the absolute-coordinate original.
+    # (u=0 at the shaft's front edge, v=0 at its bottom edge).
     shaft_notch_width = joint_slot_depth + inputs.half_lap_clearance / 2
     shaft_notch_u0 = shaft_length - shaft_notch_width
     shaft_notch_height = joint_slot_opening
     shaft_notch_v0 = inputs.shaft_width / 2 - joint_slot_opening / 2
 
-    # TB-07: not a free tuning knob. None means "derive it" -- the value
-    # must put the shaft's M5 clamp hole exactly where the mating Ecojoiner Little
-    # John's own hole is (see back_fin_generator.default_shaft_hole_from_front()).
-    shaft_hole_from_front = (
-        inputs.shaft_hole_from_front
-        if inputs.shaft_hole_from_front is not None
-        else _bf_default_shaft_hole_from_front(
-            {"wood_thickness": t, "fin_board_width": inputs.fin_board_width,
-             "bottle_diameter": inputs.bottle_diameter, "port_fit_mm": inputs.port_fit_mm}
-        )
-    )
-
-    # Front solar holder (turtle_body v7.3.0): its front face is flush with
-    # the panel's front edge, panel_x0 = notch_x0 + t - panel height.
-    front_holder_cx = fin_solar_notch_x0 + t - inputs.solar_panel_height + t / 2
+    shaft_hole_from_front = bf["shaft_hole_from_front"]
 
     return BackFinDerived(
         fin_width=fin_width,
-        fin_height=fin_height,
+        fin_height=bf["fin_top_rear"],
         fin_diagonal_rise=fin_diagonal_rise,
         fin_diagonal_run=fin_diagonal_run,
         shaft_length=shaft_length,
@@ -278,7 +270,6 @@ def derive_dimensions(inputs: BackFinInputs) -> BackFinDerived:
         lower_shaft_z0=lower_shaft_z0,
         solar_holder_length=solar_holder_length,
         solar_holder_height=solar_holder_height,
-        solar_chamfer=solar_chamfer,
         solar_slot_depth=solar_slot_depth,
         solar_meet_z=solar_meet_z,
         fin_solar_notch_x0=fin_solar_notch_x0,
@@ -288,12 +279,19 @@ def derive_dimensions(inputs: BackFinInputs) -> BackFinDerived:
         shaft_notch_v0=shaft_notch_v0,
         shaft_notch_height=shaft_notch_height,
         shaft_hole_from_front=shaft_hole_from_front,
-        shaft_lock_hole_from_front=shaft_hole_from_front - _bf_lock_from_clamp(
-            {"taper_height": inputs.taper_height}),
-        front_notch_width=inputs.shaft_width + inputs.solar_slot_clearance,
-        front_notch_depth=t + inputs.solar_slot_clearance / 2,
-        front_hole_y=_bf_front_hole_y(inputs.shaft_width),
-        front_pilot_from_front=front_holder_cx - shaft_front_x,
+        shaft_lock_hole_from_front=bf["shaft_lock_hole_from_front"],
+        panel_pivot_z=bf["panel_pivot_z"],
+        fin_top_front=bf["fin_top_front"],
+        fin_top_rear=bf["fin_top_rear"],
+        band_h=bf["band_h"],
+        stem_half=bf["stem_half"],
+        end_cut=bf["end_cut"],
+        corner_r=bf["corner_r"],
+        bevel_rise=t * math.tan(math.radians(SOLAR_PANEL_TILT)),
+        panel_hole_y=bf["panel_hole_y"],
+        panel_screw_len=bf["panel_screw_len"],
+        panel_pilot_depth=bf["panel_pilot_depth"],
+        panel_pilot_drift=bf["panel_pilot_drift"],
     )
 
 
@@ -350,7 +348,15 @@ def validate_inputs(inputs: BackFinInputs) -> List[str]:
         (d.lower_shaft_z0 - c / 2 >= d.fin_diagonal_rise, "The lower shaft joint would land on the fin's diagonal edge - try a larger bottle diameter or board width."),
         (d.fin_width > d.fin_diagonal_run, "Board width is too small for the fin's diagonal edge."),
         (s < t and d.shaft_rear_x > s / 2, "Solar slot clearance leaves too little fin material."),
-        (inputs.solar_panel_width > 4 * t + s, "Solar panel width is too narrow for the holder's slot and chamfers."),
+        (d.solar_holder_height - d.band_h > d.solar_slot_depth and 2 * d.stem_half < d.solar_holder_length,
+         "Board width is too small for the solar panel holder's T shape."),
+        (d.end_cut + d.corner_r < d.solar_holder_length / 2 - d.stem_half,
+         "Solar panel width is too narrow for the holder's band and end cuts."),
+        (d.panel_pilot_depth * math.cos(math.radians(SOLAR_PANEL_TILT))
+         <= d.band_h - d.end_cut + (SOLAR_PANEL_HOLE_INSET - SOLAR_M3_PILOT_D / 2) - 2,
+         "The panel screws would come too close to the holder's end cuts."),
+        (d.panel_pilot_drift / 2 + SOLAR_M3_PILOT_D / 2 <= t / 2 - 2,
+         "The board is too thin for the tilted panel screws."),
         (inputs.shaft_hole_diameter < inputs.shaft_width,
          "The shaft's M5 holes are wider than the shaft."),
         (
@@ -358,15 +364,6 @@ def validate_inputs(inputs: BackFinInputs) -> List[str]:
             and d.shaft_front_x + d.shaft_hole_from_front + inputs.shaft_hole_diameter / 2 < 0,
             "The shaft hole must sit inside the forward, unjointed part of the shaft.",
         ),
-        (
-            d.front_pilot_from_front - t / 2 > d.shaft_hole_from_front + 17
-            and d.front_pilot_from_front + t / 2 < d.shaft_notch_u0,
-            "The solar panel is too long or too short for its front holder to sit on the shaft between the Ecojoiner and the fin.",
-        ),
-        (d.front_notch_width + 2 * d.solar_chamfer < d.solar_holder_length,
-         "Solar panel width is too narrow for the front holder's shaft notch."),
-        (d.front_hole_y + SOLAR_M3_CBORE_D / 2 < inputs.shaft_width / 2 and SOLAR_M3_CBORE_D < t,
-         "The front holder's M3 screws don't fit this shaft or board."),
     ]
     for ok, message in checks:
         if not ok:
@@ -374,8 +371,7 @@ def validate_inputs(inputs: BackFinInputs) -> List[str]:
     errors += board_width_errors(inputs.fin_board_width, [
         ("rear fin", d.fin_width, d.fin_height),
         ("bottle holder shaft", inputs.shaft_width, d.shaft_length),
-        ("solar panel holder", d.solar_holder_length, d.solar_holder_height),
-        ("front solar holder", d.solar_holder_length, d.solar_holder_height),
+        ("solar panel holder", d.solar_holder_length, d.solar_holder_height + d.bevel_rise / 2),
     ])
     if not errors and not _ruler(inputs, d)["zero_tick_present"]:
         errors.append("The requested stock leaves no room for the fin ruler zero; adjust board width or thickness.")
@@ -410,46 +406,93 @@ def write_scad(path: Path, inputs: BackFinInputs, d: BackFinDerived) -> None:
 # SVG
 # ---------------------------------------------------------------------------
 
+def _fin_top(d: BackFinDerived, x: float) -> float:
+    """Fin top edge height at fin-local x: it follows the tilted panel plane
+    (turtle_body v7.10.0 rf_fin_top_front() -> rf_fin_top_rear())."""
+    return d.fin_top_front + (d.fin_top_rear - d.fin_top_front) * x / d.fin_width
+
+
+def _fin_solar_slot(inputs: BackFinInputs, d: BackFinDerived):
+    """The red-crossbar slot, cut down from the sloped top edge: (x0, x1, z0)."""
+    x0 = d.fin_solar_notch_x0 - inputs.solar_slot_clearance / 2
+    return x0, x0 + d.solar_slot_width, d.solar_meet_z - inputs.solar_slot_clearance / 2
+
+
 def _fin_notches(inputs: BackFinInputs, d: BackFinDerived):
+    """Shaft slots, then the solar slot as a rect up to its taller (rear) wall."""
+    x0, x1, z0 = _fin_solar_slot(inputs, d)
     return [
         (0.0, d.upper_shaft_z0 - inputs.half_lap_clearance / 2, d.joint_meet_x + inputs.half_lap_clearance / 2, d.joint_slot_opening),
         (0.0, d.lower_shaft_z0 - inputs.half_lap_clearance / 2, d.joint_meet_x + inputs.half_lap_clearance / 2, d.joint_slot_opening),
-        (d.fin_solar_notch_x0 - inputs.solar_slot_clearance / 2, d.solar_meet_z - inputs.solar_slot_clearance / 2, d.solar_slot_width, d.fin_height - d.solar_meet_z + inputs.solar_slot_clearance / 2),
+        (x0, z0, x1 - x0, _fin_top(d, x1) - z0),
     ]
 
 
+def _fin_solar_slot_poly(inputs, d):
+    """Closed solar slot whose top follows the sloped fin edge exactly."""
+    x0, x1, z0 = _fin_solar_slot(inputs, d)
+    return [(x0, z0), (x1, z0), (x1, _fin_top(d, x1)), (x0, _fin_top(d, x0))]
+
+
 def _fin_outline(d: BackFinDerived):
-    return [(0, d.fin_diagonal_rise), (d.fin_diagonal_run, 0), (d.fin_width, 0), (d.fin_width, d.fin_height), (0, d.fin_height)]
+    return [(0, d.fin_diagonal_rise), (d.fin_diagonal_run, 0), (d.fin_width, 0),
+            (d.fin_width, d.fin_top_rear), (0, d.fin_top_front)]
 
 
-def _shaft_pilots(inputs, d):
-    """The two M3 pilot centres for the front solar holder (shaft-local u, v)."""
-    c = inputs.shaft_width / 2
-    return [(d.front_pilot_from_front, c - d.front_hole_y), (d.front_pilot_from_front, c + d.front_hole_y)]
+def _solar_cut_h(d: BackFinDerived) -> float:
+    """Board height to saw: the top edge is then bevelled to the panel tilt,
+    from this height on the rear face down to H - rise on the front face."""
+    return d.solar_holder_height + d.bevel_rise / 2
 
 
-def _front_notch(d: BackFinDerived):
-    return ((d.solar_holder_length - d.front_notch_width) / 2, 0.0, d.front_notch_width, d.front_notch_depth)
+def _arc(cx, cy, r, a0, a1, n=8):
+    return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)),
+             cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
 
 
-def _front_edge_holes(d: BackFinDerived):
-    """Edge-drilled holes as (x, y_bottom, y_top) lines in the holder's face
-    plane: Ø3.2 from the top edge down to the notch roof."""
-    mid = d.solar_holder_length / 2
-    return [(mid + s * d.front_hole_y, d.front_notch_depth, d.solar_holder_height) for s in (-1, 1)]
+def _solar_outline(d: BackFinDerived):
+    """The red crossbar's T face (turtle_body v7.10.2/v7.10.3 solar_panel_holder()):
+    band 2t under the panel, stem 2t beside each slot wall, 45-degree band-end
+    cuts, r = t/2 inside corners. y = 0 at the stem bottom."""
+    L, f, r, c = d.solar_holder_length, d.stem_half, d.corner_r, d.end_cut
+    zt, Ht = d.solar_holder_height - d.band_h, _solar_cut_h(d)
+    m = L / 2
+    pts = [(m - f, 0.0), (m + f, 0.0)]
+    pts += _arc(m + f + r, zt - r, r, 180, 90)          # +X inside corner
+    pts += [(L - c, zt), (L, zt + c), (L, Ht), (0.0, Ht), (0.0, zt + c), (c, zt)]
+    pts += _arc(m - f - r, zt - r, r, 90, 0)            # -X inside corner
+    return pts
 
 
-def _front_hole_note(inputs) -> str:
-    return (f"Drill 2x Ø{SOLAR_M3_CLEAR_D:g} DOWN from the top edge (centre of the board), "
-            f"Ø{SOLAR_M3_CBORE_D:g} x {SOLAR_M3_CBORE_DEPTH:g} counterbore; "
-            f"M3x{_bf_front_screw_len(inputs.wood_thickness):g} into the shaft")
+def _solar_slot(inputs, d):
+    w = d.solar_slot_width
+    return ((d.solar_holder_length - w) / 2, 0.0, w, d.solar_slot_depth + inputs.solar_slot_clearance / 2)
+
+
+def _solar_pilots(d: BackFinDerived):
+    """Panel screw pilots as (x, y_bottom, y_top) marks: drilled DOWN from the
+    top edge, square to the 15-degree bevel, 5 mm from each end."""
+    m, Ht = d.solar_holder_length / 2, _solar_cut_h(d)
+    depth = d.panel_pilot_depth * math.cos(math.radians(SOLAR_PANEL_TILT))
+    return [(m + s * d.panel_hole_y, Ht - d.bevel_rise / 2 - depth, Ht) for s in (-1, 1)]
+
+
+def _solar_notes(d: BackFinDerived, _tx=_EN):
+    return [
+        _tx("Bevel the top edge {a} deg: {v}mm lower on the front face.",
+            a=f"{SOLAR_PANEL_TILT:g}", v=f"{d.bevel_rise:.1f}"),
+        _tx("Inside corners: drill {d} tangent to both edges, then saw.", d=f"⌀{2 * d.corner_r:g}"),
+        _tx("2x {d} pilot DOWN from the top, {v}mm deep,", d=f"⌀{SOLAR_M3_PILOT_D:g}", v=f"{d.panel_pilot_depth:g}"),
+        _tx("square to the bevel, {v}mm from each end.", v=f"{SOLAR_PANEL_HOLE_INSET:g}"),
+        _tx("Panel: 2x M3 x {v} through its centre holes.", v=f"{d.panel_screw_len:g}"),
+    ]
 
 
 def write_svg(path: Path, inputs: BackFinInputs, d: BackFinDerived, *, full_set: bool = True) -> None:
     """Write a 1:1 SVG cutting file for the fin's 5 parts.
 
     full_set=True draws all physical quantities (Rear Fin x1, Bottle Holder
-    Shaft x2, Solar Panel Holder x1). full_set=False draws one of each,
+    Shaft x2, Solar Panel Holder x1 -- the T crossbar, turtle_body v7.10.3). full_set=False draws one of each,
     the shaft labeled "x2" - same convention as ecojoiner_6fc.write_svg().
     """
     margin = 10.0
@@ -460,8 +503,9 @@ def write_svg(path: Path, inputs: BackFinInputs, d: BackFinDerived, *, full_set:
         out = f'  <g id="{name.lower().replace(" ", "_")}" transform="translate({margin:.3f} {y:.3f})">\n'
         out += f'<g transform="translate(0 {d.fin_height:.6f}) scale(1 -1)">\n'
         out += _polygon(_fin_outline(d))
-        for nx, ny, nw, nh in _fin_notches(inputs, d):
+        for nx, ny, nw, nh in _fin_notches(inputs, d)[:2]:
             out += _rect(nx, ny, nw, nh)
+        out += _polygon(_fin_solar_slot_poly(inputs, d))
         out += fin_rulers.svg_paths("rear", inputs, d) + '</g>\n'
         out += _label(0, -3, name)
         out += "  </g>\n"
@@ -472,8 +516,6 @@ def write_svg(path: Path, inputs: BackFinInputs, d: BackFinDerived, *, full_set:
         out += _rect(0, 0, d.shaft_length, inputs.shaft_width)
         for hu, hv in _shaft_holes(inputs, d):
             out += _circle(hu, hv, inputs.shaft_hole_diameter)
-        for pu, pv in _shaft_pilots(inputs, d):
-            out += _circle(pu, pv, SOLAR_M3_PILOT_D)
         out += _rect(d.shaft_notch_u0, d.shaft_notch_v0, d.shaft_notch_width, d.shaft_notch_height)
         out += _label(0, -3, name)
         out += "  </g>\n"
@@ -481,28 +523,15 @@ def write_svg(path: Path, inputs: BackFinInputs, d: BackFinDerived, *, full_set:
 
     def solar_group(y, name):
         out = f'  <g id="{name.lower().replace(" ", "_")}" transform="translate({margin:.3f} {y:.3f})">\n'
-        out += _rect(0, 0, d.solar_holder_length, d.solar_holder_height)
-        out += _polygon([(0, 0), (d.solar_chamfer, 0), (0, d.solar_chamfer)])
-        out += _polygon([(d.solar_holder_length, 0), (d.solar_holder_length - d.solar_chamfer, 0), (d.solar_holder_length, d.solar_chamfer)])
-        out += _rect((d.solar_holder_length - d.solar_slot_width) / 2, 0, d.solar_slot_width, d.solar_slot_depth + inputs.solar_slot_clearance / 2)
-        out += _label(0, -3, name)
-        out += "  </g>\n"
-        return out
-
-    def front_group(y, name):
-        out = f'  <g id="{name.lower().replace(" ", "_")}" transform="translate({margin:.3f} {y:.3f})">\n'
-        # Drawn bottom-up like the fin (notch on the bottom edge).
-        out += f'<g transform="translate(0 {d.solar_holder_height:.6f}) scale(1 -1)">\n'
-        out += _rect(0, 0, d.solar_holder_length, d.solar_holder_height)
-        out += _polygon([(0, 0), (d.solar_chamfer, 0), (0, d.solar_chamfer)])
-        out += _polygon([(d.solar_holder_length, 0), (d.solar_holder_length - d.solar_chamfer, 0), (d.solar_holder_length, d.solar_chamfer)])
-        out += _rect(*_front_notch(d))
-        # Edge-drilled M3 holes: MARK (dashed) only, not a cut.
-        for hx, y0, y1 in _front_edge_holes(d):
-            out += _rect(hx - SOLAR_M3_CLEAR_D / 2, y0, SOLAR_M3_CLEAR_D, y1 - y0, "mark")
+        # Drawn bottom-up (stem at the bottom, panel band on top).
+        out += f'<g transform="translate(0 {_solar_cut_h(d):.6f}) scale(1 -1)">\n'
+        out += _polygon(_solar_outline(d))
+        out += _rect(*_solar_slot(inputs, d))
+        for hx, y0, y1 in _solar_pilots(d):
+            out += _rect(hx - SOLAR_M3_PILOT_D / 2, y0, SOLAR_M3_PILOT_D, y1 - y0, "mark")
         out += '</g>\n'
         out += _label(0, -3, name)
-        out += _label(0, d.solar_holder_height + 6, _front_hole_note(inputs))
+        out += _label(0, _solar_cut_h(d) + 6, " ".join(_solar_notes(d)[:3]))
         out += "  </g>\n"
         return out
 
@@ -511,13 +540,11 @@ def write_svg(path: Path, inputs: BackFinInputs, d: BackFinDerived, *, full_set:
         rows.append((d.fin_height, lambda y: fin_group(y, "Rear Fin")))
         rows.append((inputs.shaft_width, lambda y: shaft_group(y, "Bottle Holder Shaft 1")))
         rows.append((inputs.shaft_width, lambda y: shaft_group(y, "Bottle Holder Shaft 2")))
-        rows.append((d.solar_holder_height, lambda y: solar_group(y, "Solar Panel Holder")))
-        rows.append((d.solar_holder_height + 6, lambda y: front_group(y, "Front Solar Holder")))
+        rows.append((_solar_cut_h(d) + 6, lambda y: solar_group(y, "Solar Panel Holder")))
     else:
         rows.append((d.fin_height, lambda y: fin_group(y, "Rear Fin")))
         rows.append((inputs.shaft_width, lambda y: shaft_group(y, "Bottle Holder Shaft x2")))
-        rows.append((d.solar_holder_height, lambda y: solar_group(y, "Solar Panel Holder")))
-        rows.append((d.solar_holder_height + 6, lambda y: front_group(y, "Front Solar Holder")))
+        rows.append((_solar_cut_h(d) + 6, lambda y: solar_group(y, "Solar Panel Holder")))
 
     height = margin + sum(h + gap for h, _ in rows)
 
@@ -552,8 +579,9 @@ def write_dxf(path: Path, inputs: BackFinInputs, d: BackFinDerived, *, full_set:
     def fin_group(y, name):
         out_points = [(x, y0 + y) for x, y0 in _fin_outline(d)]
         _dxf_polygon(msp, out_points, DXF_CUT_LAYER)
-        for nx, ny, nw, nh in _fin_notches(inputs, d):
+        for nx, ny, nw, nh in _fin_notches(inputs, d)[:2]:
             _dxf_rect(msp, nx, y + ny, nw, nh, DXF_CUT_LAYER)
+        _dxf_polygon(msp, [(x, y + v) for x, v in _fin_solar_slot_poly(inputs, d)], DXF_CUT_LAYER)
         fin_rulers.draw_dxf(msp, "rear", inputs, d, offset_y=y)
         _dxf_label(msp, 0, y - 3, name)
 
@@ -561,41 +589,28 @@ def write_dxf(path: Path, inputs: BackFinInputs, d: BackFinDerived, *, full_set:
         _dxf_rect(msp, 0, y, d.shaft_length, inputs.shaft_width, DXF_CUT_LAYER)
         for hu, hv in _shaft_holes(inputs, d):
             _dxf_circle(msp, hu, y + hv, inputs.shaft_hole_diameter, DXF_CUT_LAYER)
-        for pu, pv in _shaft_pilots(inputs, d):
-            _dxf_circle(msp, pu, y + pv, SOLAR_M3_PILOT_D, DXF_CUT_LAYER)
         _dxf_rect(msp, d.shaft_notch_u0, y + d.shaft_notch_v0, d.shaft_notch_width, d.shaft_notch_height, DXF_CUT_LAYER)
         _dxf_label(msp, 0, y - 3, name)
 
     def solar_group(y, name):
-        _dxf_rect(msp, 0, y, d.solar_holder_length, d.solar_holder_height, DXF_CUT_LAYER)
-        _dxf_polygon(msp, [(0, y), (d.solar_chamfer, y), (0, y + d.solar_chamfer)], DXF_CUT_LAYER)
-        _dxf_polygon(msp, [(d.solar_holder_length, y), (d.solar_holder_length - d.solar_chamfer, y), (d.solar_holder_length, y + d.solar_chamfer)], DXF_CUT_LAYER)
-        _dxf_rect(msp, (d.solar_holder_length - d.solar_slot_width) / 2, y, d.solar_slot_width, d.solar_slot_depth + inputs.solar_slot_clearance / 2, DXF_CUT_LAYER)
+        _dxf_polygon(msp, [(x, y + v) for x, v in _solar_outline(d)], DXF_CUT_LAYER)
+        sx, sy, sw, sh = _solar_slot(inputs, d)
+        _dxf_rect(msp, sx, y + sy, sw, sh, DXF_CUT_LAYER)
+        for hx, y0, y1 in _solar_pilots(d):
+            _dxf_rect(msp, hx - SOLAR_M3_PILOT_D / 2, y + y0, SOLAR_M3_PILOT_D, y1 - y0, DXF_MARK_LAYER)
         _dxf_label(msp, 0, y - 3, name)
-
-    def front_group(y, name):
-        L, H, ch = d.solar_holder_length, d.solar_holder_height, d.solar_chamfer
-        nx, _, nw, nh = _front_notch(d)
-        # One closed outline: chamfered bottom corners, notch up from the bottom.
-        _dxf_polygon(msp, [(ch, y), (nx, y), (nx, y + nh), (nx + nw, y + nh), (nx + nw, y),
-                           (L - ch, y), (L, y + ch), (L, y + H), (0, y + H), (0, y + ch)], DXF_CUT_LAYER)
-        for hx, y0, y1 in _front_edge_holes(d):
-            _dxf_rect(msp, hx - SOLAR_M3_CLEAR_D / 2, y + y0, SOLAR_M3_CLEAR_D, y1 - y0, DXF_MARK_LAYER)
-        _dxf_label(msp, 0, y - 3, name)
-        _dxf_label(msp, 0, y + H + 3, _front_hole_note(inputs))
+        _dxf_label(msp, 0, y + _solar_cut_h(d) + 3, " ".join(_solar_notes(d)[:3]))
 
     rows = []
     if full_set:
         rows.append((d.fin_height, lambda y: fin_group(y, "Rear Fin")))
         rows.append((inputs.shaft_width, lambda y: shaft_group(y, "Bottle Holder Shaft 1")))
         rows.append((inputs.shaft_width, lambda y: shaft_group(y, "Bottle Holder Shaft 2")))
-        rows.append((d.solar_holder_height, lambda y: solar_group(y, "Solar Panel Holder")))
-        rows.append((d.solar_holder_height + 6, lambda y: front_group(y, "Front Solar Holder")))
+        rows.append((_solar_cut_h(d) + 6, lambda y: solar_group(y, "Solar Panel Holder")))
     else:
         rows.append((d.fin_height, lambda y: fin_group(y, "Rear Fin")))
         rows.append((inputs.shaft_width, lambda y: shaft_group(y, "Bottle Holder Shaft x2")))
-        rows.append((d.solar_holder_height, lambda y: solar_group(y, "Solar Panel Holder")))
-        rows.append((d.solar_holder_height + 6, lambda y: front_group(y, "Front Solar Holder")))
+        rows.append((_solar_cut_h(d) + 6, lambda y: solar_group(y, "Solar Panel Holder")))
 
     y = margin
     for row_h, draw in rows:
@@ -612,24 +627,22 @@ def write_dxf(path: Path, inputs: BackFinInputs, d: BackFinDerived, *, full_set:
 def _fin_edges_with_gaps(inputs: BackFinInputs, d: BackFinDerived):
     notches = list(_fin_notches(inputs, d))
     left_gaps = [_rect_open(*notches[i], "left")[1] for i in (0, 1)]
-    top_gaps = [_rect_open(*notches[2], "top")[1]]
+    x0, x1, _ = _fin_solar_slot(inputs, d)
+    top_gaps = [((x1, _fin_top(d, x1)), (x0, _fin_top(d, x0)))]
     p0, p1, p2, p3, p4 = _fin_outline(d)
     return [(p0, p1, []), (p1, p2, []), (p2, p3, []), (p3, p4, top_gaps), (p4, p0, left_gaps)]
 
 
+def _fin_solar_walls(inputs, d):
+    x0, x1, z0 = _fin_solar_slot(inputs, d)
+    return [(x0, _fin_top(d, x0)), (x0, z0), (x1, z0), (x1, _fin_top(d, x1))]
+
+
 def _solar_edges_with_gaps(inputs: BackFinInputs, d: BackFinDerived):
-    """Hexagon outline with the two 45-degree corner chamfers baked in as
-    real edges (not a rectangle plus overlapping corner triangles), so the
-    chamfer cut reads as one line instead of a line laid over a corner."""
-    h0, h1 = (0, d.solar_chamfer), (d.solar_chamfer, 0)
-    h2, h3 = (d.solar_holder_length - d.solar_chamfer, 0), (d.solar_holder_length, d.solar_chamfer)
-    h4, h5 = (d.solar_holder_length, d.solar_holder_height), (0, d.solar_holder_height)
-    notch = (
-        (d.solar_holder_length - d.solar_slot_width) / 2, 0,
-        d.solar_slot_width, d.solar_slot_depth + inputs.solar_slot_clearance / 2,
-    )
-    bottom_gap = _rect_open(*notch, "bottom")[1]
-    return [(h0, h1, []), (h1, h2, [bottom_gap]), (h2, h3, []), (h3, h4, []), (h4, h5, []), (h5, h0, [])]
+    """The T outline as edges; the slot breaks through the stem's bottom edge."""
+    pts = _solar_outline(d)
+    gap = _rect_open(*_solar_slot(inputs, d), "bottom")[1]
+    return [(pts[i], pts[(i + 1) % len(pts)], [gap] if i == 0 else []) for i in range(len(pts))]
 
 
 # ---------------------------------------------------------------------------
@@ -665,12 +678,6 @@ def _shaft_annotations(inputs: BackFinInputs, d: BackFinDerived, _tx=_EN):
             f"{_ceil_mm(lock_x)}mm",
             {"ext1": (0, inputs.shaft_width), "ext2": (lock_x, inputs.shaft_width), "rotate_label": True},
         ),
-        # Front solar holder M3 pilots (v7.3.0), measured from the front edge.
-        (
-            (0, inputs.shaft_width + 22), (d.front_pilot_from_front, inputs.shaft_width + 22),
-            f"{_ceil_mm(d.front_pilot_from_front)}mm",
-            {"ext1": (0, inputs.shaft_width), "ext2": (d.front_pilot_from_front, inputs.shaft_width), "rotate_label": True},
-        ),
         # How far the rear half-lap notch reaches in from the back edge.
         (
             (n_u0, -6), (d.shaft_length, -6),
@@ -690,8 +697,6 @@ def _shaft_annotations(inputs: BackFinInputs, d: BackFinDerived, _tx=_EN):
     labels = [
         ((hole_x, hole_y - side), _tx("clamp {d}", d=hole_text)),
         ((lock_x, hole_y - side), _tx("lock {d}", d=hole_text)),
-        ((d.front_pilot_from_front - 12, hole_y),
-         _tx("2x M3 pilot {d}", d=f"⌀{SOLAR_M3_PILOT_D:g}")),
         ((n_u0 + n_w / 2, n_v0 + n_h / 2), _tx("{v}mm wide", v=_ceil_mm(n_h))),
     ]
     return dims, labels
@@ -732,10 +737,13 @@ def _fin_annotations(inputs: BackFinInputs, d: BackFinDerived, _tx=_EN):
     slot_end = max(upper[0] + upper[2], lower[0] + lower[2])
     lower_top = lower[1] + lower[3]
     upper_top = upper[1] + upper[3]
+    # The top edge slopes (panel tilt), so slot heights are measured down
+    # from the FRONT top corner, the edge the slots are cut in from.
+    top0 = d.fin_top_front
     dims.append((
-        (d.fin_width + 8, upper_top), (d.fin_width + 8, d.fin_height),
-        f"{_ceil_mm(d.fin_height - upper_top)}mm",
-        {"ext1": (slot_end, upper_top), "ext2": (slot_end, d.fin_height), "rotate_label": True},
+        (-14, upper_top), (-14, top0),
+        f"{_ceil_mm(top0 - upper_top)}mm",
+        {"ext1": (0, upper_top), "ext2": (0, top0), "rotate_label": True, "label_side": "left"},
     ))
     # x offset kept clear of the solar slot's own "mm deep" dimension line
     # (anchored at solar_dim_x below) - both are long vertical lines running
@@ -744,10 +752,18 @@ def _fin_annotations(inputs: BackFinInputs, d: BackFinDerived, _tx=_EN):
     solar_dim_x = d.fin_width + 36  # third external dimension, clear of ruler labels
     lower_dim_x = d.fin_width + 22  # outside the engraving column
     dims.append((
-        (lower_dim_x, lower_top), (lower_dim_x, d.fin_height),
-        f"{_ceil_mm(d.fin_height - lower_top)}mm",
-        {"ext1": (slot_end, lower_top), "ext2": (slot_end, d.fin_height), "rotate_label": True},
+        (-24, lower_top), (-24, top0),
+        f"{_ceil_mm(top0 - lower_top)}mm",
+        {"ext1": (0, lower_top), "ext2": (0, top0), "rotate_label": True, "label_side": "left"},
     ))
+    # Fin top: front and rear heights (the cut follows the tilted panel).
+    dims.append((
+        (d.fin_width + 8, 0), (d.fin_width + 8, d.fin_top_rear),
+        f"{_ceil_mm(d.fin_top_rear)}mm",
+        {"ext1": (d.fin_width, 0), "ext2": (d.fin_width, d.fin_top_rear), "rotate_label": True},
+    ))
+    labels.append(((d.fin_width / 2, d.fin_top_front - 8),
+                   _tx("top slopes {a} deg", a=f"{SOLAR_PANEL_TILT:g}")))
 
     # --- Solar-panel-holder slot, cut in from the fin's top edge ---
     nx, ny, nw, nh = solar
@@ -772,67 +788,25 @@ def _fin_annotations(inputs: BackFinInputs, d: BackFinDerived, _tx=_EN):
 
 
 def _solar_annotations(inputs: BackFinInputs, d: BackFinDerived, _tx=_EN):
-    nx = (d.solar_holder_length - d.solar_slot_width) / 2
-    nw = d.solar_slot_width
-    nh = d.solar_slot_depth + inputs.solar_slot_clearance / 2
+    nx, _, nw, nh = _solar_slot(inputs, d)
+    L, f = d.solar_holder_length, d.stem_half
+    zt, Ht = d.solar_holder_height - d.band_h, _solar_cut_h(d)
+    m = L / 2
     dims = [
-        # How deep the panel slot is cut up from the bottom edge.
-        (
-            (nx + nw + 4, 0), (nx + nw + 4, nh),
-            _tx("{v}mm deep", v=_ceil_mm(nh)),
-            {"ext1": (nx + nw, 0), "ext2": (nx + nw, nh), "rotate_label": True},
-        ),
-        # Where the (centred) slot starts, measured in from the holder's end.
-        (
-            (0, -7), (nx, -7),
-            f"{_ceil_mm(nx)}mm", {"ext1": (0, 0), "ext2": (nx, 0)},
-        ),
-        # Where the 45-degree corner chamfer begins, measured along the
-        # holder's own horizontal (bottom) edge from the corner - not the
-        # chamfer's own diagonal length, which isn't what a carpenter marks
-        # before cutting it. Both ends carry the same chamfer, so it is
-        # dimensioned at the FAR end (L - chamfer .. L), on the same row as
-        # the slot-start dimension but clear of its span -- at the near end
-        # its rotated label landed on the slot-start line.
-        (
-            (d.solar_holder_length - d.solar_chamfer, -7), (d.solar_holder_length, -7),
-            f"{_ceil_mm(d.solar_chamfer)}mm",
-            {"ext1": (d.solar_holder_length - d.solar_chamfer, 0), "ext2": (d.solar_holder_length, 0)},
-        ),
+        # Slot depth, up from the stem's bottom edge.
+        ((nx + nw + 4, 0), (nx + nw + 4, nh), _tx("{v}mm deep", v=_ceil_mm(nh)),
+         {"ext1": (nx + nw, 0), "ext2": (nx + nw, nh), "rotate_label": True}),
+        # Stem width (centred).
+        ((m - f, -7), (m + f, -7), f"{_ceil_mm(2 * f)}mm", {"ext1": (m - f, 0), "ext2": (m + f, 0)}),
+        # Band depth under the panel, down from the top.
+        ((m + f + 14, zt), (m + f + 14, Ht), f"{_ceil_mm(Ht - zt)}mm", {"rotate_label": True}),
+        # 45-degree band-end cut, along the band underside.
+        ((L - d.end_cut, zt - 6), (L, zt - 6), f"{_ceil_mm(d.end_cut)}mm",
+         {"ext1": (L - d.end_cut, zt), "ext2": (L, zt)}),
     ]
-    labels = [
-        # The slot's width (the "slot space"), written on the slot itself.
-        ((nx + nw / 2, min(nh, 14) / 2), _tx("{v}mm wide", v=_ceil_mm(nw))),
-    ]
-    return dims, labels
-
-
-def _front_annotations(inputs: BackFinInputs, d: BackFinDerived, _tx=_EN):
-    nx, _, nw, nh = _front_notch(d)
-    L, H = d.solar_holder_length, d.solar_holder_height
-    dims = [
-        # Notch depth, up from the bottom edge.
-        (
-            (nx + nw + 4, 0), (nx + nw + 4, nh),
-            _tx("{v}mm deep", v=_ceil_mm(nh)),
-            {"ext1": (nx + nw, 0), "ext2": (nx + nw, nh), "rotate_label": True},
-        ),
-        # Where the (centred) notch starts, in from the holder's end.
-        ((0, -7), (nx, -7), f"{_ceil_mm(nx)}mm", {"ext1": (0, 0), "ext2": (nx, 0)}),
-    ]
-    labels = [
-        ((nx + nw / 2, min(nh, 14) / 2), _tx("{v}mm wide", v=_ceil_mm(nw))),
-    ]
-    hidden = [((hx, y0), (hx, y1)) for hx, y0, y1 in _front_edge_holes(d)]
-    # Edge-drilled holes can't be shown as cuts; written under the drawing.
-    notes = [
-        _tx("2x {d} drilled DOWN from the top edge,", d=f"⌀{SOLAR_M3_CLEAR_D:g}"),
-        _tx("{v}mm either side of centre,", v=_ceil_mm(d.front_hole_y)),
-        _tx("counterbore {d} x {v}mm deep.", d=f"⌀{SOLAR_M3_CBORE_D:g}", v=f"{SOLAR_M3_CBORE_DEPTH:g}"),
-        _tx("M3 x {v} screws into the shaft.", v=f"{_bf_front_screw_len(inputs.wood_thickness):g}"),
-        _tx("Panel front corners: M3 into the legs."),
-    ]
-    return dims, labels, hidden, notes
+    labels = [((nx + nw / 2, min(nh, 14) / 2), _tx("{v}mm wide", v=_ceil_mm(nw)))]
+    hidden = [((hx, y0), (hx, y1)) for hx, y0, y1 in _solar_pilots(d)]
+    return dims, labels, hidden, _solar_notes(d, _tx)
 
 
 def write_pdf(path: Path, inputs: BackFinInputs, d: BackFinDerived, *, font_dir: Optional[Path] = None) -> None:
@@ -891,8 +865,7 @@ def write_pdf(path: Path, inputs: BackFinInputs, d: BackFinDerived, *, font_dir:
 
     shaft_dims, shaft_labels = _shaft_annotations(inputs, d, _tx)
     fin_dims, fin_labels = _fin_annotations(inputs, d, _tx)
-    solar_dims, solar_labels = _solar_annotations(inputs, d, _tx)
-    front_dims, front_labels, front_hidden, front_notes = _front_annotations(inputs, d, _tx)
+    solar_dims, solar_labels, solar_hidden, solar_notes = _solar_annotations(inputs, d, _tx)
 
     parts_raw = [
         {
@@ -907,8 +880,7 @@ def write_pdf(path: Path, inputs: BackFinInputs, d: BackFinDerived, *, font_dir:
             "notches": [
                 _rect_open(d.shaft_notch_u0, d.shaft_notch_v0, d.shaft_notch_width, d.shaft_notch_height, "right")[0],
             ],
-            "circles": [(hu, hv, inputs.shaft_hole_diameter) for hu, hv in _shaft_holes(inputs, d)]
-                       + [(pu, pv, SOLAR_M3_PILOT_D) for pu, pv in _shaft_pilots(inputs, d)],
+            "circles": [(hu, hv, inputs.shaft_hole_diameter) for hu, hv in _shaft_holes(inputs, d)],
             "dims": shaft_dims,
             "labels": shaft_labels,
         },
@@ -919,9 +891,9 @@ def write_pdf(path: Path, inputs: BackFinInputs, d: BackFinDerived, *, font_dir:
             "rotate": False,
             "edges": _fin_edges_with_gaps(inputs, d),
             "notches": [
-                _rect_open(nx, ny, nw, nh, "top" if i == 2 else "left")[0]
-                for i, (nx, ny, nw, nh) in enumerate(_fin_notches(inputs, d))
-            ],
+                _rect_open(nx, ny, nw, nh, "left")[0]
+                for nx, ny, nw, nh in _fin_notches(inputs, d)[:2]
+            ] + [_fin_solar_walls(inputs, d)],
             "circles": [],
             "dims": fin_dims,
             "labels": fin_labels,
@@ -929,36 +901,15 @@ def write_pdf(path: Path, inputs: BackFinInputs, d: BackFinDerived, *, font_dir:
         {
             "name": _tx("Solar Panel Holder"),
             "w_mm": d.solar_holder_length,
-            "h_mm": d.solar_holder_height,
+            "h_mm": _solar_cut_h(d),
             "rotate": True,
             "edges": _solar_edges_with_gaps(inputs, d),
-            "notches": [
-                _rect_open(
-                    (d.solar_holder_length - d.solar_slot_width) / 2, 0,
-                    d.solar_slot_width, d.solar_slot_depth + inputs.solar_slot_clearance / 2, "bottom",
-                )[0],
-            ],
+            "notches": [_rect_open(*_solar_slot(inputs, d), "bottom")[0]],
             "circles": [],
+            "hidden": solar_hidden,
+            "notes": solar_notes,
             "dims": solar_dims,
             "labels": solar_labels,
-        },
-        {
-            # v7.3.0: stacked under the Solar Panel Holder, in the same column.
-            "name": _tx("Front Solar Holder"),
-            "stack": True,
-            "w_mm": d.solar_holder_length,
-            "h_mm": d.solar_holder_height,
-            "rotate": True,
-            "edges": [
-                (p1, p2, [_rect_open(*_front_notch(d), "bottom")[1]] if gaps else [])
-                for p1, p2, gaps in _solar_edges_with_gaps(inputs, d)
-            ],
-            "notches": [_rect_open(*_front_notch(d), "bottom")[0]],
-            "circles": [],
-            "hidden": front_hidden,
-            "notes": front_notes,
-            "dims": front_dims,
-            "labels": front_labels,
         },
     ]
 
@@ -1113,7 +1064,7 @@ def write_pdf(path: Path, inputs: BackFinInputs, d: BackFinDerived, *, font_dir:
         f"Panel: {_ceil_mm(inputs.solar_panel_width)} x {_ceil_mm(inputs.solar_panel_height)} x {_ceil_mm(inputs.solar_panel_thickness)}mm",
         _tx("Clamp hole from front: {v}mm", v=_ceil_mm(d.shaft_hole_from_front)),
         _tx("Collar lock from front: {v}mm", v=_ceil_mm(d.shaft_lock_hole_from_front)),
-        _tx("Front holder pilots from front: {v}mm", v=_ceil_mm(d.front_pilot_from_front)),
+        _tx("Fin top: {a} -> {b}mm (panel tilt {t} deg)", a=_ceil_mm(d.fin_top_front), b=_ceil_mm(d.fin_top_rear), t=f"{SOLAR_PANEL_TILT:g}"),
     ]
     # Boxes under the rear fin, in its column; stacked if there is height,
     # otherwise side by side.

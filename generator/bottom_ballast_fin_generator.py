@@ -47,7 +47,7 @@ DEFAULTS = {
     "bottle_diameter": 84,
     "cap_height": 17,
     "cap_diameter": 31,
-    "fin_board_width": 93,
+    "fin_board_width": 95,  # p_fin_board_w() (93 before turtle_body v7.8.0)
 }
 
 # Mirrors turtle_body lib/params.scad p_screw_side_offset() and p_m5_hole_d()

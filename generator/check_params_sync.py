@@ -109,15 +109,16 @@ def _checks(p: dict) -> list[tuple[str, str, float, float]]:
          bf_ref.dimensions({**bf, **bft})["shaft_hole_from_front"]),
         # rear-fin shaft width == John height  -- p_rear_shaft_width() (60 since v5.4.0)
         ("p_rear_shaft_width", "fin default_shaft_width(DEFAULTS)", bf_ref.default_shaft_width({**bf, **bft})),
-        # front solar holder (turtle_body v7.3.0) -- M3 hardware + screw-length rule
-        ("p_solar_m3_clear_d", "fin SOLAR_M3_CLEAR_D", bf_ref.SOLAR_M3_CLEAR_D),
+        # solar crossbar T + tilted panel (turtle_body v7.8.0-v7.10.3)
         ("p_solar_m3_pilot_d", "fin SOLAR_M3_PILOT_D", bf_ref.SOLAR_M3_PILOT_D),
-        ("p_solar_m3_cbore_d", "fin SOLAR_M3_CBORE_D", bf_ref.SOLAR_M3_CBORE_D),
-        ("p_solar_m3_cbore_depth", "fin SOLAR_M3_CBORE_DEPTH", bf_ref.SOLAR_M3_CBORE_DEPTH),
-        ("p_solar_panel_m3_inset", "fin SOLAR_PANEL_M3_INSET", bf_ref.SOLAR_PANEL_M3_INSET),
-        ("p_solar_front_screw_len", "fin front_screw_len(t)", bf_ref.front_screw_len(bf["wood_thickness"])),
-        ("p_solar_front_hole_y", "fin front_hole_y(default shaft width)",
-         bf_ref.front_hole_y(bf_ref.default_shaft_width({**bf, **bft}))),
+        ("p_solar_panel_tilt", "fin SOLAR_PANEL_TILT", bf_ref.SOLAR_PANEL_TILT),
+        ("p_solar_panel_hole_inset", "fin SOLAR_PANEL_HOLE_INSET", bf_ref.SOLAR_PANEL_HOLE_INSET),
+        ("p_solar_holder_h", "fin solar_holder_height(DEFAULTS)", bf_ref.solar_holder_height(bf)),
+        ("p_solar_panel_screw_len", "fin panel_screw_len(DEFAULTS)", bf_ref.panel_screw_len(bf)),
+        ("p_solar_holder_band_h", "fin BAND_H_T * t", bf_ref.BAND_H_T * bf["wood_thickness"]),
+        ("p_solar_holder_stem_margin", "fin STEM_MARGIN_T * t", bf_ref.STEM_MARGIN_T * bf["wood_thickness"]),
+        ("p_solar_holder_end_cut", "fin END_CUT_T * t", bf_ref.END_CUT_T * bf["wood_thickness"]),
+        ("p_solar_holder_corner_r", "fin CORNER_R_T * t", bf_ref.CORNER_R_T * bf["wood_thickness"]),
         # ballast core slats follow the John  -- p_ballast_core_w() / p_ballast_slat_spacing()
         ("p_ballast_core_w", "ballast derive_dimensions().slat_width", bal_obj.derive_dimensions(bal_obj.BallastInputs()).slat_width),
         ("p_ballast_slat_spacing", "ballast derive_dimensions() slot centre spacing",
@@ -216,13 +217,18 @@ def main(argv=None) -> int:
         print(f"check_params_sync: could not evaluate generator defaults: {exc}")
         return 2
 
-    mismatches = [r for r in rows if not abs(r[2] - r[3]) <= TOL or r[2] != r[2]]
+    # params.json carries OpenSCAD's echo, 6 significant digits, so a
+    # repeating fraction (406.333... at the 95 mm board) is compared at that
+    # precision, not absolutely.
+    def _tol(up):
+        return max(TOL, abs(up) * 5e-6) if up == up else TOL
+    mismatches = [r for r in rows if not abs(r[2] - r[3]) <= _tol(r[2]) or r[2] != r[2]]
     width = max(len(r[0]) for r in rows)
 
     if not args.quiet or mismatches:
         print(f"turtle_body {p.get('version', '?')}  --  {len(rows)} shared-input checks\n")
         for param, where, up, gen in rows:
-            ok = abs(up - gen) <= TOL and up == up
+            ok = abs(up - gen) <= _tol(up) and up == up
             mark = "ok  " if ok else "DRIFT"
             note = "" if ok else f"   upstream={up:g}  generator={gen:g}"
             print(f"  {mark} {param:<{width}}  {where}{note}")

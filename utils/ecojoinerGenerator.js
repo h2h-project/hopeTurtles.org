@@ -39,8 +39,8 @@ export const PART_QUANTITIES_BY_TYPE = {
   fin: [
     { key: 'rear_fin', part: 'Rear Fin', quantity: 1 },
     { key: 'bottle_holder_shaft', part: 'Bottle Holder Shaft', quantity: 2 },
-    { key: 'solar_panel_holder', part: 'Solar Panel Holder', quantity: 1 },
-    { key: 'front_solar_holder', part: 'Front Solar Holder', quantity: 1 }
+    { key: 'solar_panel_holder', part: 'Solar Panel Holder', quantity: 1 }
+    // The v7.3.0 front solar holder was removed in turtle_body v7.9.0.
   ],
   ballast: [
     { key: 'ballast_bottom_board', part: 'Ballast Bottom Board', quantity: 1 },

@@ -87,7 +87,7 @@ def verify():
                 match=re.search(r'^if\s*\(part\s*==\s*"assembly"\)',source,re.M)
                 assert match,'Component wrapper dispatch changed; update the verification extraction'
                 definitions=source[:match.start()]
-                zero='0' if kind=='head' else 'lower_shaft_z0+t+port_height/2'
+                zero='0' if kind=='head' else 'rf_ruler_zero()'  # both fins are vendored bundles since turtle_body v7.11.0
                 for mirrored in (False,True):
                     check=root/'ruler.scad';dxf=root/'ruler.dxf'
                     check.write_text(definitions+f'\nfin_ruler_2d("{kind}",{zero},{str(mirrored).lower()});\n')

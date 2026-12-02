@@ -1,7 +1,7 @@
 // ==========================================================================
 //  GENERATED FILE -- DO NOT EDIT.
 //  Produced by build/build.py from components/Turtle_Head_Fin.scad
-//  Turtle Body version 7.3.0
+//  Turtle Body version 7.11.1
 //  Edit lib/ and src/ instead, then run: python3 build/build.py
 // ==========================================================================
 /*
@@ -117,7 +117,7 @@ function p_bottle_cut_height() = p_bottom_dome_h() + p_bottle_cut_extra();   // 
 // nominal bottle interior (still used by the cut-bottle mock-up)
 function p_bottle_socket_d() = p_bottle_d() - 2 * p_bottle_wall_t();          // 83 at Ø84
 
-// ---- control container (v7.1.0; CLAUDE.md s7b) ------------------------
+// ---- control tower (v7.1.0; CLAUDE.md s7b) ------------------------
 // The control unit is a length of transparent PVC pipe (bought-in, nominal,
 // not calipered), not a cut bottle. The control cap closes its top end, the
 // control plug its bottom end. Independent of the bottle size.
@@ -133,7 +133,7 @@ function p_insert_shaft_d()  = p_ctrl_pipe_id()
 
 // ---- wooden stock -----------------------------------------------------
 function p_wood_t()          = 12;    // shared board / slat thickness
-function p_fin_board_w()     = 93;    // shared fin-system stock width
+function p_fin_board_w()     = 95;    // shared fin-system stock width = the website form's "Max board width"; v7.8.0: 93 -> 95
 function p_screw_side_offset() = 17;  // mounting-hole inset from a John end (was 25 until v4.2.0)
 
 // ---- Ecojoiner port --------------------------------------------------
@@ -246,8 +246,8 @@ function p_cap_total_h()     = p_cap_roof_t() + p_cap_insert_len();           //
 function p_cap_bearing_len() = p_cap_roof_t() + p_cap_boss_depth();           // 5 (was 6.5, 7)
 
 // master control cap -- the side tabs ("legs"), buttons, USB-C hole and
-// band groove of the production cap (src/components/Bottle_Control_Cap.scad),
-// lifted here in v7.1.0 so the cap, the control container's circuit boards
+// band groove of the production cap (src/components/Control_Tower_Cap.scad),
+// lifted here in v7.1.0 so the cap, the control tower's circuit boards
 // and the full turtle read one definition. See control_cap_master().
 function p_cap_tab_width()        = 22;   // tangential; the circuit boards sandwich it
 function p_cap_tab_wall_inset()   = 6;
@@ -262,10 +262,31 @@ function p_cap_button_d()         = 16.5;
 function p_cap_button_center_r()  = 23.2; // true cap centre -> button centre
 function p_cap_button_offset()    = 6;    // both buttons slid off the axis line
 function p_cap_usbc_d()           = 11;
-function p_cap_band_count()       = 1;
-function p_cap_band_z()           = 5;    // groove centre from the insert shoulder
-function p_cap_band_w()           = 10;
-function p_cap_band_depth()       = 2;
+
+// ---- control tower pipe seal: standard O-rings (v7.4.0, turtle v1.1) ----
+// The control tower is a true cylinder (PVC pipe, bore p_ctrl_pipe_id()),
+// so the master cap insert seals with two O-rings and the control plug with
+// one (v7.5.0; both replaced wide silicone band grooves): 74 ID x 3 CS (80 OD),
+// bought-in NBR/EPDM 70 Shore A or cast in silicone (lib/silicone_ring_mold.scad), in rectangular grooves -- a static radial (piston)
+// seal. The groove ROOT is set by the pipe bore and the squeeze, NOT by the
+// insert diameter: root = bore - 2 x CS x (1 - squeeze). The insert OD only
+// sets how deep the groove is cut (1.4 mm at Ø79). Rule-of-thumb sizing
+// (15-25 % static squeeze, 1-5 % ID stretch, width ~1.3 x CS); the pipe ID
+// is nominal, not calipered, and the seal is NOT built or tested.
+function p_cap_seal_oring_id()      = 74;   // pipe-seal O-ring inside diameter
+function p_cap_seal_oring_cs()      = 3;    // pipe-seal O-ring cross-section
+function p_cap_seal_squeeze()       = 0.20; // radial squeeze fraction in the pipe bore
+function p_cap_seal_groove_count()  = 2;
+function p_cap_seal_groove_w()      = 4;    // axial groove width (~1.33 x CS)
+function p_cap_seal_groove_chamfer() = 0.4; // 45-deg break on both outer groove edges (v7.7.1)
+function p_cap_seal_groove1_z()     = 12;   // groove centre from the insert shoulder
+function p_cap_seal_groove2_z()     = 25;   // groove centre from the insert shoulder
+function p_plug_seal_groove_z()     = 8;    // control plug's ONE groove, centre from its shoulder
+                                            // (mid straight insert: 17 - 1 chamfer = 16)
+function p_cap_seal_groove_root_d() = p_ctrl_pipe_id()
+                                    - 2 * p_cap_seal_oring_cs() * (1 - p_cap_seal_squeeze()); // 76.2
+function p_cap_seal_groove_depth()  = (p_insert_shaft_d() - p_cap_seal_groove_root_d()) / 2;  // 1.4
+function p_cap_seal_oring_stretch() = p_cap_seal_groove_root_d() / p_cap_seal_oring_id() - 1; // 0.030
 
 // buttons (through both cap and cage)
 function p_button_upper_d()  = 17;    // clearance hole in the cap
@@ -451,25 +472,47 @@ function p_rear_shaft_hole_from_front() =
     p_rear_shaft_len() - p_rear_shaft_rear_x() - p_screw_side_offset()
     - p_bottle_h() + p_bottle_cap_h() + p_port_height();
 
-// ---- front solar holder (v7.3.0) ------------------------------------------
-// A second 3t-tall board under the panel's FRONT edge (the red crossbar
-// carries the rear edge). A notch in its bottom straddles the upper green
-// shaft; the panel's front corners screw into its top (M3, like the rear
-// corners), and two M3 screws run DOWN through its bridge into the shaft's
-// broad face, heads sunk in a counterbore so the panel still sits flat.
-// Not built or tested: M3 bite in 12 mm wood and edge-drilling a 12 mm
-// board are unverified.
-function p_solar_m3_clear_d()      = p_cage_mount_hole_d();   // 3.2 through the holder
-function p_solar_m3_pilot_d()      = p_sail_m3_pilot_d();     // 2.8 in the green shaft
-function p_solar_m3_cbore_d()      = 6.5;   // pan head 6 + 0.5
-function p_solar_m3_cbore_depth()  = 3;     // head 2 + 1 below the panel
-// M3 length: through the bridge below the counterbore (2t - counterbore,
-// ignoring the 0.1 notch clearance) + 3/4 of the shaft, rounded UP to 5 mm.
-// = 30 at t = 12 (21 through, 9 into the shaft); 40 at t = 15.
-function p_solar_front_screw_len() =
-    ceil((2.75 * p_wood_t() - p_solar_m3_cbore_depth()) / 5) * 5;
-function p_solar_front_hole_y()    = p_rear_shaft_width() / 4;   // +-15 across the shaft
-function p_solar_panel_m3_inset()  = 8;     // panel corner screw centre in from the panel side
+// ---- solar holder + panel mount (v7.3.0; full board tall v7.8.0; centre-mount v7.9.0)
+// The red solar crossbar is one full board tall, p_solar_holder_h() =
+// p_fin_board_w() (95; 3t = 36 before v7.8.0), lifting the panel 59 mm off
+// the body. The yellow fin's top follows so it stays in the panel plane.
+// v7.9.0: the panel is CENTRED on the red crossbar (no front holder, no
+// corner screws). It hangs on its own two mounting holes -- one M3 hole at the
+// middle of each long (223 mm) side, 5 mm in from the edge (user-measured
+// 2026-12-02) -- which lie on one line across the panel, 138 mm apart, right
+// over the 148 mm crossbar. Two M3s go down through them into Ø2.8 pilots in
+// the crossbar's top edge. Not built or tested: an M3 into a 12 mm board edge
+// 5 mm from its end grain may split it; the panel's fore/aft balance on one
+// slat and its windage are unverified.
+// v7.10.3: 10 mm less than the board width (user: fin + T 1 cm lower); the
+// panel and the fin top drop 10, the shafts do not move.
+function p_solar_holder_h()        = p_fin_board_w() - 10;                // 85
+function p_solar_panel_hole_inset() = 5;    // panel hole centre in from the long edge (measured)
+function p_solar_m3_pilot_d()      = p_sail_m3_pilot_d();     // 2.8 in the crossbar's top edge
+// M3 length: panel + 3/4 t of bite, rounded UP to 4 mm (12 at defaults).
+// v7.10.3: was panel + t (16); the band-end 45 deg cuts leave too little wood
+// under a 16 mm screw 5 mm from the crossbar end.
+function p_solar_panel_screw_len() = ceil((p_solar_panel_t() + 0.75 * p_wood_t()) / 4) * 4;
+// v7.10.0: the panel tilts FORWARD (its edge toward the body, rear-local -X,
+// lowest) so rain runs off -- water pooled on the flat textured panel. The
+// yellow fin's top and the red crossbar's top edge are cut to the panel
+// plane; the screws stay square to the panel. 10 deg is the usual minimum
+// for rain shedding; 15 chosen (user, 2026-12-02) because single drops pin on
+// a textured surface and salt builds up. Not tested: check runoff with a
+// spray bottle on the real panel and adjust.
+function p_solar_panel_tilt()      = 15;    // degrees from horizontal
+// v7.10.2: the red crossbar is a T ("dual L", user 2026-12-02) to cut its
+// wind profile: a full-length band p_solar_holder_band_h() deep under the
+// panel, and a central stem down to the bottom, p_solar_holder_stem_margin()
+// wide beside each fin-slot wall. Square (right-angle) cuts. (v7.10.1 cut
+// the sides at an angle with a t margin; the 1.5t bottom chamfers before.)
+function p_solar_holder_band_h()       = 2 * p_wood_t();   // 24
+function p_solar_holder_stem_margin()  = 2 * p_wood_t();   // 24
+// v7.10.3: 45 deg cut off each band arm's outer bottom corner, legs one board
+// thickness; and a radius in the two stem/band inside corners (drill a Ø2r
+// hole tangent to both edges, then saw to it) so they do not start a split.
+function p_solar_holder_end_cut()      = p_wood_t();       // 12
+function p_solar_holder_corner_r()     = p_wood_t() / 2;   // 6 (Ø12 drill)
 
 // ---- head fin: front fin (v5.8.0; triangle since v6.3.0; tested + kept v7.3.0) ---
 // The rear fin's mirror on the front (-X / physical 9 o'clock) port: two

@@ -37,7 +37,7 @@ DEFAULTS = {
     "bottle_height": 305.0,        # p_bottle_h()
     "cap_height": 17.0,            # p_bottle_cap_h()
     "bottle_diameter": 84.0,       # p_bottle_d()
-    "fin_board_width": 93.0,       # p_fin_board_w() -- the fin is one board wide
+    "fin_board_width": 95.0,       # p_fin_board_w() -- the fin is one board wide (93 before v7.8.0)
 }
 TUNING = {
     "half_lap_clearance": 0.2,     # p_fit_clearance(), TOTAL extra slot width
