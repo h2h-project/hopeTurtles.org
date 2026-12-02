@@ -125,9 +125,15 @@ router.get("/turtles/build", (req, res) => {
 // Logged-out visitors get a dedicated login page (same URL, so the login's
 // returnTo brings them straight back) since the form runs off their saved
 // bottle profiles.
-router.get("/turtles/generate_control_bottle", async (req, res) => {
+// The page was /turtles/generate_control_bottle until the control unit became
+// the control tower (a PVC tube, turtle_body v7.11.0); keep old links working.
+router.get("/turtles/generate_control_bottle", (req, res) => {
+  res.redirect(301, "/turtles/generate_control_tower");
+});
+
+router.get("/turtles/generate_control_tower", async (req, res) => {
   if (!req.session?.user) {
-    return res.render("generate_control_bottle_login", {
+    return res.render("generate_control_tower_login", {
       pageTitle: res.locals.t.cbgen_page_title,
     });
   }
@@ -137,9 +143,9 @@ router.get("/turtles/generate_control_bottle", async (req, res) => {
   } catch (error) {
     // A saved-profile list failing to load isn't fatal — the form still
     // works for a new bottle.
-    console.error("Failed to load bottle profiles for control bottle page", error);
+    console.error("Failed to load bottle profiles for control tower page", error);
   }
-  return res.render("generate_control_bottle", {
+  return res.render("generate_control_tower", {
     pageTitle: res.locals.t.cbgen_page_title,
     bodyClass: "ocean-bg",
     profiles,

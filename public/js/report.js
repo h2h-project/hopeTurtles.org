@@ -4,7 +4,7 @@
 //   2. form:     the report form (turtle_id prefilled, hidden), with a
 //      "Use my current location" button for lat/lng.
 //   3. bluetooth: after a successful submit, instructions to press the red
-//      action button on the control bottle so the turtle can call home.
+//      action button on the control tower so the turtle can call home.
 
 const readI18n = () => {
   try {

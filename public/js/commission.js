@@ -4,7 +4,7 @@
 
   const foodstuffPanel = form.querySelector('[data-panel="foodstuffs"]');
   const bottleSixSlot = form.querySelector('[data-bottle-slot="6"]');
-  const controlPanel = form.querySelector('[data-panel="control-bottle"]');
+  const controlPanel = form.querySelector('[data-panel="control-tower"]');
   const controlFields = form.querySelector("[data-control-fields]");
 
   const summaryList = document.querySelector(
@@ -130,7 +130,7 @@
           const title = checkbox
             .closest(".eco-fab-option")
             ?.querySelector(".eco-fab-option__title")?.textContent;
-          lines.push({ label: "Control bottle", detail: title, price });
+          lines.push({ label: "Control tower", detail: title, price });
           if (checkbox.dataset.componentId) {
             items.push({
               component_id: Number(checkbox.dataset.componentId),

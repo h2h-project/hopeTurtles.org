@@ -22,7 +22,7 @@
     { key: 'servo', title: t.cbgen_part_servo, desc: t.cbgen_part_servo_desc, comingSoon: true },
   ];
 %>
-<main id="main" class="layout generate-page">
+<main id="main" class="layout generate-page cbgen-page">
   <div class="generate-banner">
     <div class="generate-banner__inner">
       <div class="generate-banner__content">
@@ -65,8 +65,8 @@
           </div>
         </div>
 
-        <figure class="generate-banner__media">
-          <img src="/images/turtle-banner-background.webp" alt="" loading="lazy" />
+        <figure class="generate-banner__media generate-banner__media--product">
+          <img src="/images/control-tower-preview.webp" alt="" loading="lazy" />
         </figure>
       </div>
     </div>
@@ -287,4 +287,4 @@
 </main>
 <%# `<` is escaped so a string containing markup cannot close this tag early. %>
 <script id="cb-profiles" type="application/json"><%- JSON.stringify(profileData).replace(/</g, '\\u003c') %></script>
-<%- include('partials/footer', { pageScripts: ['/js/control-bottle-generate.js'] }) %>
+<%- include('partials/footer', { pageScripts: ['/js/control-tower-generate.js'] }) %>

@@ -1,6 +1,6 @@
-/* /turtles/generate_control_bottle — form layout only for now. Fills the
+/* /turtles/generate_control_tower — form layout only for now. Fills the
    bottle fields from a saved profile; generation is not wired up yet (the
-   next step is driving turtle_body's control-bottle SCAD modules). */
+   next step is driving turtle_body's control-tower SCAD modules). */
 (() => {
   const form = document.getElementById('cb-generate');
   const picker = document.querySelector('[data-cb-profile-picker]');

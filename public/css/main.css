@@ -7308,7 +7308,7 @@ body.ocean-bg {
 }
 
 /* ──────────────────────────────────────────────────────────────────────────
-   Control bottle generator (/turtles/generate_control_bottle). Reuses the
+   Control tower generator (/turtles/generate_control_tower). Reuses the
    generator's banner, panels and toggles; these are only its extras.
    ────────────────────────────────────────────────────────────────────────── */
 .cbgen-hint {
@@ -7326,6 +7326,48 @@ body.ocean-bg {
 .eco-field__hint {
   font-size: 0.8rem;
   color: var(--color-muted);
+}
+
+/* Fuchsia hero (the site's download / generate accent, #c026d3) so the
+   control tower generator reads as its own tool, not the wooden-parts one. */
+.cbgen-page .generate-banner {
+  background: #c026d3;
+}
+
+/* Pale pink fields instead of the green ones, to sit on the fuchsia. */
+.cbgen-page .generate-banner__fields .eco-field--start select,
+.cbgen-page .generate-banner__fields .eco-field--lang select {
+  background: #fae8ff;
+}
+
+.cbgen-page .generate-banner__fields .eco-field__start-icon {
+  color: #701a75;
+}
+
+/* The tower preview is a tall cut-out with a transparent background, so it
+   is shown whole and centred rather than cropped to fill like a photo. */
+.generate-banner__media--product {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem 0;
+  box-sizing: border-box;
+}
+
+.generate-banner__media--product img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center;
+  border-radius: 0;
+  filter: drop-shadow(0 12px 24px rgba(40, 0, 50, 0.35));
+}
+
+@media (max-width: 860px) {
+  .generate-banner__media--product {
+    height: 280px;
+    padding: 0;
+  }
 }
 
 .cbgen-clearance {
