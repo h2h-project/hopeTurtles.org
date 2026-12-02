@@ -14,7 +14,7 @@ shaft_hole_diameter and shaft_hole_from_front are the M5 bolt holes that tie
 each green bottle-holder shaft to its Ecojoiner Little John (see turtle_body
 CLAUDE.md TB-07). turtle_body v7.0.0: two CENTRED holes on the shaft
 centreline -- the clamp hole at shaft_hole_from_front, and the collar-lock
-hole common.collar_lock_from_clamp() (61.5mm at defaults) nearer the shaft
+hole common.collar_lock_from_clamp() (60.4mm at defaults) nearer the shaft
 front (the core), which follows the port length = taper_height + 20.
 They replaced the v5.0.0-v6.x pair at +-18mm. shaft_hole_diameter must equal
 the Ecojoiner's own M5 bite hole (p_m5_hole_d(), 5.2mm -- the cap screw
@@ -43,8 +43,8 @@ DEFAULTS = {
     "cap_height": 17.0,
     "bottle_diameter": 84.0,
     "solar_panel_width": 148.0,
-    "solar_panel_height": 223.0,
-    "solar_panel_thickness": 2.5,
+    "solar_panel_height": 220.0,   # p_solar_panel_h() (223 before turtle_body v7.12.0)
+    "solar_panel_thickness": 2.0,  # p_solar_panel_t() (2.5 before turtle_body v7.12.0)
     "fin_board_width": 95.0,       # p_fin_board_w() = the form's "Max board width" (93 before turtle_body v7.8.0)
 }
 TUNING = {
@@ -112,7 +112,7 @@ def default_shaft_width(p: dict[str, float]) -> float:
 
 def lock_from_clamp(p: dict[str, float]) -> float:
     """turtle_body p_eco_lock_from_clamp(): the collar-lock hole sits this far
-    nearer the shaft front than the clamp hole (61.5 at defaults). Follows
+    nearer the shaft front than the clamp hole (60.4 at defaults). Follows
     the port LENGTH (taper height + allowance), not the port height."""
     return collar_lock_from_clamp(port_length_mm(p.get("taper_height"), DEFAULT_PORT_ALLOWANCE_MM))
 

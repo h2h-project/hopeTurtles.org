@@ -77,12 +77,19 @@ DEFAULT_TAPER_HEIGHT_MM = 62.0     # turtle_body p_top_dome_h()
 # The ring rests on the crossing Little John's outer face, exactly one port
 # length in from the John end, so the lock position follows the PORT LENGTH
 # (taper height + allowance) -- not the port height or the fit offset.
+# turtle_body v7.12.0: the lock is set from the Little John's top slot --
+# lock centre -> near slot edge = t + 2 (collar, rounded up) + 2.6 (half the
+# M5 bite hole) -- and every term is rounded UP on purpose: the screw may sit
+# slightly higher than the neck (toward the cap); the bottle's natural slope
+# guides it into position as it is turned in. It must never land on the ring.
 # ---------------------------------------------------------------------------
 SCREW_SIDE_OFFSET_MM = 17.0     # p_screw_side_offset()
 BOTTLE_COLLAR_H_MM = 1.0        # p_bottle_collar_h()  (support-ring thickness)
 BOTTLE_NECK_H_MM = 5.0          # p_bottle_neck_h()    (dome -> ring gap)
 NECK_UNDER_CAP_MM = 3.0         # p_bottle_neck_d() = cap diameter - 3
 LOCK_TIP_GAP_MM = 0.5           # p_eco_lock_tip_gap(): lock tip stops short of the neck
+LOCK_COLLAR_ALLOW_MM = 2.0      # p_eco_lock_collar_allow(): p_bottle_collar_h() (1) rounded up
+M5_BITE_HOLE_D_MM = 5.2         # p_m5_hole_d()
 M5_ACORN_H_MM = 10.0            # p_m5_acorn_h()
 M5_ACORN_THREAD_MM = 7.0        # p_m5_acorn_thread_depth()
 # Stock ISO 4762 M5 lengths used to round a required shank length up.
@@ -96,14 +103,23 @@ def port_length_mm(taper_height: Optional[float] = None,
     return th + port_allowance
 
 
+def collar_lock_slot_clear(wood_t: float) -> float:
+    """p_eco_lock_slot_clear(): lock centre -> near edge of the Little John's
+    top slot = one board + collar (rounded up to 2) + half the M5 hole (2.6).
+    16.6 at t = 12. Rounded up on purpose -- see the block comment above."""
+    return wood_t + LOCK_COLLAR_ALLOW_MM + M5_BITE_HOLE_D_MM / 2
+
+
 def collar_lock_x(port_length: float) -> float:
-    """p_eco_lock_x(): lock axis from a John's outer end (78.5 at defaults)."""
-    return port_length - BOTTLE_COLLAR_H_MM - BOTTLE_NECK_H_MM / 2
+    """p_eco_lock_x() = port length + t - p_eco_lock_slot_clear(): lock axis
+    from a John's outer end (77.4 at defaults). The board width cancels, so
+    it depends on the port length alone."""
+    return port_length - LOCK_COLLAR_ALLOW_MM - M5_BITE_HOLE_D_MM / 2
 
 
 def collar_lock_from_clamp(port_length: float) -> float:
     """p_eco_lock_from_clamp(): lock hole this far nearer the core than the
-    clamp hole, on every board bolted through a John (61.5 at defaults)."""
+    clamp hole, on every board bolted through a John (60.4 at defaults)."""
     return collar_lock_x(port_length) - SCREW_SIDE_OFFSET_MM
 
 

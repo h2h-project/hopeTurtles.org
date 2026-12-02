@@ -25,7 +25,7 @@ from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
 from common import (
     DESIGN_VERSION, LICENSE_ID, DEFAULT_PORT_ALLOWANCE_MM, GeneratedFile,
-    SCREW_SIDE_OFFSET_MM, BOTTLE_NECK_H_MM, NECK_UNDER_CAP_MM, LOCK_TIP_GAP_MM,
+    SCREW_SIDE_OFFSET_MM, LOCK_COLLAR_ALLOW_MM, M5_BITE_HOLE_D_MM, NECK_UNDER_CAP_MM, LOCK_TIP_GAP_MM,
     collar_lock_x, clamp_bolt_length, collar_lock_bolt_length,
     _to_float, _slugify, _ceil_mm, board_width_errors,
     _svg_header, _rect, _circle, _label,
@@ -279,6 +279,27 @@ PDF_STRINGS: Dict[str, Dict[str, str]] = {
             "kullanıcılarının dogbone yuva rahatlatmalarına ihtiyacı olabilir."
         ),
     },
+    # turtle_body v7.12.0: lock hole centre -> near slot edge (p_eco_lock_slot_clear()).
+    "lock_slot_note": {
+        "en": (
+            "Collar lock: hole centre {value}mm from the edge of the adjacent slot = board {t}mm + collar 2mm "
+            "+ half the M5 hole 2.6mm. Each of those is rounded up on purpose: it is fine if the lock screw sits "
+            "slightly higher than the bottle neck (toward the cap), because the natural slope of the bottle "
+            "guides the screw into position."
+        ),
+        "id": (
+            "Pengunci leher: pusat lubang {value}mm dari tepi slot di sebelahnya = papan {t}mm + kerah 2mm "
+            "+ setengah lubang M5 2,6mm. Masing-masing sengaja dibulatkan ke atas: tidak apa-apa jika sekrup "
+            "pengunci sedikit lebih tinggi dari leher botol (ke arah tutup), karena kemiringan alami botol "
+            "menuntun sekrup ke posisinya."
+        ),
+        "tr": (
+            "Boyun kilidi: delik merkezi komşu yuvanın kenarından {value}mm = tahta {t}mm + yaka 2mm "
+            "+ M5 deliğinin yarısı 2,6mm. Bunların her biri bilerek yukarı yuvarlanır: kilit vidasının şişe "
+            "boynundan biraz yukarıda (kapağa doğru) olması sorun değildir, çünkü şişenin doğal eğimi vidayı "
+            "yerine yönlendirir."
+        ),
+    },
     "port_label": {
         "en": "port {value}mm",
         "id": "port {value}mm",
@@ -405,6 +426,9 @@ class EcojoinerDerived:
     # turtle_body v7.0.0: centred collar-lock hole, this far from each John end
     # (p_eco_lock_x()); the clamp hole stays at screw_side_offset.
     lock_x: float
+    # turtle_body v7.12.0 p_eco_lock_slot_clear(): lock centre -> near edge of
+    # the Little/Master John's top slot (t + 2 + 2.6, rounded up on purpose).
+    lock_slot_clear: float
     # Derived screw lengths (shank under the head) for this build.
     clamp_bolt_len: float
     lock_bolt_len: float
@@ -576,9 +600,10 @@ def derive_dimensions(inputs: EcojoinerInputs) -> EcojoinerDerived:
 
     # turtle_body v7.0.0: two CENTRED M5 bite holes per John end (was a pair
     # at +-p_eco_screw_pair_offset()). Clamp at p_screw_side_offset() (17);
-    # collar lock at p_eco_lock_x() = port length - ring - half the neck gap,
-    # where the support ring rests on the crossing Little John (one port
-    # length in) -- independent of port height / fit offset.
+    # collar lock at p_eco_lock_x() = little_end_span - p_eco_lock_slot_clear()
+    # (t + 2 collar + 2.6 half M5 hole, all rounded up -- v7.12.0), where the
+    # support ring rests on the crossing Little John (one port length in) --
+    # independent of port height / fit offset.
     screw_side_offset = SCREW_SIDE_OFFSET_MM
     screw_y_center = john_height / 2
     lock_x = collar_lock_x(port_length)
@@ -612,6 +637,7 @@ def derive_dimensions(inputs: EcojoinerInputs) -> EcojoinerDerived:
         screw_side_offset=screw_side_offset,
         screw_y_center=screw_y_center,
         lock_x=lock_x,
+        lock_slot_clear=little_end_span - lock_x,
         clamp_bolt_len=clamp_bolt_len,
         lock_bolt_len=lock_bolt_len,
         final_key_length=final_key_length,
@@ -907,7 +933,7 @@ port_height = {inputs.port_height:.3f};  // bottle diameter
 cap_diameter = {inputs.cap_diameter:.3f};
 collar_diameter = {inputs.collar_diameter:.3f};
 screw_diameter = {inputs.screw_diameter:.3f};  // M5 bite hole: the screw threads into the wood
-neck_height = {BOTTLE_NECK_H_MM:.3f};  // dome -> support-ring gap the collar-lock shank sits in
+lock_collar_allow = {LOCK_COLLAR_ALLOW_MM:.3f};  // p_eco_lock_collar_allow(): 1 mm collar, rounded up
 fit_clearance = {inputs.fit_clearance:.3f};
 
 // ---------- Display/export controls ----------
@@ -932,9 +958,11 @@ little_end_span = port_length + slat_thickness;
 little_center_span = port_height;
 screw_side_offset = 17;
 screw_y_center = john_height / 2;
-// turtle_body v7.0.0 collar lock (p_eco_lock_x()): the support ring rests on
-// the crossing Little John, one port length in; lock centred on the neck.
-lock_x = port_length - 1 - neck_height / 2;
+// turtle_body v7.12.0 collar lock (p_eco_lock_x()): lock centre -> Little John
+// slot edge = t + collar (rounded up to 2) + half the M5 hole. Rounded up on
+// purpose: slightly high toward the cap is fine, the bottle's slope guides it.
+lock_slot_clear = slat_thickness + lock_collar_allow + {M5_BITE_HOLE_D_MM / 2:.3f};  // half the M5 bite hole
+lock_x = little_end_span - lock_slot_clear;
 final_key_length = port_height + 4 * slat_thickness;
 final_key_width = 2 * slat_thickness;
 
@@ -1164,7 +1192,7 @@ def write_pdf(path: Path, inputs: EcojoinerInputs, d: EcojoinerDerived, *, font_
     right_col_x = page_w - margin - 205  # Final Key / clamp-hardware column start
 
     content_top = page_h - 130
-    content_bottom = 45  # the footer notes have moved up next to the Derived dimensions box
+    content_bottom = 68  # room under the Master John for the collar-lock note (v7.12.0)
     n_rows = 3
     row_pitch = (content_top - content_bottom) / n_rows
 
@@ -1294,10 +1322,22 @@ def write_pdf(path: Path, inputs: EcojoinerInputs, d: EcojoinerDerived, *, font_
             )
             # Collar-lock hole, dimensioned from the RIGHT end on the same
             # row (the holes are symmetric), so the two labels never overlap.
+            # Exact, not _ceil_mm: a .5 rounding could move it toward the ring.
             x_end = x + sx(d.john_length)
             _draw_dimension_line(
-                c, x_end - sx(d.lock_x), y - 11, x_end, y - 11, T(lang, "lock_from_side_label", value=_ceil_mm(d.lock_x)), body_font, 6.5,
+                c, x_end - sx(d.lock_x), y - 11, x_end, y - 11, T(lang, "lock_from_side_label", value=f"{round(d.lock_x, 1):g}"), body_font, 6.5,
                 ext1=(x_end - sx(d.lock_x), y), ext2=(x_end, y),
+            )
+            # Lock hole centre -> near edge of the adjacent slot
+            # (p_eco_lock_slot_clear(), turtle_body v7.12.0), below the hole.
+            # Printed exact (16.6), not _ceil_mm: the rule rounds up on purpose
+            # and a .5 rounding could round it back down.
+            lock_pt = x + sx(d.lock_x)
+            hole_cy = y + sx(d.screw_y_center)
+            lock_dim_y = hole_cy - sx(inputs.screw_diameter / 2) - 8
+            _draw_dimension_line(
+                c, lock_pt, lock_dim_y, slot_left, lock_dim_y, f"{round(d.lock_slot_clear, 1):g}mm", body_font, 6, offset=-15,
+                ext1=(lock_pt, hole_cy), ext2=(slot_left, y_top - sx(slot_depth)),
             )
             # Both holes are centred across the John height.
             _draw_dimension_line(
@@ -1315,6 +1355,15 @@ def write_pdf(path: Path, inputs: EcojoinerInputs, d: EcojoinerDerived, *, font_
     draw_john("Long John x 6", content_top, d.standard_slot_depth, long_slots, inputs.cap_diameter, include_screw_holes=False)
     draw_john("Little John x 5", content_top - row_pitch, d.standard_slot_depth, little_slots, inputs.collar_diameter)
     draw_john("Master John x 1", content_top - 2 * row_pitch, d.master_slot_depth, little_slots, inputs.collar_diameter)
+
+    # Collar-lock rule (turtle_body v7.12.0), under the Johns whose lock-to-slot
+    # dimension it explains.
+    lock_style = ParagraphStyle(name="lock_note", fontName=body_font, fontSize=6.5, leading=8,
+                                textColor=colors.HexColor("#333333"))
+    lock_p = Paragraph(html.escape(T(lang, "lock_slot_note", value=f"{round(d.lock_slot_clear, 1):g}",
+                                     t=f"{inputs.slat_thickness:g}")), lock_style)
+    lock_p.wrapOn(c, right_col_x - draw_x - 20, 40)
+    lock_p.drawOn(c, draw_x, 38)
 
     # Right-side parts: Final Key and the clamp hardware. Lowered from the top of their
     # column (they used to sit right under the Derived-dimensions notes,

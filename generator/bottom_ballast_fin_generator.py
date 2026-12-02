@@ -38,8 +38,8 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from common import (DESIGN_VERSION, SCREW_SIDE_OFFSET_MM, BOTTLE_COLLAR_H_MM,
-                    BOTTLE_NECK_H_MM)
+from common import (DESIGN_VERSION, SCREW_SIDE_OFFSET_MM, LOCK_COLLAR_ALLOW_MM,
+                    collar_lock_from_clamp)
 
 DEFAULTS = {
     "wood_thickness": 12,
@@ -133,13 +133,14 @@ lower_neck_start_z =
 // Centred M5 holes bolting this slat to the Ecojoiner Little John (mirrors
 // turtle_body lib/ballast_fin.scad bl_mount_hole_*() / bl_lock_hole_*(),
 // v7.0.0): the clamp hole, and the collar-lock hole p_eco_lock_from_clamp()
-// = (port_length - ring - neck/2) - screw_side_offset nearer the top.
+// = (port_length - collar allow - M5 hole/2) - screw_side_offset nearer the top
+// (p_eco_lock_from_clamp(), turtle_body v7.12.0).
 mount_hole_from_top =
     port_length + wood_thickness - screw_side_offset;
 
 lock_hole_from_top =
     mount_hole_from_top
-    - ((port_length - collar_height - neck_height / 2) - screw_side_offset);
+    - ((port_length - lock_collar_allow - mount_hole_diameter / 2) - screw_side_offset);
 
 mount_hole_x =
     slat_width / 2;
@@ -769,8 +770,7 @@ def build_scad(overrides: dict[str, float], port_length: float, port_fit_mm: flo
     lines.append(f"port_fit_mm = {port_fit_mm:.12g};  // Adjust connection offset (negative = tighter)")
     lines.append(f"screw_side_offset = {MOUNT_HOLE_SCREW_SIDE_OFFSET:.12g};")
     lines.append(f"mount_hole_diameter = {MOUNT_HOLE_DIAMETER:.12g};")
-    lines.append(f"collar_height = {BOTTLE_COLLAR_H_MM:.12g};  // bottle support ring (p_bottle_collar_h())")
-    lines.append(f"neck_height = {BOTTLE_NECK_H_MM:.12g};  // dome -> ring gap (p_bottle_neck_h())")
+    lines.append(f"lock_collar_allow = {LOCK_COLLAR_ALLOW_MM:.12g};  // p_eco_lock_collar_allow(): 1 mm collar, rounded up")
     lines.append(f"board_front_chamfer = {BOARD_FRONT_CHAMFER:.12g};")
     return "\n".join(lines) + "\n" + SCAD_BODY
 
@@ -899,8 +899,7 @@ def main() -> None:
     print(f"  Green slat width: {green_width:g} mm")
     print(f"  Green slat height: {green_height:g} mm")
     print(f"  Green lower slot depth: {green_slot_depth:g} mm")
-    lock_from_top = mount_hole_from_top - ((port_length - BOTTLE_COLLAR_H_MM - BOTTLE_NECK_H_MM / 2)
-                                           - MOUNT_HOLE_SCREW_SIDE_OFFSET)
+    lock_from_top = mount_hole_from_top - collar_lock_from_clamp(port_length)
     print(f"  Green M5 holes (centred, Ø{MOUNT_HOLE_DIAMETER:g}mm) from top: clamp {mount_hole_from_top:g} mm, "
           f"collar lock {lock_from_top:g} mm")
     print(f"  Orange board length: {orange_length:g} mm")

@@ -46,8 +46,10 @@
   "p_m5_acorn_thread_depth": 7,
   "p_eco_screw_edge_inset": 12,
   "p_eco_screw_pair_offset": 18,
-  "p_eco_lock_x": 78.5,
-  "p_eco_lock_from_clamp": 61.5,
+  "p_eco_lock_collar_allow": 2,
+  "p_eco_lock_slot_clear": 16.6,
+  "p_eco_lock_x": 77.4,
+  "p_eco_lock_from_clamp": 60.4,
   "p_eco_lock_bolt_len": 55,
   "p_eco_lock_tip_gap": 0.5,
   "p_pressor_t": 15,
@@ -175,8 +177,8 @@
     0.2
   ],
   "p_solar_panel_w": 148,
-  "p_solar_panel_h": 223,
-  "p_solar_panel_t": 2.5,
+  "p_solar_panel_h": 220,
+  "p_solar_panel_t": 2,
   "p_rear_shaft_rear_x": 71,
   "p_rear_shaft_len": 406.333,
   "p_rear_half_lap_engagement": 35.5,
@@ -235,5 +237,5 @@
     0.26,
     0.17
   ],
-  "version": "7.11.1"
+  "version": "7.12.0"
 }

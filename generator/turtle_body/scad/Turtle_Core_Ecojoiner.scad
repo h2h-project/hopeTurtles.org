@@ -1,7 +1,7 @@
 // ==========================================================================
 //  GENERATED FILE -- DO NOT EDIT.
 //  Produced by build/build.py from components/Turtle_Core_Ecojoiner.scad
-//  Turtle Body version 7.11.1
+//  Turtle Body version 7.12.0
 //  Edit lib/ and src/ instead, then run: python3 build/build.py
 // ==========================================================================
 /*
@@ -190,9 +190,20 @@ function p_eco_screw_pair_offset() =
 //  bottle (2 mm deeper at the 84 default). NOMINAL: p_bottle_neck_h() (5) equals
 //  the M5 diameter, so there is no axial margin -- measure a real bottle's gap
 //  between ring underside and where the shoulder exceeds the ring diameter.
-function p_eco_lock_x() = p_port_length() - p_bottle_collar_h()
-                        - p_bottle_neck_h() / 2;                          // 78.5 from the John's outer end
-function p_eco_lock_from_clamp() = p_eco_lock_x() - p_screw_side_offset(); // 61.5 inboard of the clamp screw
+//  v7.12.0 (user, 2026-12-02): the lock is set from the Little John's top
+//  slot instead of centred on the nominal neck. Lock centre -> near slot edge
+//  = one board (the crossing Little John the ring rests on) + the collar
+//  height ROUNDED UP to 2 + half the M5 bite hole (5.2 / 2 = 2.6, rounding the
+//  5 mm shank up) = 16.6 at t = 12. Every term is rounded up on purpose: the
+//  screw may sit slightly HIGHER than the neck (toward the cap / dome) -- the
+//  bottle's natural slope guides it into position as it is turned in -- but
+//  it must never land on the support ring. Only the ring side is asserted.
+function p_eco_lock_collar_allow() = 2;   // p_bottle_collar_h() (1) rounded up
+function p_eco_lock_slot_clear() = p_wood_t() + p_eco_lock_collar_allow()
+                                 + p_m5_hole_d() / 2;                     // 16.6 lock centre -> slot edge
+function p_eco_lock_x() = p_port_length() + p_wood_t()
+                        - p_eco_lock_slot_clear();                        // 77.4 from the John's outer end (was 78.5)
+function p_eco_lock_from_clamp() = p_eco_lock_x() - p_screw_side_offset(); // 60.4 inboard of the clamp screw
 function p_eco_lock_bolt_len()   = 55;   // M5 x 55: John 12 + reach to the neck, head ~4.5 mm off the face
 function p_eco_lock_tip_gap()    = 0.5;  // tip stops this short of the neck -- a pin, not a clamp on the PET
 
@@ -425,8 +436,8 @@ function p_c_piece_color()    = [1.0, 0.52, 0.20];  // orange, retained
 
 // ---- rear fin + solar support (CLAUDE.md s11) ----------------
 function p_solar_panel_w() = 148;
-function p_solar_panel_h() = 223;
-function p_solar_panel_t() = 2.5;    // real panel, independent of wood thickness
+function p_solar_panel_h() = 220;   // v7.12.0: was 223 (user, 2026-12-02)
+function p_solar_panel_t() = 2;      // real panel, independent of wood thickness (v7.12.0: was 2.5)
 // The green shafts overlap the yellow fin over X = 0..p_rear_shaft_rear_x()
 // (the half-lap zone, 84 mm). v5.3.0: the bottle base must ABUT the fin's
 // front edge (X = 0) so the fin holds the bottle in its port -- previously
@@ -705,9 +716,10 @@ module eco_assert_valid() {
            "Ecojoiner: crossing Little John face is not at p_port_length() -- p_eco_lock_x() datum is wrong.");
     assert(p_collar_d() > p_bottle_neck_d(),
            "Ecojoiner: support ring is no wider than the neck -- nothing for the lock to catch.");
-    assert(p_eco_lock_x() - p_m5_bolt_d() / 2 >= eco_neck_x0() - 0.001
-           && p_eco_lock_x() + p_m5_bolt_d() / 2 <= eco_neck_x1() + 0.001,
-           "Ecojoiner: collar-lock shank does not fit the neck gap between dome and support ring.");
+    // v7.12.0: only the ring side is checked. The lock may ride slightly
+    // high, onto the dome's slope (which guides it down onto the neck).
+    assert(p_eco_lock_x() + p_m5_bolt_d() / 2 <= eco_neck_x1() + 0.001,
+           "Ecojoiner: collar-lock shank lands on the support ring -- it must sit on the neck side.");
     assert(eco_lock_ring_overlap() > 0,
            "Ecojoiner: collar-lock tip does not overlap the support ring -- it cannot stop the bottle.");
     assert(eco_lock_head_standoff() >= 0,

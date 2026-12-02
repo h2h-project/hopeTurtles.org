@@ -809,6 +809,109 @@ def _solar_annotations(inputs: BackFinInputs, d: BackFinDerived, _tx=_EN):
     return dims, labels, hidden, _solar_notes(d, _tx)
 
 
+def _draw_solar_side_view(c, inputs: BackFinInputs, d: BackFinDerived, x0: float, col_w: float,
+                          top_y: float, bottom_y: float, title_font: str, body_font: str, _tx=_EN) -> None:
+    """End-on (side) view of the red T crossbar: the board thickness t across,
+    its height up, and the top surface cut at the panel tilt (turtle_body
+    p_solar_panel_tilt(), 15 deg) -- t * tan(tilt) lower on the front (body)
+    face. The panel is drawn as a short stub resting on the cut, and one M3
+    pilot dashed, square to the cut and crossing the board centre at
+    mid-depth (rf_panel_pilot_drift()). Drawn at its own, larger scale than
+    the parts above so the bevel reads; it is a detail, not a cut shape."""
+    t, H, Ht, rise = inputs.wood_thickness, d.solar_holder_height, _solar_cut_h(d), d.bevel_rise
+    th = math.radians(SOLAR_PANEL_TILT)
+    pt = inputs.solar_panel_thickness
+    stub = 1.5 * t                                   # panel stub, each side of the centre, along the cut
+    lift = 4.0                                       # panel drawn lifted off the cut (exploded) so the cut shows
+
+    def on_plane(u, v=0.0):                          # u along the cut (rear +), v up its normal
+        return (u * math.cos(th) - v * math.sin(th), H + u * math.sin(th) + v * math.cos(th))
+
+    xs = [on_plane(u, v)[0] for u in (-stub, stub) for v in (lift, lift + pt)] + [-t / 2, t / 2]
+    ys = [on_plane(u, v)[1] for u in (-stub, stub) for v in (lift, lift + pt)] + [0.0]
+    w_mm, h_mm = max(xs) - min(xs), max(ys) - min(ys)
+
+    title_h, below_h = 22, 52                        # title above; dims + caption below
+    s = min((col_w - 90) / w_mm, (top_y - bottom_y - title_h - below_h) / h_mm, 3.0)
+    ox = x0 + col_w / 2 - (min(xs) + w_mm / 2) * s   # x = 0 is the board centre
+    oy = top_y - title_h - max(ys) * s
+
+    def P(p):
+        return ox + p[0] * s, oy + p[1] * s
+
+    c.setFont(title_font, 9)
+    c.setFillColor(colors.HexColor("#222222"))
+    c.drawString(x0 + 4, top_y - 10, _tx("Solar Panel Holder - side view"))
+
+    # The board, end on.
+    profile = [(-t / 2, 0.0), (t / 2, 0.0), (t / 2, Ht), (-t / 2, Ht - rise)]
+    c.setStrokeColor(colors.HexColor("#333333"))
+    c.setLineWidth(0.8)
+    path = c.beginPath()
+    path.moveTo(*P(profile[0]))
+    for q in profile[1:]:
+        path.lineTo(*P(q))
+    path.close()
+    c.drawPath(path, stroke=1, fill=0)
+
+    # Panel stub, lifted off the cut (grey; dashed ends = it continues).
+    c.setStrokeColor(colors.HexColor("#999999"))
+    c.setLineWidth(0.5)
+    for v in (lift, lift + pt):
+        c.line(*P(on_plane(-stub, v)), *P(on_plane(stub, v)))
+    c.setDash(1.5, 1.5)
+    for u in (-stub, stub):
+        c.line(*P(on_plane(u, lift)), *P(on_plane(u, lift + pt)))
+    c.setDash()
+
+    # One M3 pilot, square to the cut, crossing the centre at mid-depth.
+    a = (-d.panel_pilot_drift / 2, H - d.panel_pilot_drift / 2 * math.tan(th))
+    b = (a[0] + d.panel_pilot_depth * math.sin(th), a[1] - d.panel_pilot_depth * math.cos(th))
+    c.setStrokeColor(colors.HexColor("#777777"))
+    c.setDash(2, 1.5)
+    c.line(*P(a), *P(b))
+    c.setDash()
+
+    # 15-degree angle: horizontal reference off the front top corner + arc.
+    fx, fy = P((-t / 2, Ht - rise))
+    r = t * s * 0.8
+    c.setStrokeColor(colors.HexColor("#bbbbbb"))
+    c.setLineWidth(0.3)
+    c.line(fx, fy, fx + t * s, fy)
+    c.setStrokeColor(colors.HexColor("#777777"))
+    c.setLineWidth(0.5)
+    c.arc(fx - r, fy - r, fx + r, fy + r, 0, SOLAR_PANEL_TILT)
+    c.setFont(body_font, 6.5)
+    c.setFillColor(colors.HexColor("#333333"))
+    c.drawRightString(fx - 14, fy - 10, f"{SOLAR_PANEL_TILT:g}°")
+
+    # Heights: front face on the left, rear face on the right; the rise.
+    x_l, x_r = P((-t / 2, 0))[0], P((t / 2, 0))[0]
+    y0 = P((0, 0))[1]
+    _draw_dimension_line(c, x_l - 10, y0, x_l - 10, fy, f"{_ceil_mm(Ht - rise)}mm", font=body_font, size=5.5,
+                         label_side="left", ext1=(x_l, y0), ext2=(fx, fy))
+    rx_top = P((t / 2, Ht))[1]
+    _draw_dimension_line(c, x_r + 10, y0, x_r + 10, rx_top, f"{_ceil_mm(Ht)}mm", font=body_font, size=5.5,
+                         ext1=(x_r, y0), ext2=(x_r, rx_top))
+    _draw_dimension_line(c, x_r + 30, fy, x_r + 30, rx_top, f"{rise:.1f}mm", font=body_font, size=5.5,
+                         ext1=(x_r, fy), ext2=(x_r, rx_top))
+    # Board thickness.
+    _draw_dimension_line(c, x_l, y0 - 10, x_r, y0 - 10, f"{_ceil_mm(t)}mm", font=body_font, size=5.5, offset=-12,
+                         ext1=(x_l, y0), ext2=(x_r, y0))
+    c.setFont(body_font, 5.5)
+    c.setFillColor(colors.HexColor("#555555"))
+    c.drawRightString(x_l - 14, y0 + 3, _tx("front"))
+    c.drawString(x_r + 14, y0 + 3, _tx("rear"))
+    pr = P(on_plane(stub, lift + pt))
+    c.drawString(pr[0] + 3, pr[1] - 2, _tx("panel {v}mm", v=f"{pt:g}"))
+
+    cy = y0 - 34
+    for line in (_tx("Top surface cut at {a} deg so the panel sits flat on it,", a=f"{SOLAR_PANEL_TILT:g}"),
+                 _tx("low on the front (body) face. Pilots run square to it.")):
+        c.drawString(x0 + 4, cy, line)
+        cy -= 6.5
+
+
 def write_pdf(path: Path, inputs: BackFinInputs, d: BackFinDerived, *, font_dir: Optional[Path] = None) -> None:
     """One-page Letter portrait carpenter reference for the fin's 5 parts.
 
@@ -973,6 +1076,7 @@ def write_pdf(path: Path, inputs: BackFinInputs, d: BackFinDerived, *, font_dir:
         scale = (avail_total_w - fixed_overhead) / sum(max(p["eff_w"] for p in col) for col in columns)
 
     fin_col = None
+    solar_col = None
     cursor = draw_left
     for col in columns:
         cx0 = cursor
@@ -1043,9 +1147,17 @@ def write_pdf(path: Path, inputs: BackFinInputs, d: BackFinDerived, *, font_dir:
 
             if part["name"] == _tx("Rear Fin"):
                 fin_col = (cx0, col_w, oy)
+            if part["name"] == _tx("Solar Panel Holder"):
+                solar_col = (cx0, col_w, ny)
             top = (ny if part.get("notes") else oy - dim_line_reserve) - stack_gap + 20
 
         cursor += col_w + col_gap
+
+    # Side view of the solar panel holder (its 15-degree top cut), in the
+    # free space under its face view and notes.
+    if solar_col is not None:
+        sx0, scol_w, s_top = solar_col
+        _draw_solar_side_view(c, inputs, d, sx0, scol_w, s_top - 14, draw_bottom, title_font, body_font, _tx)
 
     input_lines = [
         _tx("Wood thickness: {v}mm", v=_ceil_mm(inputs.wood_thickness)),
