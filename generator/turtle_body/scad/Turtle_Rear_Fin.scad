@@ -1,7 +1,7 @@
 // ==========================================================================
 //  GENERATED FILE -- DO NOT EDIT.
 //  Produced by build/build.py from components/Turtle_Rear_Fin.scad
-//  Turtle Body version 7.13.1
+//  Turtle Body version 7.14.2
 //  Edit lib/ and src/ instead, then run: python3 build/build.py
 // ==========================================================================
 /*
@@ -117,9 +117,10 @@ function p_ctrl_pipe_len() = 254;   // 10 in cut length; the cap and plug disks 
 
 // the cap / plug insert that enters the pipe (was the cut bottle's socket
 // until v7.1.0 -- 81 at the Ø84 bottle, 79 at Ø82)
-function p_insert_shaft_radial_clearance() = 1;
+// v7.14.2 (user): cap and plug both Ø79.5 (0.75 mm radial clearance; was 1 -> 79)
+function p_insert_shaft_radial_clearance() = 0.75;
 function p_insert_shaft_d()  = p_ctrl_pipe_id()
-                             - 2 * p_insert_shaft_radial_clearance();          // 79
+                             - 2 * p_insert_shaft_radial_clearance();          // 79.5
 
 // ---- wooden stock -----------------------------------------------------
 function p_wood_t()          = 12;    // shared board / slat thickness
@@ -261,6 +262,33 @@ function p_cap_tab_taper_start()  = 10;
 function p_cap_tab_side_offset()  = 6;    // both legs slid sideways (boards need ~0 -- see s7b)
 function p_cap_tab_wire_hole_d()  = 5;
 function p_cap_tab_wire_exit()    = 15;
+
+// v7.14.0: the master cap's cavity and legs are copied from the earlier
+// printed cap "stls_v1.1/gear_housing/6. ctrl-cap.stl" (measured from the
+// mesh, 2026-12-02; within 0.01 mm). All radii are from the cap axis, all
+// heights from the insert lip, so the legs sit exactly where they did on
+// that cap. Only the legs' outer face differs: it stays flush with this
+// cap's Ø79 insert (that cap's insert was Ø81).
+// v7.14.1 (user): the master cap's insert grows to Ø79.5 (0.75 mm radial
+// clearance to the Ø81 pipe bore; since v7.14.2 the plug matches it -- both
+// are p_insert_shaft_d())
+// and its cavity is Ø72.5, so the wall is 3.5 and >= 2 mm under the O-ring grooves.
+function p_cap_master_insert_d()  = p_insert_shaft_d();  // 79.5
+function p_cap_master_cavity_d()  = 72.5; // 73 in v7.14.0 (the old cap), 71 before
+function p_cap_master_wall_t()    = (p_cap_master_insert_d() - p_cap_master_cavity_d()) / 2;  // 3.5
+function p_cap_leg_style()        = "channel"; // "channel" (old cap) | "solid" (v7.1.0-v7.13.1)
+function p_cap_leg_inner_r()      = 28.25; // the legs' flat inner face, from the axis
+function p_cap_leg_groove_d()     = 17;    // open wire groove down each leg's inner face,
+                                           // centred on the leg, axis on the inner face plane
+function p_cap_leg_land_r()       = 34;    // the legs' walls inside the cavity (revolved)
+// cut-back of the leg walls past the lip, revolved about the cap axis:
+// an R6 arc peaking at r 36 six mm past the lip (clears the boards' top
+// M3 screws, 7 mm past the lip), then two straight tapers to the inner face.
+function p_cap_leg_relief_r()     = 6;
+function p_cap_leg_relief_crest_r() = 36;
+function p_cap_leg_relief_crest_h() = 6;
+function p_cap_leg_relief_arc_end_h() = 7.62;
+function p_cap_leg_relief_taper()  = [[13.90, 32.71], [20.15, 28.25]];  // [h past the lip, r]
 function p_cap_button_d()         = 16.5;
 function p_cap_button_center_r()  = 23.2; // true cap centre -> button centre
 function p_cap_button_offset()    = 6;    // both buttons slid off the axis line
@@ -278,7 +306,7 @@ function p_cap_usbc_d()           = 11;
 // is nominal, not calipered, and the seal is NOT built or tested.
 function p_cap_seal_oring_id()      = 74;   // pipe-seal O-ring inside diameter
 function p_cap_seal_oring_cs()      = 3;    // pipe-seal O-ring cross-section
-function p_cap_seal_squeeze()       = 0.20; // radial squeeze fraction in the pipe bore
+function p_cap_seal_squeeze()       = 0.25; // radial squeeze fraction in the pipe bore (v7.14.1; was 0.20 -> root 76.2)
 function p_cap_seal_groove_count()  = 2;
 function p_cap_seal_groove_w()      = 4;    // axial groove width (~1.33 x CS)
 function p_cap_seal_groove_chamfer() = 0.4; // 45-deg break on both outer groove edges (v7.7.1)
@@ -287,9 +315,11 @@ function p_cap_seal_groove2_z()     = 25;   // groove centre from the insert sho
 function p_plug_seal_groove_z()     = 8;    // control plug's ONE groove, centre from its shoulder
                                             // (mid straight insert: 17 - 1 chamfer = 16)
 function p_cap_seal_groove_root_d() = p_ctrl_pipe_id()
-                                    - 2 * p_cap_seal_oring_cs() * (1 - p_cap_seal_squeeze()); // 76.2
-function p_cap_seal_groove_depth()  = (p_insert_shaft_d() - p_cap_seal_groove_root_d()) / 2;  // 1.4
-function p_cap_seal_oring_stretch() = p_cap_seal_groove_root_d() / p_cap_seal_oring_id() - 1; // 0.030
+                                    - 2 * p_cap_seal_oring_cs() * (1 - p_cap_seal_squeeze()); // 76.5
+function p_cap_seal_groove_depth()  = (p_insert_shaft_d() - p_cap_seal_groove_root_d()) / 2;  // 1.5 (plug, Ø79.5)
+function p_cap_master_seal_groove_depth() = (p_cap_master_insert_d() - p_cap_seal_groove_root_d()) / 2;  // 1.5 (master cap, Ø79.5)
+function p_cap_master_groove_min_wall() = 2;  // insert wall left under each O-ring groove (user minimum)
+function p_cap_seal_oring_stretch() = p_cap_seal_groove_root_d() / p_cap_seal_oring_id() - 1; // 0.034
 
 // buttons (through both cap and cage)
 function p_button_upper_d()  = 17;    // clearance hole in the cap

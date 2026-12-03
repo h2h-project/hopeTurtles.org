@@ -1,7 +1,7 @@
 // ==========================================================================
 //  GENERATED FILE -- DO NOT EDIT.
 //  Produced by build/build.py from components/Turtle_Sail_Apparatus.scad
-//  Turtle Body version 7.13.1
+//  Turtle Body version 7.14.2
 //  Edit lib/ and src/ instead, then run: python3 build/build.py
 // ==========================================================================
 /*
@@ -112,9 +112,10 @@ function p_ctrl_pipe_len() = 254;   // 10 in cut length; the cap and plug disks 
 
 // the cap / plug insert that enters the pipe (was the cut bottle's socket
 // until v7.1.0 -- 81 at the Ø84 bottle, 79 at Ø82)
-function p_insert_shaft_radial_clearance() = 1;
+// v7.14.2 (user): cap and plug both Ø79.5 (0.75 mm radial clearance; was 1 -> 79)
+function p_insert_shaft_radial_clearance() = 0.75;
 function p_insert_shaft_d()  = p_ctrl_pipe_id()
-                             - 2 * p_insert_shaft_radial_clearance();          // 79
+                             - 2 * p_insert_shaft_radial_clearance();          // 79.5
 
 // ---- wooden stock -----------------------------------------------------
 function p_wood_t()          = 12;    // shared board / slat thickness
@@ -256,6 +257,33 @@ function p_cap_tab_taper_start()  = 10;
 function p_cap_tab_side_offset()  = 6;    // both legs slid sideways (boards need ~0 -- see s7b)
 function p_cap_tab_wire_hole_d()  = 5;
 function p_cap_tab_wire_exit()    = 15;
+
+// v7.14.0: the master cap's cavity and legs are copied from the earlier
+// printed cap "stls_v1.1/gear_housing/6. ctrl-cap.stl" (measured from the
+// mesh, 2026-12-02; within 0.01 mm). All radii are from the cap axis, all
+// heights from the insert lip, so the legs sit exactly where they did on
+// that cap. Only the legs' outer face differs: it stays flush with this
+// cap's Ø79 insert (that cap's insert was Ø81).
+// v7.14.1 (user): the master cap's insert grows to Ø79.5 (0.75 mm radial
+// clearance to the Ø81 pipe bore; since v7.14.2 the plug matches it -- both
+// are p_insert_shaft_d())
+// and its cavity is Ø72.5, so the wall is 3.5 and >= 2 mm under the O-ring grooves.
+function p_cap_master_insert_d()  = p_insert_shaft_d();  // 79.5
+function p_cap_master_cavity_d()  = 72.5; // 73 in v7.14.0 (the old cap), 71 before
+function p_cap_master_wall_t()    = (p_cap_master_insert_d() - p_cap_master_cavity_d()) / 2;  // 3.5
+function p_cap_leg_style()        = "channel"; // "channel" (old cap) | "solid" (v7.1.0-v7.13.1)
+function p_cap_leg_inner_r()      = 28.25; // the legs' flat inner face, from the axis
+function p_cap_leg_groove_d()     = 17;    // open wire groove down each leg's inner face,
+                                           // centred on the leg, axis on the inner face plane
+function p_cap_leg_land_r()       = 34;    // the legs' walls inside the cavity (revolved)
+// cut-back of the leg walls past the lip, revolved about the cap axis:
+// an R6 arc peaking at r 36 six mm past the lip (clears the boards' top
+// M3 screws, 7 mm past the lip), then two straight tapers to the inner face.
+function p_cap_leg_relief_r()     = 6;
+function p_cap_leg_relief_crest_r() = 36;
+function p_cap_leg_relief_crest_h() = 6;
+function p_cap_leg_relief_arc_end_h() = 7.62;
+function p_cap_leg_relief_taper()  = [[13.90, 32.71], [20.15, 28.25]];  // [h past the lip, r]
 function p_cap_button_d()         = 16.5;
 function p_cap_button_center_r()  = 23.2; // true cap centre -> button centre
 function p_cap_button_offset()    = 6;    // both buttons slid off the axis line
@@ -273,7 +301,7 @@ function p_cap_usbc_d()           = 11;
 // is nominal, not calipered, and the seal is NOT built or tested.
 function p_cap_seal_oring_id()      = 74;   // pipe-seal O-ring inside diameter
 function p_cap_seal_oring_cs()      = 3;    // pipe-seal O-ring cross-section
-function p_cap_seal_squeeze()       = 0.20; // radial squeeze fraction in the pipe bore
+function p_cap_seal_squeeze()       = 0.25; // radial squeeze fraction in the pipe bore (v7.14.1; was 0.20 -> root 76.2)
 function p_cap_seal_groove_count()  = 2;
 function p_cap_seal_groove_w()      = 4;    // axial groove width (~1.33 x CS)
 function p_cap_seal_groove_chamfer() = 0.4; // 45-deg break on both outer groove edges (v7.7.1)
@@ -282,9 +310,11 @@ function p_cap_seal_groove2_z()     = 25;   // groove centre from the insert sho
 function p_plug_seal_groove_z()     = 8;    // control plug's ONE groove, centre from its shoulder
                                             // (mid straight insert: 17 - 1 chamfer = 16)
 function p_cap_seal_groove_root_d() = p_ctrl_pipe_id()
-                                    - 2 * p_cap_seal_oring_cs() * (1 - p_cap_seal_squeeze()); // 76.2
-function p_cap_seal_groove_depth()  = (p_insert_shaft_d() - p_cap_seal_groove_root_d()) / 2;  // 1.4
-function p_cap_seal_oring_stretch() = p_cap_seal_groove_root_d() / p_cap_seal_oring_id() - 1; // 0.030
+                                    - 2 * p_cap_seal_oring_cs() * (1 - p_cap_seal_squeeze()); // 76.5
+function p_cap_seal_groove_depth()  = (p_insert_shaft_d() - p_cap_seal_groove_root_d()) / 2;  // 1.5 (plug, Ø79.5)
+function p_cap_master_seal_groove_depth() = (p_cap_master_insert_d() - p_cap_seal_groove_root_d()) / 2;  // 1.5 (master cap, Ø79.5)
+function p_cap_master_groove_min_wall() = 2;  // insert wall left under each O-ring groove (user minimum)
+function p_cap_seal_oring_stretch() = p_cap_seal_groove_root_d() / p_cap_seal_oring_id() - 1; // 0.034
 
 // buttons (through both cap and cage)
 function p_button_upper_d()  = 17;    // clearance hole in the cap
@@ -1091,6 +1121,95 @@ module cap_side_tabs(wall_d, outer_wall_d, roof_t, lip_h, tab_width, tab_wall_in
     rotate([0, 0, base_rot]) { one_tab(1); one_tab(-1); }
 }
 
+// CHANNEL LEGS (v7.14.0, the master cap's default): the leg shape of the
+// earlier printed cap "stls_v1.1/gear_housing/6. ctrl-cap.stl", rebuilt
+// from measurements of that mesh. Each leg (same footprint and slide as
+// cap_side_tabs: tab_width wide, slid `side_offset` along X, on +/-Y) is
+//   * a U in plan: an open wire GROOVE (Ø groove_d, axis on the flat inner
+//     face plane at r = inner_r, centred on the leg) runs the full height,
+//     from the cavity ceiling to the tip, between two side walls whose
+//     inner face is that flat plane. The groove floor is the cavity wall
+//     (r = cavity_d / 2), so past the lip a plate of insert wall stays
+//     behind it, out to the insert's outer wall;
+//   * cut back by one surface of revolution about the cap axis, r_in(h)
+//     (h = height past the lip): r = land_r inside the cavity, an R relief_r
+//     arc peaking at relief_crest_r relief_crest_h past the lip, then
+//     straight tapers through `relief_taper` ([h, r] points) and on, until
+//     the flat inner face takes over. The arc clears the circuit boards'
+//     top M3 screws (7 mm past the lip, r 30 +- 1.6).
+// The walls only look uneven because the +X wall is further from the axis.
+// No wire hole, no fillets (the old cap had neither). Not fitted or tested.
+module cap_channel_legs(cavity_d, insert_od, roof_t, insert_len, tab_width, tab_overhang,
+                        axis, side_offset, inner_r, groove_d, land_r,
+                        relief_r, relief_crest_r, relief_crest_h, relief_arc_end_h,
+                        relief_taper, fn = 48) {
+    e      = p_eps();
+    r_cav  = cavity_d / 2;
+    r_wall = insert_od / 2;
+    lip_z  = roof_t + insert_len;
+    tip_z  = lip_z + tab_overhang;
+    x0     = side_offset - tab_width / 2;
+
+    // revolved relief profile, h measured past the lip
+    rc     = relief_crest_r - relief_r;                      // arc centre radius
+    h_a0   = relief_crest_h - sqrt(relief_r * relief_r - (land_r - rc) * (land_r - rc));
+    arc_n  = 24;
+    arc    = [for (i = [0 : arc_n])
+                 let(h = h_a0 + (relief_arc_end_h - h_a0) * i / arc_n)
+                 [rc + sqrt(max(0, relief_r * relief_r - (h - relief_crest_h) * (h - relief_crest_h))), h]];
+    tn     = len(relief_taper);
+    pa     = relief_taper[tn - 2];
+    pb     = relief_taper[tn - 1];
+    h_end  = tip_z - lip_z + 1;                               // carry the last taper past the tip
+    r_end  = max(0, pb[1] + (pb[1] - pa[1]) / (pb[0] - pa[0]) * (h_end - pb[0]));
+    z_lo   = roof_t - 1 - lip_z;
+    profile = concat([[0, z_lo], [land_r, z_lo]],
+                     arc,
+                     [for (p = relief_taper) [p[1], p[0]]],
+                     [[r_end, h_end], [0, h_end]]);
+
+    assert(land_r - rc >= 0 && land_r < relief_crest_r,
+           "cap_channel_legs: the relief arc must rise from the land radius to its crest.");
+    assert(relief_crest_r < r_cav,
+           "cap_channel_legs: the relief crest must stay inside the cavity wall, or it cuts the plate behind the groove.");
+    assert(land_r < r_cav, "cap_channel_legs: the land radius must be inside the cavity wall.");
+    assert(groove_d / 2 + 1 <= tab_width / 2,
+           "cap_channel_legs: the groove leaves less than 1 mm of side wall.");
+    assert(inner_r < land_r && inner_r + groove_d / 2 > r_cav,
+           "cap_channel_legs: the groove must reach from the inner face to the cavity wall.");
+    assert(sqrt(pow(max(abs(x0), abs(x0 + tab_width)), 2) + inner_r * inner_r) < r_cav,
+           "cap_channel_legs: the legs' inner corners must be inside the cavity.");
+
+    module leg(sign) {
+        difference() {
+            intersection() {
+                translate([x0, sign > 0 ? inner_r : -(r_wall + 1), roof_t - e])
+                    cube([tab_width, r_wall + 1 - inner_r, tip_z - roof_t + e]);
+                union() {
+                    // rib: out to the cavity wall (overlapping it), floor to lip
+                    translate([0, 0, roof_t - e])
+                        cylinder(r = r_cav + e, h = insert_len + 2 * e);
+                    // past the lip: out to the insert's own outer wall
+                    translate([0, 0, lip_z])
+                        cylinder(r = r_wall, h = tab_overhang);
+                }
+            }
+            // the walls' cut-back, revolved about the cap axis
+            translate([0, 0, lip_z])
+                rotate_extrude($fn = fn) polygon(profile);
+            // the open groove, stopping at the cavity wall
+            intersection() {
+                translate([side_offset, sign * inner_r, roof_t - 1])
+                    cylinder(d = groove_d, h = tip_z - roof_t + 2);
+                translate([0, 0, roof_t - 1])
+                    cylinder(r = r_cav, h = tip_z - roof_t + 2);
+            }
+        }
+    }
+
+    rotate([0, 0, axis == "x" ? 90 : 0]) { leg(1); leg(-1); }
+}
+
 // USB-C port hole: a single round through-hole in the roof, automatically
 // positioned on the SAME circle as the two button holes (radius =
 // hypot(radius, offset), i.e. the button holes' own true centre distance)
@@ -1165,6 +1284,15 @@ module control_cap(disk_od       = p_cap_disk_d(),
                    tab_wire_hole_d  = 5,
                    tab_wire_hole_exit_from_lip = 15, // how far below the lip the channel breaks
                                                       // through into the hollow cavity
+                   tab_style       = "solid", // "solid" (cap_side_tabs) | "channel" (cap_channel_legs)
+                   leg_inner_r     = p_cap_leg_inner_r(),   // channel legs only (v7.14.0)
+                   leg_groove_d    = p_cap_leg_groove_d(),
+                   leg_land_r      = p_cap_leg_land_r(),
+                   leg_relief_r    = p_cap_leg_relief_r(),
+                   leg_relief_crest_r = p_cap_leg_relief_crest_r(),
+                   leg_relief_crest_h = p_cap_leg_relief_crest_h(),
+                   leg_relief_arc_end_h = p_cap_leg_relief_arc_end_h(),
+                   leg_relief_taper = p_cap_leg_relief_taper(),
                    etch_line       = false, // faint reference groove on the cavity ceiling
                    etch_line_w     = 0.6,
                    etch_line_d     = 0.2,
@@ -1287,7 +1415,13 @@ module control_cap(disk_od       = p_cap_disk_d(),
                 cylinder(d = boss_d, h = boss_depth + 2 * p_eps());
             // internal cavity side tabs, rooted at the cavity floor,
             // widening into a full-thickness lip extension past the top lip
-            if (side_tabs)
+            if (side_tabs && tab_style == "channel")
+                cap_channel_legs(inner_top_od, insert_od, roof_t, insert_len,
+                                 tab_width_p, tab_overhang_p, button_axis, tab_side_offset_p,
+                                 leg_inner_r, leg_groove_d, leg_land_r,
+                                 leg_relief_r, leg_relief_crest_r, leg_relief_crest_h,
+                                 leg_relief_arc_end_h, leg_relief_taper, nn);
+            if (side_tabs && tab_style != "channel")
                 cap_side_tabs(inner_top_od, insert_od, roof_t, insert_len,
                               tab_width_p, tab_wall_inset_p, tab_overhang_p, button_axis,
                               tab_fillet_p, tab_taper_gain_p, tab_taper_start_p, tab_side_offset_p,
@@ -1328,6 +1462,16 @@ module control_cap(disk_od       = p_cap_disk_d(),
              " mm below the outer face. Seals a ", p_axle_oring_cs(),
              " mm-CS O-ring (ID ", p_axle_oring_id(), ") on the axle round section.");
     if (side_tabs)
+        assert(tab_style == "solid" || tab_style == "channel",
+               "control_cap: tab_style must be \"solid\" or \"channel\".");
+    if (side_tabs && tab_style == "channel")
+        echo(str("CAP: channel legs (v7.14.0, copied from 6. ctrl-cap) -- ", tab_width_p,
+                 " wide, slid ", tab_side_offset_p, ", inner face r ", leg_inner_r,
+                 ", open Ø", leg_groove_d, " wire groove, walls r ", leg_land_r,
+                 " in the cavity, cut back to r ", leg_relief_crest_r, " ", leg_relief_crest_h,
+                 " mm past the lip, tip ", tab_overhang_p, " mm past the lip, cavity Ø",
+                 inner_top_od, "."));
+    if (side_tabs && tab_style != "channel")
         echo("CAP: side tabs -- width ", tab_width_p, ", inner face r_inner=", r_inner,
              " (= true outer wall ", r_wall_true, " - tab_wall_inset_p ", tab_wall_inset_p, ")",
              ", rib height ", insert_len, " (floor to lip) + ", tab_overhang_p,
@@ -1335,7 +1479,7 @@ module control_cap(disk_od       = p_cap_disk_d(),
              " mm radially starting ", tab_taper_start_p, " mm below the lip, ",
              tab_fillet_p, " mm bottom-edge fillet, on the ", button_axis,
              " axis, both tabs slid ", tab_side_offset_p, " mm the same direction (no rotation).");
-    if (side_tabs && tab_wire_hole)
+    if (side_tabs && tab_style != "channel" && tab_wire_hole)
         echo("CAP: tab wire hole -- ", tab_wire_hole_d,
              " mm dia, from the tip down to ", tab_wire_hole_exit_from_lip,
              " mm below the lip, where it breaks into the cavity.");
@@ -1363,8 +1507,8 @@ module control_cap_master(disk_od          = p_cap_disk_d(),
                           boss_d           = p_cap_boss_d(),
                           boss_depth       = p_cap_boss_depth(),
                           insert_len       = p_cap_insert_len(),
-                          insert_od        = p_insert_shaft_d(),
-                          insert_wall_t    = p_cap_insert_wall_t(),
+                          insert_od        = p_cap_master_insert_d(),  // 79.5 = p_insert_shaft_d() (v7.14.2)
+                          insert_wall_t    = p_cap_master_wall_t(),    // 3.5: Ø72.5 cavity (v7.14.1)
                           // no entry chamfer on the master cap (v7.5.1): the legs'
                           // lip extension is clipped at the full insert wall, so a
                           // narrowed lip left a step / gash all round where the
@@ -1381,7 +1525,7 @@ module control_cap_master(disk_od          = p_cap_disk_d(),
                           band_z1          = p_cap_seal_groove1_z(),
                           band_z2          = p_cap_seal_groove2_z(),
                           band_w           = p_cap_seal_groove_w(),
-                          band_depth       = p_cap_seal_groove_depth(),
+                          band_depth       = p_cap_master_seal_groove_depth(),  // 1.5 -> root Ø76.5
                           band_chamfer     = p_cap_seal_groove_chamfer(),
                           oring_gland      = true,
                           oring_gland_od   = p_cap_oring_gland_od(),
@@ -1395,9 +1539,13 @@ module control_cap_master(disk_od          = p_cap_disk_d(),
                           tab_taper_gain   = p_cap_tab_taper_gain(),
                           tab_taper_start  = p_cap_tab_taper_start(),
                           tab_side_offset  = p_cap_tab_side_offset(),
-                          tab_wire_hole    = true,
+                          tab_wire_hole    = false,  // solid legs only; the channel legs have an open groove
                           tab_wire_hole_d  = p_cap_tab_wire_hole_d(),
                           tab_wire_exit    = p_cap_tab_wire_exit(),
+                          tab_style        = p_cap_leg_style(),
+                          leg_inner_r      = p_cap_leg_inner_r(),
+                          leg_groove_d     = p_cap_leg_groove_d(),
+                          leg_land_r       = p_cap_leg_land_r(),
                           etch_line        = true,
                           etch_line_w      = 0.6,
                           etch_line_d      = 0.2,
@@ -1434,6 +1582,16 @@ module control_cap_master(disk_od          = p_cap_disk_d(),
                  seal_stretch * 100, " %."));
     }
 
+    // v7.14.0: the cavity leaves (root Ø - cavity Ø) / 2 of wall under each O-ring groove
+    groove_wall = (seal_root_d - (insert_od - 2 * insert_wall_t)) / 2;
+    if (band_enable && band_count > 0) {
+        assert(groove_wall >= p_cap_master_groove_min_wall() - 1e-6,
+               str("control_cap_master: only ", groove_wall, " mm of wall under the O-ring grooves -- keep >= ",
+                   p_cap_master_groove_min_wall(), "."));
+        echo(str("CAP: NOTE -- ", groove_wall, " mm of insert wall under each O-ring groove (Ø",
+                 insert_od - 2 * insert_wall_t, " cavity, groove root Ø", seal_root_d, ")."));
+    }
+
     control_cap(disk_od = disk_od, roof_t = roof_t,
                 boss_d = boss_d, boss_depth = boss_depth,
                 insert_len = insert_len, insert_od = insert_od,
@@ -1453,6 +1611,8 @@ module control_cap_master(disk_od          = p_cap_disk_d(),
                 tab_taper_start_p = tab_taper_start, tab_side_offset_p = tab_side_offset,
                 tab_wire_hole = tab_wire_hole, tab_wire_hole_d = tab_wire_hole_d,
                 tab_wire_hole_exit_from_lip = tab_wire_exit,
+                tab_style = tab_style, leg_inner_r = leg_inner_r,
+                leg_groove_d = leg_groove_d, leg_land_r = leg_land_r,
                 etch_line = etch_line, etch_line_w = etch_line_w, etch_line_d = etch_line_d,
                 usbc_hole = usbc_hole, usbc_hole_d = usbc_hole_d,
                 fn = fn);
