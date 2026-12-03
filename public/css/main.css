@@ -7060,6 +7060,50 @@ body.ocean-bg {
   gap: 0.9rem;
 }
 
+/* Light blue, so the tutorial reads apart from the green and fuchsia
+   generators. It carries navy text: white isn't readable on it. */
+.build-page {
+  --build-blue: #7cc7f2;
+  --build-navy: #0b2f4a;
+  --build-link: #075985;
+}
+
+[data-theme="dark"] .build-page {
+  --build-link: var(--build-blue);
+}
+
+.build-page .generate-banner,
+.build-page .eco-panel__step,
+.build-page .build-assembly__num,
+.build-page .button:not(.ghost):not(.build-actions__fuchsia) {
+  background: var(--build-blue);
+  color: var(--build-navy);
+}
+
+.build-page .generate-banner .generate-intro h1,
+.build-page .generate-banner .generate-intro p,
+.build-page .generate-banner .eco-dev-notice,
+.build-page .generate-banner .eco-dev-notice i {
+  color: var(--build-navy);
+}
+
+.build-page .generate-banner .eco-dev-notice {
+  background: rgba(255, 255, 255, 0.4);
+  border-color: rgba(255, 255, 255, 0.7);
+}
+
+.build-page .build-assembly__num {
+  border-color: var(--build-blue);
+}
+
+.build-page .button.ghost {
+  color: var(--build-link);
+}
+
+.build-page .button.ghost:hover {
+  background: rgba(124, 199, 242, 0.25);
+}
+
 .build-actions {
   display: flex;
   flex-wrap: wrap;
