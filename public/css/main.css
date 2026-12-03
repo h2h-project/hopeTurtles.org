@@ -7362,15 +7362,25 @@ body.ocean-bg {
   color: #701a75;
 }
 
-/* The banner is only as tall as its text, and the tower stands a little taller
-   than it. The top margin gives the tower room to stick out below the sticky
-   nav, matching .generate-page's gap under the banner. */
+.cbgen-page .eco-actions .button {
+  border-color: #c026d3;
+  background: #c026d3;
+  color: #fff;
+}
+
+.cbgen-page .eco-actions .button:hover,
+.cbgen-page .eco-actions .button:focus-visible {
+  border-color: #a21caf;
+  background: #a21caf;
+}
+
+/* The tower stands a little taller than the banner, overlapping the menu bar
+   above and the page below. */
 @media (min-width: 861px) {
-  .cbgen-page .generate-banner {
-    margin-top: 2rem;
+  .cbgen-page .generate-banner__inner {
+    min-height: 40vh;
   }
 
-  .cbgen-page .generate-banner__inner,
   .cbgen-page .generate-banner__content {
     min-height: 0;
   }
@@ -7378,6 +7388,15 @@ body.ocean-bg {
   .generate-banner__media--product {
     top: -1.5rem;
     bottom: -1.5rem;
+    pointer-events: none;
+  }
+
+  /* In front of the sticky menu bar (z-index 10) only at the top of the page:
+     once scrolled, or with a menu open, the tower goes behind it. */
+  .site-header:not(.is-scrolled):not(:has([aria-expanded="true"]))
+    ~ .cbgen-page
+    .generate-banner__media--product {
+    z-index: 11;
   }
 }
 

@@ -880,7 +880,7 @@
   "cbgen_fmt_stl_desc": "Slice and print straight away. The bottom plug and ballast container come as SCAD for now.",
   "cbgen_fmt_scad": "SCAD — editable source",
   "cbgen_fmt_scad_desc": "The parametric OpenSCAD model, for tweaking the design yourself.",
-  "cbgen_submit": "Generate Control Tower",
+  "cbgen_submit": "Generate 3D forms",
   "cbgen_generating": "Generating…",
   "cbgen_res_error_title": "We couldn't generate those files",
   "cbgen_res_ready_lede": "STL files are ready for your slicer. Open any .scad file in OpenSCAD (openscad.org) to edit it or export it to STL. The bottom plug and ballast container are sized to your bottle; the cage, cap and board sandwich are sized to the PVC pipe, so they're the same for every turtle.",
