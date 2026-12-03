@@ -7374,34 +7374,9 @@ body.ocean-bg {
   background: #a21caf;
 }
 
-/* The tower stands a little taller than the banner, overlapping the menu bar
-   above and the page below. */
-@media (min-width: 861px) {
-  .cbgen-page .generate-banner__inner {
-    min-height: 40vh;
-  }
-
-  .cbgen-page .generate-banner__content {
-    min-height: 0;
-  }
-
-  .generate-banner__media--product {
-    top: -1.5rem;
-    bottom: -1.5rem;
-    pointer-events: none;
-  }
-
-  /* In front of the sticky menu bar (z-index 10) only at the top of the page:
-     once scrolled, or with a menu open, the tower goes behind it. */
-  .site-header:not(.is-scrolled):not(:has([aria-expanded="true"]))
-    ~ .cbgen-page
-    .generate-banner__media--product {
-    z-index: 11;
-  }
-}
-
-/* The tower preview is a tall cut-out with a transparent background, so it
-   is shown whole and centred rather than cropped to fill like a photo. */
+/* Hero with a cut-out product picture (both generator pages): the picture
+   stands a little taller than the banner, overlapping the menu bar above and
+   the page below. It's shown whole rather than cropped to fill like a photo. */
 .generate-banner__media--product {
   display: flex;
   align-items: center;
@@ -7414,7 +7389,48 @@ body.ocean-bg {
   object-fit: contain;
   object-position: center;
   border-radius: 0;
-  filter: drop-shadow(0 12px 24px rgba(40, 0, 50, 0.35));
+  filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.35));
+}
+
+@media (min-width: 861px) {
+  .generate-banner--product .generate-banner__inner {
+    min-height: 60vh;
+  }
+
+  .generate-banner--product .generate-banner__content {
+    min-height: 0;
+  }
+
+  .generate-banner__media--product {
+    top: -1.5rem;
+    bottom: -1.5rem;
+    pointer-events: none;
+  }
+
+  /* In front of the sticky menu bar (z-index 10) only at the top of the page:
+     once scrolled, or with a menu open, the picture goes behind it. */
+  .site-header:not(.is-scrolled):not(:has([aria-expanded="true"]))
+    ~ .generate-page
+    .generate-banner__media--product {
+    z-index: 11;
+  }
+
+  /* The turtle is about as wide as it is tall, so it needs more width than the
+     tower to fill the banner's height. It takes it from the empty margin right
+     of the page column; the text keeps clear of it. */
+  .generate-banner--turtle {
+    --turtle-width: min(calc((60vh + 3rem) * 1.03), 50vw);
+    --turtle-right: max(calc(min(1200px, 100vw - 2rem) / 2 - 50vw + 1rem), -8rem);
+  }
+
+  .generate-banner--turtle .generate-banner__media {
+    width: var(--turtle-width);
+    right: var(--turtle-right);
+  }
+
+  .generate-banner--turtle .generate-banner__intro {
+    padding-right: max(0px, calc(var(--turtle-width) + var(--turtle-right)));
+  }
 }
 
 @media (max-width: 860px) {
