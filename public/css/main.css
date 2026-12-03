@@ -7348,6 +7348,10 @@ body.ocean-bg {
   background: #c026d3;
 }
 
+.cbgen-page .eco-panel__step {
+  background: #c026d3;
+}
+
 /* Pale pink fields instead of the green ones, to sit on the fuchsia. */
 .cbgen-page .generate-banner__fields .eco-field--start select,
 .cbgen-page .generate-banner__fields .eco-field--lang select {
@@ -7358,14 +7362,31 @@ body.ocean-bg {
   color: #701a75;
 }
 
+/* The banner is only as tall as its text, and the tower stands a little taller
+   than it. The top margin gives the tower room to stick out below the sticky
+   nav, matching .generate-page's gap under the banner. */
+@media (min-width: 861px) {
+  .cbgen-page .generate-banner {
+    margin-top: 2rem;
+  }
+
+  .cbgen-page .generate-banner__inner,
+  .cbgen-page .generate-banner__content {
+    min-height: 0;
+  }
+
+  .generate-banner__media--product {
+    top: -1.5rem;
+    bottom: -1.5rem;
+  }
+}
+
 /* The tower preview is a tall cut-out with a transparent background, so it
    is shown whole and centred rather than cropped to fill like a photo. */
 .generate-banner__media--product {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem 0;
-  box-sizing: border-box;
 }
 
 .generate-banner__media--product img {
@@ -7380,7 +7401,6 @@ body.ocean-bg {
 @media (max-width: 860px) {
   .generate-banner__media--product {
     height: 280px;
-    padding: 0;
   }
 }
 

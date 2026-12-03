@@ -14,10 +14,15 @@ generator needs to stay in step with:
     folder carries the version now, not each filename).
 
 This script copies them into `generator/turtle_body/` and stamps the version.
-Nothing here evaluates geometry; it is a pure copy + a diff. Run it after an
+The sync itself is a pure copy + a diff. `--render-stls` also renders the
+control-tower parts that are the same for every bottle (PREBUILT_STLS in
+objects/control_tower.py) to `generator/turtle_body/stl/`, from the vendored
+bundles; only out-of-date ones are rendered, and it needs the OpenSCAD CLI
+(`$ECOJOINER_OPENSCAD`, else `openscad` on PATH). Run it after an
 upstream release, then run `generator/check_params_sync.py` and review the diff.
 
     generator/sync_from_turtle_body.py                 # copy in place
+    generator/sync_from_turtle_body.py --render-stls   # copy + refresh the STLs
     generator/sync_from_turtle_body.py --check         # exit nonzero if stale
     generator/sync_from_turtle_body.py --turtle-body /path/to/turtle_body
 
@@ -29,8 +34,11 @@ The upstream path is `--turtle-body`, else `$TURTLE_BODY_DIR`, else the first of
 from __future__ import annotations
 
 import argparse
+import json
 import os
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent            # .../generator
@@ -86,16 +94,58 @@ def _planned_copies(upstream: Path) -> list[tuple[Path, Path]]:
 
 
 def _version_of(params_json: Path) -> str:
-    import json
-
     return str(json.loads(params_json.read_text(encoding="utf-8")).get("version", "unknown"))
+
+
+def _control_tower():
+    # Imported late: common.py reads the vendored params.json on import, so the
+    # copies have to be in place first.
+    sys.path.insert(0, str(HERE))
+    from objects import control_tower
+
+    return control_tower
+
+
+def _stale_stls() -> list[str]:
+    ct = _control_tower()
+    return [stem for stem in ct.PREBUILT_STLS if ct.prebuilt_stl(stem) is None]
+
+
+def _render_stls(stems: list[str]) -> None:
+    ct = _control_tower()
+    openscad = os.environ.get("ECOJOINER_OPENSCAD") or "openscad"
+    ct.STL_DIR.mkdir(parents=True, exist_ok=True)
+    index = json.loads(ct.STL_INDEX.read_text(encoding="utf-8")) if ct.STL_INDEX.is_file() else {}
+    for stem in stems:
+        print(f"rendering {stem}.stl ...", flush=True)
+        source = ct.prebuilt_source(stem)
+        with tempfile.TemporaryDirectory() as tmp:
+            scad, stl = Path(tmp) / f"{stem}.scad", Path(tmp) / f"{stem}.stl"
+            scad.write_text(source, encoding="utf-8")
+            try:
+                run = subprocess.run(
+                    [openscad, "-o", str(stl), "--export-format", "binstl", str(scad)],
+                    capture_output=True, text=True, timeout=600,
+                )
+            except FileNotFoundError:
+                raise SystemExit(f"--render-stls needs the OpenSCAD CLI; not found: {openscad}")
+            # A non-manifold export is only a warning to OpenSCAD, but it won't slice well.
+            if run.returncode or not stl.is_file() or "2-manifold" in run.stderr:
+                raise SystemExit(f"OpenSCAD could not render {stem}:\n{run.stderr[-2000:]}")
+            (ct.STL_DIR / f"{stem}.stl").write_bytes(stl.read_bytes())
+        index[stem] = ct.source_hash(source)
+        ct.STL_INDEX.write_text(json.dumps(index, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--turtle-body", dest="turtle_body", help="path to the turtle_body checkout")
     ap.add_argument("--check", action="store_true", help="report staleness, copy nothing")
+    ap.add_argument("--render-stls", action="store_true",
+                    help="also render out-of-date prebuilt STLs (needs OpenSCAD)")
     args = ap.parse_args(argv)
+    if args.check and args.render_stls:
+        ap.error("--check changes nothing; run --render-stls on its own")
 
     upstream = _resolve_upstream(args.turtle_body)
     pairs = _planned_copies(upstream)
@@ -129,6 +179,16 @@ def main(argv=None) -> int:
         stale.append(str(version_file.relative_to(HERE.parent)))
         if not args.check:
             version_file.write_text(version_line, encoding="utf-8")
+
+    stale_stls = _stale_stls()
+    if stale_stls and args.render_stls:
+        _render_stls(stale_stls)
+        stale += [f"generator/turtle_body/stl/{s}.stl" for s in stale_stls]
+    elif stale_stls:
+        print("OUT-OF-DATE STLs (the site offers SCAD for these until you run "
+              "sync_from_turtle_body.py --render-stls): " + ", ".join(stale_stls))
+        if args.check and not stale:
+            return 1
 
     if not stale:
         print(f"in sync with turtle_body {version}  ({upstream})")

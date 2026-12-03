@@ -1,7 +1,7 @@
 /* /turtles/generate_control_tower — fills the bottle fields from a saved
    profile, then posts the form to /api/ecojoiner/generate (ecojoinerType
-   "control_tower", generator/objects/control_tower.py) and lists the SCAD
-   downloads. STL is not offered yet. */
+   "control_tower", generator/objects/control_tower.py) and lists the
+   STL and SCAD downloads. */
 (() => {
   const form = document.getElementById('cb-generate');
   const picker = document.querySelector('[data-cb-profile-picker]');
@@ -109,14 +109,14 @@
   // File stem (see COMPONENT_FILES in generator/objects/control_tower.py) →
   // translated name; the server's English label is the fallback.
   const FILE_LABELS = [
-    [/_cage\.scad$/, 'cbgen_part_cage'],
-    [/_control_cap\.scad$/, 'cbgen_part_cap'],
-    [/_bottom_plug\.scad$/, 'cbgen_part_plug'],
-    [/_ballast_tray\.scad$/, 'cbgen_file_ballast_tray'],
-    [/_ballast_lid\.scad$/, 'cbgen_file_ballast_lid'],
-    [/_board_a_curved\.scad$/, 'cbgen_file_board_a'],
-    [/_board_b\.scad$/, 'cbgen_file_board_b'],
-    [/_board_spacer\.scad$/, 'cbgen_file_board_spacer'],
+    [/_cage\.(scad|stl)$/, 'cbgen_part_cage'],
+    [/_control_cap\.(scad|stl)$/, 'cbgen_part_cap'],
+    [/_bottom_plug\.(scad|stl)$/, 'cbgen_part_plug'],
+    [/_ballast_tray\.(scad|stl)$/, 'cbgen_file_ballast_tray'],
+    [/_ballast_lid\.(scad|stl)$/, 'cbgen_file_ballast_lid'],
+    [/_board_a_curved\.(scad|stl)$/, 'cbgen_file_board_a'],
+    [/_board_b\.(scad|stl)$/, 'cbgen_file_board_b'],
+    [/_board_spacer\.(scad|stl)$/, 'cbgen_file_board_spacer'],
   ];
   const fileLabel = (file) => {
     const match = FILE_LABELS.find(([pattern]) => pattern.test(file.url || ''));

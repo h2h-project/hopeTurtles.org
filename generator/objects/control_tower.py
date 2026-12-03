@@ -23,11 +23,16 @@ upstream parameter is "print clearance" yet (the fits are separate
 p_*_clearance() values per joint), so nothing is overridden from it. Wood
 thickness (the board spacer, the ballast frame) stays at p_wood_t().
 
-SCAD only for now; STL needs an OpenSCAD render per part on the server.
+STL: the parts in PREBUILT_STLS don't depend on the bottle, so they are rendered
+once at sync time (sync_from_turtle_body.py --render-stls) and copied into the
+job. No OpenSCAD runs on the server. A part with no up-to-date STL is delivered
+as SCAD instead when only STL was asked for (docs/stl_generation_plan.md).
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import re
 import uuid
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -38,7 +43,7 @@ from common import DESIGN_VERSION, LICENSE_ID, GeneratedFile, _to_float, _slugif
 import turtle_body_bundle as tbb
 
 OBJECT_TYPE = "control_tower"
-SUPPORTED_FORMATS = ("scad",)
+SUPPORTED_FORMATS = ("scad", "stl")
 
 # turtle_body reference bottle (generator/turtle_body/params.json).
 DEFAULTS = {
@@ -64,11 +69,17 @@ COMPONENT_FILES = {
     # without a workshop can 3D-print it instead, so each piece is its own
     # file. The two boards differ: +X has its long edges curved to the bore.
     "boards": [
-        ("Control_Board.scad", {"part": "board_pos_x"}, "board_a_curved", "Board A (curved edges)", False),
-        ("Control_Board.scad", {"part": "board_neg_x"}, "board_b", "Board B", False),
-        ("Control_Board_Spacer.scad", {}, "board_spacer", "Board spacer", False),
+        ("Control_Board.scad", {"part": "print_pos_x"}, "board_a_curved", "Board A (curved edges)", False),
+        ("Control_Board.scad", {"part": "print_neg_x"}, "board_b", "Board B", False),
+        ("Control_Board_Spacer.scad", {"part": "print"}, "board_spacer", "Board spacer", False),
     ],
 }
+# File stems shipped as ready-made STLs. Pipe-sized parts only: a bottle-sized
+# part has no single STL.
+PREBUILT_STLS = ("cage", "control_cap", "board_a_curved", "board_b", "board_spacer")
+STL_DIR = Path(__file__).resolve().parent.parent / "turtle_body" / "stl"
+STL_INDEX = STL_DIR / "index.json"     # stem -> sha256 of the SCAD it was rendered from
+
 COMPONENT_ORDER = ("cage", "cap", "plug", "ballast", "boards")
 
 PART_QUANTITIES = {
@@ -207,6 +218,39 @@ def build_scad(inputs: ControlTowerInputs, bundle: str, customizer: Dict[str, ob
     return tbb.stamp(text, f"Hope Turtle control tower: {title}", stamped)
 
 
+def prebuilt_source(stem: str) -> str:
+    """The exact SCAD a prebuilt STL is rendered from."""
+    for entries in COMPONENT_FILES.values():
+        for bundle, customizer, file_stem, _label, bottle_sized in entries:
+            if file_stem == stem:
+                if bottle_sized:
+                    raise ValueError(f"{stem} follows the bottle and cannot be prebuilt")
+                return tbb.override_customizer(tbb.load_bundle(bundle), customizer)
+    raise ValueError(f"Unknown control tower part: {stem}")
+
+
+def source_hash(source: str) -> str:
+    # Without the version banner, so a release that leaves a part alone doesn't
+    # force a re-render (OpenSCAD's output isn't byte-stable between runs).
+    source = re.sub(r"^//\s+Turtle Body version .*\n", "", source, count=1, flags=re.M)
+    return hashlib.sha256(source.encode("utf-8")).hexdigest()
+
+
+def prebuilt_stl(stem: str) -> Optional[Path]:
+    """The vendored STL, or None if there is none or it predates its SCAD."""
+    path = STL_DIR / f"{stem}.stl"
+    if stem not in PREBUILT_STLS or not path.is_file() or not STL_INDEX.is_file():
+        return None
+    index = json.loads(STL_INDEX.read_text(encoding="utf-8"))
+    return path if index.get(stem) == source_hash(prebuilt_source(stem)) else None
+
+
+def stamped_stl(path: Path, stem: str) -> bytes:
+    """Binary STL with the design version in its free-text 80-byte header."""
+    header = f"Hope Turtle {stem} turtle_body {DESIGN_VERSION} {LICENSE_ID}".encode("ascii")
+    return header[:80].ljust(80) + path.read_bytes()[80:]
+
+
 def generate(
     inputs: ControlTowerInputs,
     output_root: Path,
@@ -238,9 +282,15 @@ def generate(
     job_dir.mkdir(parents=True, exist_ok=True)
     files: List[GeneratedFile] = []
 
-    if "scad" in inputs.formats:
-        for component in d.components:
-            for bundle, customizer, stem, label, bottle_sized in COMPONENT_FILES[component]:
+    for component in d.components:
+        for bundle, customizer, stem, label, bottle_sized in COMPONENT_FILES[component]:
+            stl = prebuilt_stl(stem) if "stl" in inputs.formats else None
+            if stl:
+                p = job_dir / f"{slug}_{stem}.stl"
+                p.write_bytes(stamped_stl(stl, stem))
+                files.append(GeneratedFile("stl", f"{label} (STL)", str(p),
+                                           f"{public_url_prefix}/{slug}/{p.name}"))
+            if "scad" in inputs.formats or not stl:
                 p = job_dir / f"{slug}_{stem}.scad"
                 p.write_text(build_scad(inputs, bundle, customizer, label, bottle_sized), encoding="utf-8")
                 files.append(GeneratedFile("scad", f"{label} (OpenSCAD)", str(p),

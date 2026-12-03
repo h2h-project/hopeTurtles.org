@@ -1,15 +1,25 @@
 # STL generation plan — control tower
 
-Status: **planned, not started** (written 2026-12-02; updated 2026-12-02 with the cage
-profiling, the board sandwich and the sync model).
+Status: **in progress.** STL export works for the cage, control cap and
+board sandwich (2026-12-03; not committed or deployed yet).
+
+- [x] Step 0: faster SCAD upstream.
+- [x] Step 2: prebuilt STLs for all fixed parts. The boards and spacer got flat print poses in
+  turtle_body v7.14.3.
+- [x] Steps 3–5 for the fixed parts: generator, server and page.
+- [ ] Step 1: OpenSCAD on the server (next).
+- [ ] Steps 3–5 for the bottle-sized parts: plug and ballast container, rendered per request.
+- [ ] Steps 6–8.
+
+Until a part has an STL, choosing STL delivers its SCAD instead.
 Page: `/turtles/generate_control_tower`. Generator: `generator/objects/control_tower.py`.
 
 ## Where we are
 
 The control tower generator writes **SCAD only**, one file per chosen component, each built
 from a vendored turtle_body bundle (`generator/turtle_body/scad/`) with the builder's bottle
-written into the base `p_*()` literals. The STL toggle on the page is disabled with a
-"Coming soon" badge.
+written into the base `p_*()` literals. (This section describes the state before
+2026-12-03.)
 
 Not every part depends on the bottle (turtle_body v7.13.0):
 
@@ -110,7 +120,7 @@ This makes SCAD-to-STL fast for users exporting at home as well as for the serve
 - Re-time the seven renders with `--backend=manifold` and record them in this doc.
   If the cage comes in under a few seconds, Step 2 becomes optional.
 
-### Step 2 — Prebuilt STLs for the fixed parts
+### Step 2 — Prebuilt STLs for the fixed parts — DONE (2026-12-03)
 
 - In `generator/sync_from_turtle_body.py`, add a vendoring step for prebuilt STLs into
   `generator/turtle_body/stl/`. Two options:
@@ -229,5 +239,5 @@ ever wanted, pin it to a release tag, not `main`.
 ## Open questions
 
 - Which OpenSCAD build goes on the server, and how is it updated?
-- Should fixed-part STLs live in git (~5 MB binary) or be fetched at deploy time?
-- Board thickness to print (6 mm today) and whether boards A and B should be one print plate.
+- ~~Should fixed-part STLs live in git?~~ Yes: all five are about 1.2 MB as binary STL.
+- Whether boards A and B should be one print plate (separate files today).

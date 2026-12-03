@@ -646,12 +646,13 @@ const mapSailCutoutFields = (body = {}) => {
   };
 };
 
-// Control tower (/turtles/generate_control_tower): 3D-printed parts, one SCAD
-// per chosen component (generator/objects/control_tower.py). Only the plug's
+// Control tower (/turtles/generate_control_tower): 3D-printed parts, one file
+// set per chosen component (generator/objects/control_tower.py). Only the plug's
 // mouth and the ballast container follow the bottle; the rest is sized to the
 // PVC pipe. Height is optional (it only reaches the ballast container).
 const CONTROL_TOWER_COMPONENTS = ['cage', 'cap', 'plug', 'ballast', 'boards'];
-const CONTROL_TOWER_FORMATS = ['scad']; // STL not yet: needs an OpenSCAD render
+// STL is prebuilt for the pipe-sized parts; the generator falls back to SCAD for the rest.
+const CONTROL_TOWER_FORMATS = ['scad', 'stl'];
 
 const mapControlTowerFields = (body = {}) => {
   const errors = [];

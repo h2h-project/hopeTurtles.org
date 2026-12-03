@@ -240,17 +240,14 @@
                 </label>
               </div>
               <ul class="eco-fab-list">
-                <%# STL needs an OpenSCAD render per part on the server: not built yet. %>
-                <li class="eco-fab-option eco-fab-option--unavailable cbgen-option--soon">
+                <%# Parts without a prebuilt STL are delivered as SCAD (PREBUILT_STLS in control_tower.py). %>
+                <li class="eco-fab-option">
                   <span class="eco-fab-option__info">
-                    <span class="eco-fab-option__title">
-                      <%= t.cbgen_fmt_stl %>
-                      <span class="build-badge"><%= t.cbgen_coming_soon %></span>
-                    </span>
+                    <span class="eco-fab-option__title"><%= t.cbgen_fmt_stl %></span>
                     <span class="eco-fab-option__desc"><%= t.cbgen_fmt_stl_desc %></span>
                   </span>
                   <label class="ht-toggle">
-                    <input type="checkbox" id="cb-fmt-stl" name="formats" value="stl" aria-label="STL" disabled />
+                    <input type="checkbox" id="cb-fmt-stl" name="formats" value="stl" aria-label="STL" checked />
                     <span class="ht-toggle__slider" aria-hidden="true"></span>
                   </label>
                 </li>
@@ -260,7 +257,7 @@
                     <span class="eco-fab-option__desc"><%= t.cbgen_fmt_scad_desc %></span>
                   </span>
                   <label class="ht-toggle">
-                    <input type="checkbox" id="cb-fmt-scad" name="formats" value="scad" aria-label="SCAD" checked />
+                    <input type="checkbox" id="cb-fmt-scad" name="formats" value="scad" aria-label="SCAD" />
                     <span class="ht-toggle__slider" aria-hidden="true"></span>
                   </label>
                 </li>
