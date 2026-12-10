@@ -834,6 +834,8 @@ def write_pdf(path: Path, inputs: SailsInputs, d: SailsDerived, *, font_dir: Opt
                       _half_notches(d), _half_holes(d), bottom_or_top, False)
     connector = board_part(_tx("Sail Crossbar Connector (x1)"), d.connector_length, d.top_bar_width,
                            _connector_notches(d), _connector_holes(d), bottom_or_top, False)
+    # the flange coupling's four holes share one label
+    connector["hole_group"] = ((d.connector_length / 2, d.top_bar_width / 2), d.connector_flange_pcd / 2)
     bottom_bar = board_part(_tx("Bottom Sail Bar (x2)"), d.bottom_bar_length, d.bottom_bar_width,
                             _bottom_bar_notches(d), _bottom_bar_holes(d), bottom_or_top, False)
     batten = board_part(_tx("Sail Batten (x2, mirror pair)"), d.batten_width, d.batten_height,
@@ -948,14 +950,63 @@ def write_pdf(path: Path, inputs: SailsInputs, d: SailsDerived, *, font_dir: Opt
 
     def hole_label(dia, through):
         if abs(dia - d.m3_clear_d) < 0.01:
-            return "M3"
+            return _tx("Ø{v} thru", v=f"{dia:g}")
         if abs(dia - d.m3_pilot_d) < 0.01:
-            return f"Ø{dia:g}"    # dashed = blind, see the note beside the brace
+            return _tx("Ø{v} pilot", v=f"{dia:g}")    # dashed = blind, see the note beside the brace
         if abs(dia - d.connector_axle_hole_d) < 0.01:
             return _tx("Ø{v} shaft", v=m(dia))
         if abs(dia - d.connector_hub_bore_d) < 0.01:
             return ""     # named in the Derived box; its label would cover the shaft hole's
         return f"Ø{m(dia)}mm"
+
+    label_lead = 5.5      # pt between the lines of a stacked label
+
+    def label_spot(part, cx, cy, r, text):
+        """Where (part mm) and as which lines to put a hole's label: the first
+        spot that stays inside the part and crosses no slot, other hole or
+        dimension extension line -- right, below, above, the same on the left,
+        then centred above / below -- as one line, then stacked on two lines
+        ("Ø3.2" over "thru").
+        Failing that, just past the nearer end of the part, at the hole's
+        height. Returns (x, y of the first baseline, lines)."""
+        gap = 1.5 / scale
+        blocks = []
+        for wall in part["notches"]:
+            xs = [p[0] for p in wall]; ys = [p[1] for p in wall]
+            blocks.append((min(xs), min(ys), max(xs), max(ys)))
+        for hx, hy, hd, _t in part["circles"]:
+            if (hx, hy) != (cx, cy):
+                blocks.append((hx - hd / 2, hy - hd / 2, hx + hd / 2, hy + hd / 2))
+        for _tier, x1, x2, _txt, ey1, ey2 in part.get("lateral", ()):   # extension lines rise from y = 0
+            for x, ey in ((x1, ey1), (x2, ey2)):
+                if ey is not None and ey > 0:
+                    blocks.append((x - 0.2, 0.0, x + 0.2, ey))
+
+        def fits(x, y, lines):
+            tw = max(c.stringWidth(t, body_font, 5) for t in lines) / scale
+            bx = (x, y - (len(lines) - 1) * label_lead / scale - 0.3 / scale, x + tw, y + 4.0 / scale)
+            inside = bx[0] >= 0 and bx[1] >= 0 and bx[2] <= part["eff_w"] and bx[3] <= part["eff_h"]
+            clear = all(bx[2] <= b[0] or bx[0] >= b[2] or bx[3] <= b[1] or bx[1] >= b[3] for b in blocks)
+            return inside and clear
+
+        variants = [[text]]
+        if " " in text:
+            head, tail = text.rsplit(" ", 1)
+            variants.append([head, tail])
+        for lines in variants:
+            tw = max(c.stringWidth(t, body_font, 5) for t in lines) / scale
+            stack = (len(lines) - 1) * label_lead / scale
+            mid = cy - 1.8 / scale + stack / 2                      # centred on the hole
+            lo = cy - r - gap / 2 - 3.7 / scale
+            hi = cy + r + gap / 2 + stack
+            for x, y in ((cx + r + gap, mid), (cx + r * 0.7 + gap / 2, lo), (cx + r * 0.7 + gap / 2, hi),
+                         (cx - r - gap - tw, mid), (cx - r * 0.7 - gap / 2 - tw, lo), (cx - r * 0.7 - gap / 2 - tw, hi),
+                         (cx - tw / 2, hi), (cx - tw / 2, lo)):       # centred above / below
+                if fits(x, y, lines):
+                    return x, y, lines
+        tw = c.stringWidth(text, body_font, 5) / scale
+        x = part["eff_w"] + gap if cx > part["eff_w"] / 2 else -gap - tw
+        return x, cy - 1.8 / scale, [text]
 
     def draw_part(part, ox, oy):
         c.setFont(title_font, part_title_size)
@@ -974,10 +1025,18 @@ def write_pdf(path: Path, inputs: SailsInputs, d: SailsDerived, *, font_dir: Opt
             c.circle(ox + cx * scale, oy + cy * scale, (dia / 2) * scale, stroke=1, fill=0)
             c.setDash()
             text = hole_label(dia, through)
+            group = part.get("hole_group")
+            if group and abs(math.hypot(cx - group[0][0], cy - group[0][1]) - group[1]) < 0.05:
+                # one label for the group, at its top-right hole
+                if cx < group[0][0] or cy < group[0][1]:
+                    continue
+                text = _tx("{n}x {label}", n=4, label=text)
             if text:
+                lx, ly, lines = label_spot(part, cx, cy, dia / 2, text)
                 c.setFont(body_font, 5)
                 c.setFillColor(colors.HexColor("#333333"))
-                c.drawString(ox + cx * scale + (dia / 2) * scale + 1.5, oy + cy * scale - 1.8, text)
+                for k, line in enumerate(lines):
+                    c.drawString(ox + lx * scale, oy + ly * scale - k * label_lead, line)
         for a, b in part["lines"]:
             c.setStrokeColor(colors.HexColor("#999999"))
             c.setLineWidth(0.5)

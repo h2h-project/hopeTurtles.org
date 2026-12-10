@@ -139,7 +139,9 @@ STRINGS: Dict[str, Dict[str, str]] = {
     "Bottom Sail Bar (x2)": {"id": "Palang Layar Bawah (x2)", "tr": "Alt Yelken Çubuğu (x2)"},
     "Sail Batten (x2, mirror pair)": {"id": "Reng Layar (x2, pasangan cermin)", "tr": "Yelken Latası (x2, ayna çifti)"},
     "Brace (x2)": {"id": "Penyangga (x2)", "tr": "Destek (x2)"},
-    "Ø{v} blind": {"id": "Ø{v} buntu", "tr": "Ø{v} kör"},
+    "Ø{v} thru": {"id": "Ø{v} tembus", "tr": "Ø{v} geçiş"},
+    "Ø{v} pilot": {"id": "Ø{v} pandu", "tr": "Ø{v} pilot"},   # "pilot delik": kılavuz is too long for the end holes
+    "{n}x {label}": {"id": "{n}x {label}", "tr": "{n}x {label}"},
     "Ø{v} shaft": {"id": "Ø{v} poros", "tr": "Ø{v} mil"},
     "Wood thickness {t}mm   Bottle Ø {d}mm": {
         "id": "Ketebalan kayu {t}mm   Botol Ø {d}mm",
