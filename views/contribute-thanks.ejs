@@ -1,17 +1,39 @@
-<%- include('partials/header', { pageTitle, theme, bodyClass }) %>
+<%- include('partials/header', { pageTitle, theme }) %>
 <%- include('partials/nav') %>
-<main id="main" class="layout generate-page">
-  <div class="generate-intro">
-    <h1><%= t.contribute_thanks_title %></h1>
-    <% if (amountEur) { %>
-      <p><%= t.contribute_thanks_amount.replace('{amount}', '€' + amountEur.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })) %></p>
-    <% } %>
-    <p><%= t.contribute_thanks_body %></p>
+<main id="main" class="generate-login contribute-thanks">
+  <div class="generate-login__content">
+    <div class="generate-login__inner">
+      <span class="generate-login__eyebrow">🐢 <%= t.contribute_thanks_eyebrow %></span>
+      <h1><%= t.contribute_thanks_title %></h1>
+      <% if (amountEur) { %>
+        <p class="contribute-thanks__amount"><%= t.contribute_thanks_amount.replace('{amount}', '€' + amountEur.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })) %></p>
+      <% } %>
+      <p><%= t.contribute_thanks_body %></p>
+      <div class="generate-login__actions">
+        <a class="button" href="/turtles">
+          <i class="fa-solid fa-water" aria-hidden="true"></i>
+          <%= t.contribute_thanks_turtles %>
+        </a>
+        <a class="button ghost" href="/">
+          <i class="fa-solid fa-house" aria-hidden="true"></i>
+          <%= t.contribute_thanks_home %>
+        </a>
+      </div>
+      <div class="contribute-thanks__openbooks">
+        <a
+          class="button ghost"
+          href="/openbooks"
+          data-openbooks-notice
+          data-notice="<%= t.contribute_thanks_openbooks_notice %>"
+        >
+          <i class="fa-solid fa-book-open" aria-hidden="true"></i>
+          <%= t.contribute_thanks_openbooks %>
+        </a>
+      </div>
+    </div>
   </div>
-
-  <div class="mission-dialog__actions">
-    <a class="button ghost" href="/"><%= t.contribute_thanks_home %></a>
-    <a class="button" href="/turtles"><%= t.contribute_thanks_turtles %></a>
+  <div class="generate-login__media">
+    <img src="/images/turtle-waiting-sea.webp" alt="" />
   </div>
 </main>
 <%- include('partials/footer') %>

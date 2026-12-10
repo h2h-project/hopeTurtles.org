@@ -160,7 +160,7 @@ export const renderThanks = async (req, res) => {
   }
   res.render('contribute-thanks', {
     pageTitle: res.locals.t.contribute_thanks_title || 'Thank you',
-    bodyClass: 'ocean-bg',
-    amountEur
+    amountEur,
+    pageScripts: ['/js/contribute-thanks.js']
   });
 };
