@@ -1,7 +1,7 @@
 // ==========================================================================
 //  GENERATED FILE -- DO NOT EDIT.
 //  Produced by build/build.py from components/Sand_Ballast_Container_Lid.scad
-//  Turtle Body version 8.0.0
+//  Turtle Body version 8.2.0
 //  Edit lib/ and src/ instead, then run: python3 build/build.py
 // ==========================================================================
 /*
@@ -432,13 +432,10 @@ function p_hugger_tape_t()       = 0.28;  // UHMW tape, adhesive included (selle
 function p_hugger_tape_w()       = 9.5;
 function p_hugger_tape_groove_w() = 10;   // tape + 0.25 per side
 function p_hugger_tape_groove_d() = 0.2;  // the tape stands proud of the bore by tape_t - this
-function p_hugger_bolt_d()       = 3;     // M3, one per lug, through the rail and the lug
-function p_hugger_bolt_len()     = 30;    // M3 x 30, head + washer on the rail top
-function p_hugger_bolt_hole()    = 3.4;   // clearance through the printed lug
-function p_hugger_bolt_washer()  = 0.5;
-function p_hugger_nut_af()       = 5.5;   // M3 hex nut
-function p_hugger_nut_t()        = 2.4;
-function p_hugger_nut_fit()      = 0.3;   // pocket = nut AF + this
+function p_hugger_bolt_d()       = 3;     // M3 wood screw, one per lug, down through the rail into the lug
+function p_hugger_bolt_len()     = 25;    // M3 x 25 (v8.0.1; was an M3 x 30 bolt + nut): head on the rail
+                                          // top, it self-taps into the lug's p_sail_m3_pilot_pla() pilot
+function p_hugger_min_bite()     = 6;     // least thread in the PLA (~2 x d) for any M3 into the Hugger
 function p_hugger_eco_clearance() = 3;    // Hugger underside above the Ecojoiner's top face
 function p_hugger_r_out()        = p_hugger_id() / 2 + p_hugger_wall();   // 49
 
@@ -580,9 +577,10 @@ function p_sail_line_d()         = 2;     // the cord (display)
 function p_sail_rb_screw_len()   = 20;    // rail -> batten, along Y through the rail's solid half
 function p_sail_bl_screw_len()   = 25;    // batten -> Hugger lug, radial
 function p_sail_bl_screw_y()     = 6;     // off the lug centre line (the lug's vertical M3 is on it)
-function p_sail_hc_screw_len()   = 20;    // half -> connector, head under the half
-function p_sail_tb_screw_len()   = 35;    // top bars -> batten, down through connector + half
-function p_sail_tb_screw_y()     = -5;    // +X side, centre of the bars' kept half in the notch
+function p_sail_hc_screw_len()   = 20;    // half <-> connector: outboard of the batten up from under the
+                                          // half; inboard (v8.2.0) down from the connector top. Both M3 x 20,
+                                          // 8 mm into the second bar. The v8.0.0 M3 x 35 top bars -> batten
+                                          // screw is gone (user, 2026-12-10).
 function p_sail_m3_pilot_pla()   = 2.5;   // M3 pilot in printed PLA
 function p_sail_screw_min_gap()  = 1.5;   // wood / plastic left between any two screw shanks
 

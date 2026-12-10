@@ -1,7 +1,7 @@
 // ==========================================================================
 //  GENERATED FILE -- DO NOT EDIT.
 //  Produced by build/build.py from components/Turtle_Sail_Apparatus.scad
-//  Turtle Body version 8.0.0
+//  Turtle Body version 8.2.0
 //  Edit lib/ and src/ instead, then run: python3 build/build.py
 // ==========================================================================
 /*
@@ -45,7 +45,7 @@ enable_color_coding = true;
 //   - screw EYES in the rail and half END faces, a cord tied between them;
 //   - the SAILS fill each bay from the batten out to the tips;
 //   - all joints M3: rail -> batten (rb), batten -> Hugger lug (bl),
-//     half -> connector (hc), top bars -> batten (tb), braces; a pairwise
+//     half <-> connector (hc outboard, hci inboard of the batten), braces; a pairwise
 //     check asserts no two screw shanks come within p_sail_screw_min_gap().
 //  No non-sail battens, C end pieces or joint strengtheners (v1.1 only).
 //
@@ -443,13 +443,10 @@ function p_hugger_tape_t()       = 0.28;  // UHMW tape, adhesive included (selle
 function p_hugger_tape_w()       = 9.5;
 function p_hugger_tape_groove_w() = 10;   // tape + 0.25 per side
 function p_hugger_tape_groove_d() = 0.2;  // the tape stands proud of the bore by tape_t - this
-function p_hugger_bolt_d()       = 3;     // M3, one per lug, through the rail and the lug
-function p_hugger_bolt_len()     = 30;    // M3 x 30, head + washer on the rail top
-function p_hugger_bolt_hole()    = 3.4;   // clearance through the printed lug
-function p_hugger_bolt_washer()  = 0.5;
-function p_hugger_nut_af()       = 5.5;   // M3 hex nut
-function p_hugger_nut_t()        = 2.4;
-function p_hugger_nut_fit()      = 0.3;   // pocket = nut AF + this
+function p_hugger_bolt_d()       = 3;     // M3 wood screw, one per lug, down through the rail into the lug
+function p_hugger_bolt_len()     = 25;    // M3 x 25 (v8.0.1; was an M3 x 30 bolt + nut): head on the rail
+                                          // top, it self-taps into the lug's p_sail_m3_pilot_pla() pilot
+function p_hugger_min_bite()     = 6;     // least thread in the PLA (~2 x d) for any M3 into the Hugger
 function p_hugger_eco_clearance() = 3;    // Hugger underside above the Ecojoiner's top face
 function p_hugger_r_out()        = p_hugger_id() / 2 + p_hugger_wall();   // 49
 
@@ -591,9 +588,10 @@ function p_sail_line_d()         = 2;     // the cord (display)
 function p_sail_rb_screw_len()   = 20;    // rail -> batten, along Y through the rail's solid half
 function p_sail_bl_screw_len()   = 25;    // batten -> Hugger lug, radial
 function p_sail_bl_screw_y()     = 6;     // off the lug centre line (the lug's vertical M3 is on it)
-function p_sail_hc_screw_len()   = 20;    // half -> connector, head under the half
-function p_sail_tb_screw_len()   = 35;    // top bars -> batten, down through connector + half
-function p_sail_tb_screw_y()     = -5;    // +X side, centre of the bars' kept half in the notch
+function p_sail_hc_screw_len()   = 20;    // half <-> connector: outboard of the batten up from under the
+                                          // half; inboard (v8.2.0) down from the connector top. Both M3 x 20,
+                                          // 8 mm into the second bar. The v8.0.0 M3 x 35 top bars -> batten
+                                          // screw is gone (user, 2026-12-10).
 function p_sail_m3_pilot_pla()   = 2.5;   // M3 pilot in printed PLA
 function p_sail_screw_min_gap()  = 1.5;   // wood / plastic left between any two screw shanks
 
@@ -803,11 +801,13 @@ function seg_dist(p1, q1, p2, q2) =
 //  stationary PVC pipe, hanging UNDER the two bottom sail rails. It limits
 //  how far the frame can rock on the cap. Four identical lugs at 90 deg
 //  (chamfered outer corners) are joined by straight webs, a plate at the
-//  band's underside. One M3 per lug goes DOWN from the rail top through the
-//  rail and the lug into a nut held in a hex pocket in the lug's underside:
-//  nothing may hang below the Hugger, which runs p_hugger_eco_clearance()
-//  above the Ecojoiner. The two lugs under the rails also take a radial M3
-//  from the sail batten (p_sail_bl_*), off centre to miss the vertical M3.
+//  band's underside. One M3 x 25 wood screw per lug goes DOWN from the rail
+//  top through a clearance hole in the rail and self-taps into a Ø2.5 pilot
+//  through the lug (v8.0.1; an M3 bolt into a captive nut before). Its tip
+//  must stay inside the lug: nothing may hang below the Hugger, which runs
+//  p_hugger_eco_clearance() above the Ecojoiner. The two lugs under the
+//  rails also take a radial M3 wood screw from the sail batten (p_sail_bl_*),
+//  off centre to miss the vertical one, into its own Ø2.5 pilot.
 //  The bore is lined with one strip of UHMW-PE tape (0.28 x 9.5) in a
 //  shallow groove at mid-height; the tape is what touches the pipe. Butt
 //  the tape ends with a diagonal cut, never overlap them.
@@ -824,14 +824,14 @@ function seg_dist(p1, q1, p2, q2) =
 
 function hug_lug_r_out() = p_sail_batten_r() - p_wood_t() / 2 - p_hugger_lug_gap();   // 67.5
 function hug_bolt_r()    = (p_sail_rail_inner_r() + hug_lug_r_out()) / 2;            // 58.25
-// bolt tip (= the nut's underside) and the pocket, from the band top, head
-// + washer on the rail top one board above
-function hug_bolt_end_z() = p_wood_t() + p_hugger_bolt_washer() - p_hugger_bolt_len();    // -17.5
-function hug_nut_top_z()  = hug_bolt_end_z() + p_hugger_nut_t();                           // -15.1
-function hug_pocket_af()  = p_hugger_nut_af() + p_hugger_nut_fit();
-function hug_pocket_ac()  = hug_pocket_af() / cos(30);
-// batten -> lug screw height: between the nut pocket and the rail
-function hug_bl_z()       = hug_nut_top_z() / 2;
+// vertical screw tip, from the band top; the head sits on the rail top one
+// board above
+function hug_bolt_end_z() = p_wood_t() - p_hugger_bolt_len();                                // -13
+// batten -> lug screw height: mid-band
+function hug_bl_z()       = -p_hugger_h() / 2;                                               // -10
+// thread in the PLA: vertical screw, radial batten screw (through the batten + the lug gap)
+function hug_bite()       = -hug_bolt_end_z();                                                // 13
+function hug_bl_bite()    = p_sail_bl_screw_len() - p_wood_t() - p_hugger_lug_gap();         // 12
 // tape running face and the radial gap to the pipe
 function hug_tape_r_in()  = p_hugger_id() / 2 + p_hugger_tape_groove_d() - p_hugger_tape_t();
 function hug_gap()        = hug_tape_r_in() - p_ctrl_pipe_od() / 2;                    // 2.42
@@ -859,20 +859,20 @@ module hugger_assert_valid() {
     h = p_hugger_h();
     assert(p_hugger_id() > p_ctrl_pipe_od(), "hugger: the bore must clear the pipe.");
     assert(hug_lug_r_out() > p_hugger_r_out(), "hugger: no room for the lugs before the sail battens.");
-    assert(hug_bolt_end_z() >= -h, "hugger: the M3 sticks out below the lug -- shorten p_hugger_bolt_len().");
-    assert(-hug_nut_top_z() >= 6, "hugger: too little lug above the nut pocket -- lengthen p_hugger_bolt_len().");
+    assert(hug_bolt_end_z() >= -h + 2, "hugger: the M3 tip comes within 2 mm of the lug's underside -- shorten p_hugger_bolt_len().");
+    assert(hug_bite() >= p_hugger_min_bite(), "hugger: too little thread in the lug -- lengthen p_hugger_bolt_len().");
+    assert(hug_bl_bite() >= p_hugger_min_bite(), "hugger: the batten -> lug screw bites too little PLA -- lengthen p_sail_bl_screw_len().");
     assert(hug_bolt_r() - p_sail_m3_clear_d() / 2 - p_sail_rail_inner_r() >= 5,
            "hugger: the M3 is too close to the rail's inner end grain.");
-    assert(hug_lug_r_out() - (hug_bolt_r() + hug_pocket_af() / 2) >= 2,
-           "hugger: the nut pocket is too close to the lug's end.");
-    assert(p_top_crossbar_w() / 2 - hug_pocket_ac() / 2 >= 2, "hugger: the nut pocket is too close to the lug's sides.");
+    assert(hug_lug_r_out() - (hug_bolt_r() + p_sail_m3_pilot_pla() / 2) >= 4,
+           "hugger: the M3 pilot is too close to the lug's end.");
     assert(p_hugger_tape_groove_w() >= p_hugger_tape_w() && p_hugger_tape_groove_w() <= h - p_hugger_web_h(),
            "hugger: the tape groove must take the tape and leave bore lands above and below it.");
     assert(p_hugger_tape_groove_d() > 0 && p_hugger_tape_groove_d() < p_hugger_tape_t(),
            "hugger: the tape must stand proud of the bore (groove shallower than the tape).");
     assert(hug_gap() > 0, "hugger: the taped bore does not clear the pipe.");
     assert(p_hugger_web_h() > 0 && p_hugger_web_h() <= h, "hugger: web thickness out of range.");
-    assert(p_sail_bl_screw_y() - p_hugger_bolt_hole() / 2 - p_sail_m3_pilot_pla() / 2 >= 1.5,
+    assert(p_sail_bl_screw_y() - p_sail_m3_pilot_pla() >= 1.5,
            "hugger: the batten -> lug screw passes too close to the vertical M3.");
     assert(p_sail_bl_screw_y() + p_sail_m3_pilot_pla() / 2 <= p_top_crossbar_w() / 2 - p_hugger_lug_chamfer(),
            "hugger: the batten -> lug screw runs into the lug's end chamfer.");
@@ -894,10 +894,8 @@ module hugger(bl_pilots = true, fn = 128) {
         // tape groove, centred on the band
         translate([0, 0, -h / 2 - p_hugger_tape_groove_w() / 2])
             cylinder(r = p_hugger_id() / 2 + p_hugger_tape_groove_d(), h = p_hugger_tape_groove_w(), $fn = fn);
-        hugger_bolt_axes() translate([0, 0, -h - 0.1]) {
-            cylinder(d = p_hugger_bolt_hole(), h = h + 0.2, $fn = 32);
-            rotate([0, 0, 30]) cylinder(d = hug_pocket_ac(), h = hug_nut_top_z() + h + 0.1, $fn = 6);   // nut pocket
-        }
+        // M3 wood-screw pilot, printed through (the screw length sets the depth)
+        hugger_bolt_axes() translate([0, 0, -h - 0.1]) cylinder(d = p_sail_m3_pilot_pla(), h = h + 0.2, $fn = 24);
         if (bl_pilots) for (a = [0, 180]) rotate([0, 0, a]) hugger_bl_axis()
             cylinder(d = p_sail_m3_pilot_pla(), h = p_sail_bl_screw_len() + 1, $fn = 24);
     }
@@ -911,14 +909,11 @@ module hugger_tape(fn = 128)
             translate([0, 0, -0.1]) cylinder(r = hug_tape_r_in(), h = p_hugger_tape_w() + 0.2, $fn = fn);
         }
 
-// M3 + washer + head on the rail top, nut in the lug pocket, under the two rails (+-X).
+// M3 x 25 wood screws, head on the rail top, under the two rails (+-X).
 module hugger_bolts()
     hugger_bolt_axes([0, 180]) {
         translate([0, 0, hug_bolt_end_z()]) cylinder(d = p_hugger_bolt_d(), h = p_hugger_bolt_len(), $fn = 24);
-        translate([0, 0, p_wood_t()]) cylinder(d = 7, h = p_hugger_bolt_washer(), $fn = 32);
-        translate([0, 0, p_wood_t() + p_hugger_bolt_washer()]) cylinder(d = 5.5, h = 3, $fn = 32);
-        translate([0, 0, hug_bolt_end_z()]) rotate([0, 0, 30])
-            cylinder(d = p_hugger_nut_af() / cos(30), h = p_hugger_nut_t(), $fn = 6);
+        translate([0, 0, p_wood_t()]) cylinder(d = 5.5, h = 2.5, $fn = 32);
     }
 
 // Print pose: web side down, on Z = 0.
@@ -929,8 +924,9 @@ module hugger_echo()
              p_hugger_tape_t(), " x ", p_hugger_tape_w(), " in a ", p_hugger_tape_groove_w(), " x ",
              p_hugger_tape_groove_d(), " groove -> ", hug_gap(), " mm radial running gap to the Ø",
              p_ctrl_pipe_od(), " pipe (nominal). Lugs to r ", hug_lug_r_out(), "; one M3 x ", p_hugger_bolt_len(),
-             " per lug at r ", hug_bolt_r(), " into a nut in a ", hug_pocket_af(), " AF x ",
-             hug_nut_top_z() + p_hugger_h(), " pocket (bolt tip ", hug_bolt_end_z() + p_hugger_h(), " above the underside)."));
+             " wood screw per lug at r ", hug_bolt_r(), " into a Ø", p_sail_m3_pilot_pla(), " pilot, ", hug_bite(),
+             " mm in the PLA (tip ", hug_bolt_end_z() + p_hugger_h(), " above the underside); batten screw ",
+             hug_bl_bite(), " mm in the PLA."));
 // [bundle] end   <hugger.scad>
 // [bundle] begin use <sail_shaft.scad>
 // SPDX-License-Identifier: CERN-OHL-S-2.0
@@ -1061,7 +1057,8 @@ function sf_batten_h(cap_above_eco = p_ctrl_cap_face_above_eco()) =
     sf_batten_top() - sf_batten_z0(cap_above_eco);                             // 216
 function sf_sail_inner()   = p_sail_batten_r() + sf_t() / 2;                   // 80.5: batten outer face
 function sf_conn_half_l()  = sf_sail_inner() + p_sail_connector_overhang();    // 95.5
-function sf_hc_x()         = sf_sail_inner() + p_sail_connector_overhang() / 2; // half -> connector screw
+function sf_hc_x()         = sf_sail_inner() + p_sail_connector_overhang() / 2; // half -> connector screw, outboard
+function sf_hci_x()        = p_sail_half_inner_r() + p_sail_half_tab() / 2;     // connector -> half screw, inboard (58.5)
 // braces
 function sf_brace_reach()  = p_sail_brace_leg() + p_sail_brace_w() * sqrt(2);
 function sf_brace_mid()    = (p_sail_brace_leg() + sf_brace_reach()) / 2;
@@ -1070,7 +1067,6 @@ function sf_brace_floor_h() = sf_brace_face_h() - p_sail_brace_cb_floor();
 function sf_brace_into()   = p_sail_brace_screw_len() - sf_brace_floor_h();
 // eyes and screws
 function sf_eye_c()        = p_sail_eye_neck() + p_sail_eye_wire_d() / 2 + p_sail_eye_id() / 2;
-function sf_tb_into()      = p_sail_tb_screw_len() - 2 * sf_t();               // 11
 
 module sf_wood(coded_color, colored = true)
     color(colored ? coded_color : p_wood_shade_sail()) children();
@@ -1107,9 +1103,8 @@ module sail_frame(
     sail_inner = sf_sail_inner();
     hc_x      = sf_hc_x();
     rb_z      = rail_z0 + t / 2;                       // rail mid-height
-    bl_z      = rail_z0 + hug_bl_z();                  // in the lug, between nut pocket and rail
-    tb_y      = p_sail_tb_screw_y();
-    tb_into   = sf_tb_into();
+    bl_z      = rail_z0 + hug_bl_z();                  // in the lug, mid-band
+    hci_x     = sf_hci_x();
     eye_bot_z = rail_z0 + t / 2;
     eye_top_z = half_z0 + t / 2;
     brace_mid = sf_brace_mid();
@@ -1135,9 +1130,10 @@ module sail_frame(
     assert(p_sail_rb_screw_len() < rail_w / 2 + batten_w / 2, "sail frame: the rail -> batten screw comes out of the batten.");
     assert(abs(bl_z - rb_z) > t / 2 + 3, "sail frame: the batten -> lug screw runs into the rail.");
     assert(p_sail_hc_screw_len() > t && p_sail_hc_screw_len() <= 2 * t - 2, "sail frame: the half -> connector M3 is the wrong length.");
-    assert(tb_into >= 8, "sail frame: the top bars -> batten M3 has too little thread in the batten.");
-    assert(abs(tb_y) + clear_d / 2 + 1.5 <= batten_w / 2 && abs(tb_y) - clear_d / 2 >= 1.5,
-           "sail frame: the top bars -> batten M3 is too close to the batten's edge or the half-lap line.");
+    assert(p_sail_hc_screw_len() - t >= p_hugger_min_bite(),
+           "sail frame: the connector <-> half M3s bite too little of the second bar -- boards over 14 mm need longer screws.");
+    assert(hci_x - clear_d / 2 - half_in >= 4 && batten_r - t / 2 - (hci_x + clear_d / 2) >= 4,
+           "sail frame: the inboard connector -> half M3 is too close to the half's inner end or the batten slot.");
     assert(p_sail_eye_shank() + 2 < rail_tip - sail_inner, "sail frame: the screw eye is longer than the rail outboard of the batten.");
 
     // ---- screw axes (+X side; the -X side is it turned 180 deg) --------------
@@ -1148,8 +1144,8 @@ module sail_frame(
     module bl_axis() translate([0, 0, rail_z0]) hugger_bl_axis() children();
     // half -> connector: head under the half, pointing up
     module hc_axis() translate([hc_x, 0, half_z0]) children();
-    // top bars -> batten: head on the connector top, pointing down
-    module tb_axis() translate([batten_r, tb_y, conn_z0 + t]) mirror([0, 0, 1]) children();
+    // connector -> half, inboard of the batten: head on the connector top, pointing down
+    module hci_axis() translate([hci_x, 0, conn_z0 + t]) mirror([0, 0, 1]) children();
     module brace_foot_axis(z0) translate([sail_inner + brace_mid, 0, rail_z0 + t + z0]) children();
     module brace_top_axis(x0) translate([sail_inner + x0, 0, rail_z0 + t + brace_mid]) rotate([0, 90, 0]) children();
     // eyes: origin on the end face, +Z out along the slat
@@ -1163,11 +1159,11 @@ module sail_frame(
     screws = concat([
         [[batten_r, -rail_w / 2, rb_z], [batten_r, -rail_w / 2 + p_sail_rb_screw_len(), rb_z], 3, "rail->batten M3"],
         [[batten_r + t / 2, p_sail_bl_screw_y(), bl_z], [batten_r + t / 2 - p_sail_bl_screw_len(), p_sail_bl_screw_y(), bl_z], 3, "batten->lug M3"],
-        [[hug_bolt_r(), 0, rail_z0 + hug_bolt_end_z()], [hug_bolt_r(), 0, rail_z0 + t + p_hugger_bolt_washer()], p_hugger_bolt_d(), "Hugger M3"],
+        [[hug_bolt_r(), 0, rail_z0 + hug_bolt_end_z()], [hug_bolt_r(), 0, rail_z0 + t], p_hugger_bolt_d(), "Hugger M3"],
         [[sail_inner + brace_mid, 0, rail_z0 + t - brace_into], [sail_inner + brace_mid, 0, rail_z0 + t - brace_into + p_sail_brace_screw_len()], 3, "brace foot M3"],
         [[sail_inner - brace_into, 0, rail_z0 + t + brace_mid], [sail_inner - brace_into + p_sail_brace_screw_len(), 0, rail_z0 + t + brace_mid], 3, "brace top M3"],
         [[hc_x, 0, half_z0], [hc_x, 0, half_z0 + p_sail_hc_screw_len()], 3, "half->connector M3"],
-        [[batten_r, tb_y, half_z0 - tb_into], [batten_r, tb_y, conn_z0 + t], 3, "top bars->batten M3"],
+        [[hci_x, 0, conn_z0 + t - p_sail_hc_screw_len()], [hci_x, 0, conn_z0 + t], 3, "connector->half M3 (inboard)"],
         [[rail_tip - p_sail_eye_shank(), 0, eye_bot_z], [rail_tip, 0, eye_bot_z], p_sail_eye_wire_d(), "rail eye"],
         [[half_tip - p_sail_eye_shank(), 0, eye_top_z], [half_tip, 0, eye_top_z], p_sail_eye_wire_d(), "half eye"],
         [[0, p_axle_round_d() / 2, fl_z0 + p_flange_t() + p_flange_hub_screw_z()],
@@ -1188,7 +1184,6 @@ module sail_frame(
         rb_axis() translate([0, 0, -0.1]) cylinder(d = clear_d, h = rail_w / 2 + 0.1, $fn = 24);
         rb_axis() cylinder(d = pilot_wd, h = p_sail_rb_screw_len() + 0.5, $fn = 24);
         bl_axis() translate([0, 0, -0.1]) cylinder(d = clear_d, h = t + 0.2, $fn = 24);
-        translate([batten_r, tb_y, half_z0 - tb_into - 0.5]) cylinder(d = pilot_wd, h = tb_into + 0.6, $fn = 24);
     }
 
     // ---- parts ---------------------------------------------------------------
@@ -1198,12 +1193,13 @@ module sail_frame(
             translate([half_in, -conn_w / 2, 0]) cube([half_tip - half_in, conn_w, t]);
             translate([batten_r - t / 2, 0, -0.1]) cube([t, conn_w / 2 + 0.1, t + 0.2]);       // batten slot, +Y edge
             translate([hc_x, 0, -0.1]) cylinder(d = clear_d, h = t + 0.2, $fn = 24);
-            translate([batten_r, tb_y, -0.1]) cylinder(d = clear_d, h = t + 0.2, $fn = 24);
+            // inboard connector -> half M3: blind pilot from the top face
+            translate([hci_x, 0, t - (p_sail_hc_screw_len() - t) - 0.5]) cylinder(d = pilot_wd, h = p_sail_hc_screw_len() - t + 0.6, $fn = 24);
             translate([half_tip + 0.1, 0, t / 2]) rotate([0, -90, 0])
                 cylinder(d = p_sail_eye_pilot_d(), h = p_sail_eye_shank() + 0.6, $fn = 16);
         }
     // Crossbar connector, local Z 0..t: hub bore from below, flange screw
-    // holes, half-joint pilots, top-bar screw holes, hex-key hole (+Y).
+    // holes, half-joint pilots (outboard) and clearance holes (inboard), hex-key hole (+Y).
     module connector_local()
         difference() {
             translate([-sf_conn_half_l(), -conn_w / 2, 0]) cube([2 * sf_conn_half_l(), conn_w, t]);
@@ -1213,7 +1209,7 @@ module sail_frame(
             translate([0, 0, -0.1]) cylinder(d = sh_hub_bore_d(), h = sh_hub_bore_depth() + 0.1, $fn = 48);
             flange_holes() translate([0, 0, -0.1]) cylinder(d = clear_d, h = t + 0.2, $fn = 24);
             for (sx = [-1, 1]) translate([sx * hc_x, 0, -0.1]) cylinder(d = pilot_wd, h = t + 0.2, $fn = 24);
-            both() translate([batten_r, tb_y, -0.1]) cylinder(d = clear_d, h = t + 0.2, $fn = 24);
+            for (sx = [-1, 1]) translate([sx * hci_x, 0, -0.1]) cylinder(d = clear_d, h = t + 0.2, $fn = 24);
             translate([0, 0, p_flange_hub_screw_z()])   // connector underside = flange top
                 rotate([-90, 0, 0]) cylinder(d = p_flange_hub_key_hole_d(), h = conn_w / 2 + 0.1, $fn = 24);
         }
@@ -1286,7 +1282,7 @@ module sail_frame(
         rb_axis() { cylinder(d = 3, h = p_sail_rb_screw_len(), $fn = 16); translate([0, 0, -2]) cylinder(d = 5.5, h = 2, $fn = 24); }
         if (show_hugger) bl_axis() { cylinder(d = 3, h = p_sail_bl_screw_len(), $fn = 16); translate([0, 0, -2]) cylinder(d = 5.5, h = 2, $fn = 24); }
         hc_axis() { cylinder(d = 3, h = p_sail_hc_screw_len(), $fn = 16); translate([0, 0, -2]) cylinder(d = 5.5, h = 2, $fn = 24); }
-        tb_axis() { cylinder(d = 3, h = p_sail_tb_screw_len(), $fn = 16); translate([0, 0, -2]) cylinder(d = 5.5, h = 2, $fn = 24); }
+        hci_axis() { cylinder(d = 3, h = p_sail_hc_screw_len(), $fn = 16); translate([0, 0, -2]) cylinder(d = 5.5, h = 2, $fn = 24); }
         if (show_braces) {
             brace_foot_axis(-brace_into) cylinder(d = 3, h = p_sail_brace_screw_len(), $fn = 16);
             brace_foot_axis(sf_brace_floor_h()) cylinder(d = 5.5, h = 2, $fn = 24);

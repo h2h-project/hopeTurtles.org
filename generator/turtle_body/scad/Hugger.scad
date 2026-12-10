@@ -1,7 +1,7 @@
 // ==========================================================================
 //  GENERATED FILE -- DO NOT EDIT.
 //  Produced by build/build.py from components/Hugger.scad
-//  Turtle Body version 8.0.0
+//  Turtle Body version 8.2.0
 //  Edit lib/ and src/ instead, then run: python3 build/build.py
 // ==========================================================================
 /*
@@ -9,13 +9,15 @@
  Units: mm. License: CERN-OHL-S-2.0.
  A printed ring that turns with the sail frame, a running fit around the
  stationary Ø85 PVC pipe, hanging under the two bottom sail rails. Four
- identical chamfered lugs; one M3 x 30 per lug goes down through the rail
- and the lug into a nut in the hex pocket in the lug's underside. Line the
+ identical chamfered lugs; one M3 x 25 wood screw per lug goes down through
+ the rail and self-taps into a Ø2.5 pilot through the lug, and the two lugs
+ under the rails take a radial M3 x 25 from the sail batten into a Ø2.5
+ pilot. Print with 4+ walls so the screws bite solid PLA. Line the
  bore groove with one strip of UHMW-PE tape (0.28 x 9.5), ends butted on a
  diagonal cut, never overlapped.
  part = "print"    : web side down on the bed (print this)
  part = "hugger"   : installed pose, band top (rail underside) on Z = 0
- part = "assembly" : the ring with its tape and bolts
+ part = "assembly" : the ring with its tape and screws
  Not printed, fitted or tested.
 
  SOURCE FILE — geometry lives in lib/hugger.scad + lib/params.scad.
@@ -34,11 +36,13 @@ fn = 128; // [48:8:240]
 //  stationary PVC pipe, hanging UNDER the two bottom sail rails. It limits
 //  how far the frame can rock on the cap. Four identical lugs at 90 deg
 //  (chamfered outer corners) are joined by straight webs, a plate at the
-//  band's underside. One M3 per lug goes DOWN from the rail top through the
-//  rail and the lug into a nut held in a hex pocket in the lug's underside:
-//  nothing may hang below the Hugger, which runs p_hugger_eco_clearance()
-//  above the Ecojoiner. The two lugs under the rails also take a radial M3
-//  from the sail batten (p_sail_bl_*), off centre to miss the vertical M3.
+//  band's underside. One M3 x 25 wood screw per lug goes DOWN from the rail
+//  top through a clearance hole in the rail and self-taps into a Ø2.5 pilot
+//  through the lug (v8.0.1; an M3 bolt into a captive nut before). Its tip
+//  must stay inside the lug: nothing may hang below the Hugger, which runs
+//  p_hugger_eco_clearance() above the Ecojoiner. The two lugs under the
+//  rails also take a radial M3 wood screw from the sail batten (p_sail_bl_*),
+//  off centre to miss the vertical one, into its own Ø2.5 pilot.
 //  The bore is lined with one strip of UHMW-PE tape (0.28 x 9.5) in a
 //  shallow groove at mid-height; the tape is what touches the pipe. Butt
 //  the tape ends with a diagonal cut, never overlap them.
@@ -433,13 +437,10 @@ function p_hugger_tape_t()       = 0.28;  // UHMW tape, adhesive included (selle
 function p_hugger_tape_w()       = 9.5;
 function p_hugger_tape_groove_w() = 10;   // tape + 0.25 per side
 function p_hugger_tape_groove_d() = 0.2;  // the tape stands proud of the bore by tape_t - this
-function p_hugger_bolt_d()       = 3;     // M3, one per lug, through the rail and the lug
-function p_hugger_bolt_len()     = 30;    // M3 x 30, head + washer on the rail top
-function p_hugger_bolt_hole()    = 3.4;   // clearance through the printed lug
-function p_hugger_bolt_washer()  = 0.5;
-function p_hugger_nut_af()       = 5.5;   // M3 hex nut
-function p_hugger_nut_t()        = 2.4;
-function p_hugger_nut_fit()      = 0.3;   // pocket = nut AF + this
+function p_hugger_bolt_d()       = 3;     // M3 wood screw, one per lug, down through the rail into the lug
+function p_hugger_bolt_len()     = 25;    // M3 x 25 (v8.0.1; was an M3 x 30 bolt + nut): head on the rail
+                                          // top, it self-taps into the lug's p_sail_m3_pilot_pla() pilot
+function p_hugger_min_bite()     = 6;     // least thread in the PLA (~2 x d) for any M3 into the Hugger
 function p_hugger_eco_clearance() = 3;    // Hugger underside above the Ecojoiner's top face
 function p_hugger_r_out()        = p_hugger_id() / 2 + p_hugger_wall();   // 49
 
@@ -581,9 +582,10 @@ function p_sail_line_d()         = 2;     // the cord (display)
 function p_sail_rb_screw_len()   = 20;    // rail -> batten, along Y through the rail's solid half
 function p_sail_bl_screw_len()   = 25;    // batten -> Hugger lug, radial
 function p_sail_bl_screw_y()     = 6;     // off the lug centre line (the lug's vertical M3 is on it)
-function p_sail_hc_screw_len()   = 20;    // half -> connector, head under the half
-function p_sail_tb_screw_len()   = 35;    // top bars -> batten, down through connector + half
-function p_sail_tb_screw_y()     = -5;    // +X side, centre of the bars' kept half in the notch
+function p_sail_hc_screw_len()   = 20;    // half <-> connector: outboard of the batten up from under the
+                                          // half; inboard (v8.2.0) down from the connector top. Both M3 x 20,
+                                          // 8 mm into the second bar. The v8.0.0 M3 x 35 top bars -> batten
+                                          // screw is gone (user, 2026-12-10).
 function p_sail_m3_pilot_pla()   = 2.5;   // M3 pilot in printed PLA
 function p_sail_screw_min_gap()  = 1.5;   // wood / plastic left between any two screw shanks
 
@@ -722,14 +724,14 @@ function p_wood_shade_fin()      = [0.40, 0.26, 0.17]; // rear fin + ballast fin
 
 function hug_lug_r_out() = p_sail_batten_r() - p_wood_t() / 2 - p_hugger_lug_gap();   // 67.5
 function hug_bolt_r()    = (p_sail_rail_inner_r() + hug_lug_r_out()) / 2;            // 58.25
-// bolt tip (= the nut's underside) and the pocket, from the band top, head
-// + washer on the rail top one board above
-function hug_bolt_end_z() = p_wood_t() + p_hugger_bolt_washer() - p_hugger_bolt_len();    // -17.5
-function hug_nut_top_z()  = hug_bolt_end_z() + p_hugger_nut_t();                           // -15.1
-function hug_pocket_af()  = p_hugger_nut_af() + p_hugger_nut_fit();
-function hug_pocket_ac()  = hug_pocket_af() / cos(30);
-// batten -> lug screw height: between the nut pocket and the rail
-function hug_bl_z()       = hug_nut_top_z() / 2;
+// vertical screw tip, from the band top; the head sits on the rail top one
+// board above
+function hug_bolt_end_z() = p_wood_t() - p_hugger_bolt_len();                                // -13
+// batten -> lug screw height: mid-band
+function hug_bl_z()       = -p_hugger_h() / 2;                                               // -10
+// thread in the PLA: vertical screw, radial batten screw (through the batten + the lug gap)
+function hug_bite()       = -hug_bolt_end_z();                                                // 13
+function hug_bl_bite()    = p_sail_bl_screw_len() - p_wood_t() - p_hugger_lug_gap();         // 12
 // tape running face and the radial gap to the pipe
 function hug_tape_r_in()  = p_hugger_id() / 2 + p_hugger_tape_groove_d() - p_hugger_tape_t();
 function hug_gap()        = hug_tape_r_in() - p_ctrl_pipe_od() / 2;                    // 2.42
@@ -757,20 +759,20 @@ module hugger_assert_valid() {
     h = p_hugger_h();
     assert(p_hugger_id() > p_ctrl_pipe_od(), "hugger: the bore must clear the pipe.");
     assert(hug_lug_r_out() > p_hugger_r_out(), "hugger: no room for the lugs before the sail battens.");
-    assert(hug_bolt_end_z() >= -h, "hugger: the M3 sticks out below the lug -- shorten p_hugger_bolt_len().");
-    assert(-hug_nut_top_z() >= 6, "hugger: too little lug above the nut pocket -- lengthen p_hugger_bolt_len().");
+    assert(hug_bolt_end_z() >= -h + 2, "hugger: the M3 tip comes within 2 mm of the lug's underside -- shorten p_hugger_bolt_len().");
+    assert(hug_bite() >= p_hugger_min_bite(), "hugger: too little thread in the lug -- lengthen p_hugger_bolt_len().");
+    assert(hug_bl_bite() >= p_hugger_min_bite(), "hugger: the batten -> lug screw bites too little PLA -- lengthen p_sail_bl_screw_len().");
     assert(hug_bolt_r() - p_sail_m3_clear_d() / 2 - p_sail_rail_inner_r() >= 5,
            "hugger: the M3 is too close to the rail's inner end grain.");
-    assert(hug_lug_r_out() - (hug_bolt_r() + hug_pocket_af() / 2) >= 2,
-           "hugger: the nut pocket is too close to the lug's end.");
-    assert(p_top_crossbar_w() / 2 - hug_pocket_ac() / 2 >= 2, "hugger: the nut pocket is too close to the lug's sides.");
+    assert(hug_lug_r_out() - (hug_bolt_r() + p_sail_m3_pilot_pla() / 2) >= 4,
+           "hugger: the M3 pilot is too close to the lug's end.");
     assert(p_hugger_tape_groove_w() >= p_hugger_tape_w() && p_hugger_tape_groove_w() <= h - p_hugger_web_h(),
            "hugger: the tape groove must take the tape and leave bore lands above and below it.");
     assert(p_hugger_tape_groove_d() > 0 && p_hugger_tape_groove_d() < p_hugger_tape_t(),
            "hugger: the tape must stand proud of the bore (groove shallower than the tape).");
     assert(hug_gap() > 0, "hugger: the taped bore does not clear the pipe.");
     assert(p_hugger_web_h() > 0 && p_hugger_web_h() <= h, "hugger: web thickness out of range.");
-    assert(p_sail_bl_screw_y() - p_hugger_bolt_hole() / 2 - p_sail_m3_pilot_pla() / 2 >= 1.5,
+    assert(p_sail_bl_screw_y() - p_sail_m3_pilot_pla() >= 1.5,
            "hugger: the batten -> lug screw passes too close to the vertical M3.");
     assert(p_sail_bl_screw_y() + p_sail_m3_pilot_pla() / 2 <= p_top_crossbar_w() / 2 - p_hugger_lug_chamfer(),
            "hugger: the batten -> lug screw runs into the lug's end chamfer.");
@@ -792,10 +794,8 @@ module hugger(bl_pilots = true, fn = 128) {
         // tape groove, centred on the band
         translate([0, 0, -h / 2 - p_hugger_tape_groove_w() / 2])
             cylinder(r = p_hugger_id() / 2 + p_hugger_tape_groove_d(), h = p_hugger_tape_groove_w(), $fn = fn);
-        hugger_bolt_axes() translate([0, 0, -h - 0.1]) {
-            cylinder(d = p_hugger_bolt_hole(), h = h + 0.2, $fn = 32);
-            rotate([0, 0, 30]) cylinder(d = hug_pocket_ac(), h = hug_nut_top_z() + h + 0.1, $fn = 6);   // nut pocket
-        }
+        // M3 wood-screw pilot, printed through (the screw length sets the depth)
+        hugger_bolt_axes() translate([0, 0, -h - 0.1]) cylinder(d = p_sail_m3_pilot_pla(), h = h + 0.2, $fn = 24);
         if (bl_pilots) for (a = [0, 180]) rotate([0, 0, a]) hugger_bl_axis()
             cylinder(d = p_sail_m3_pilot_pla(), h = p_sail_bl_screw_len() + 1, $fn = 24);
     }
@@ -809,14 +809,11 @@ module hugger_tape(fn = 128)
             translate([0, 0, -0.1]) cylinder(r = hug_tape_r_in(), h = p_hugger_tape_w() + 0.2, $fn = fn);
         }
 
-// M3 + washer + head on the rail top, nut in the lug pocket, under the two rails (+-X).
+// M3 x 25 wood screws, head on the rail top, under the two rails (+-X).
 module hugger_bolts()
     hugger_bolt_axes([0, 180]) {
         translate([0, 0, hug_bolt_end_z()]) cylinder(d = p_hugger_bolt_d(), h = p_hugger_bolt_len(), $fn = 24);
-        translate([0, 0, p_wood_t()]) cylinder(d = 7, h = p_hugger_bolt_washer(), $fn = 32);
-        translate([0, 0, p_wood_t() + p_hugger_bolt_washer()]) cylinder(d = 5.5, h = 3, $fn = 32);
-        translate([0, 0, hug_bolt_end_z()]) rotate([0, 0, 30])
-            cylinder(d = p_hugger_nut_af() / cos(30), h = p_hugger_nut_t(), $fn = 6);
+        translate([0, 0, p_wood_t()]) cylinder(d = 5.5, h = 2.5, $fn = 32);
     }
 
 // Print pose: web side down, on Z = 0.
@@ -827,8 +824,9 @@ module hugger_echo()
              p_hugger_tape_t(), " x ", p_hugger_tape_w(), " in a ", p_hugger_tape_groove_w(), " x ",
              p_hugger_tape_groove_d(), " groove -> ", hug_gap(), " mm radial running gap to the Ø",
              p_ctrl_pipe_od(), " pipe (nominal). Lugs to r ", hug_lug_r_out(), "; one M3 x ", p_hugger_bolt_len(),
-             " per lug at r ", hug_bolt_r(), " into a nut in a ", hug_pocket_af(), " AF x ",
-             hug_nut_top_z() + p_hugger_h(), " pocket (bolt tip ", hug_bolt_end_z() + p_hugger_h(), " above the underside)."));
+             " wood screw per lug at r ", hug_bolt_r(), " into a Ø", p_sail_m3_pilot_pla(), " pilot, ", hug_bite(),
+             " mm in the PLA (tip ", hug_bolt_end_z() + p_hugger_h(), " above the underside); batten screw ",
+             hug_bl_bite(), " mm in the PLA."));
 // [bundle] end   <../../lib/hugger.scad>
 
 hugger_echo();

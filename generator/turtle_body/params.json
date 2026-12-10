@@ -181,12 +181,8 @@
   "p_hugger_tape_groove_w": 10,
   "p_hugger_tape_groove_d": 0.2,
   "p_hugger_bolt_d": 3,
-  "p_hugger_bolt_len": 30,
-  "p_hugger_bolt_hole": 3.4,
-  "p_hugger_bolt_washer": 0.5,
-  "p_hugger_nut_af": 5.5,
-  "p_hugger_nut_t": 2.4,
-  "p_hugger_nut_fit": 0.3,
+  "p_hugger_bolt_len": 25,
+  "p_hugger_min_bite": 6,
   "p_hugger_eco_clearance": 3,
   "p_hugger_r_out": 49,
   "p_cage_wall_t": 6.5,
@@ -266,8 +262,6 @@
   "p_sail_bl_screw_len": 25,
   "p_sail_bl_screw_y": 6,
   "p_sail_hc_screw_len": 20,
-  "p_sail_tb_screw_len": 35,
-  "p_sail_tb_screw_y": -5,
   "p_sail_m3_pilot_pla": 2.5,
   "p_sail_screw_min_gap": 1.5,
   "p_solar_panel_w": 148,
@@ -332,5 +326,5 @@
     0.26,
     0.17
   ],
-  "version": "8.0.0"
+  "version": "8.2.0"
 }

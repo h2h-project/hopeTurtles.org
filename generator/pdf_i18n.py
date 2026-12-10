@@ -153,9 +153,17 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "id": "Reng layar {h} x {w} x {t}mm; takik {r} (rel) dan {c} (palang)",
         "tr": "Yelken latası {h} x {w} x {t}mm; çentikler {r} (ray) ve {c} (çapraz çubuk)",
     },
-    "Batten: Ø{p} pilot {a}mm into the lower notch floor, {b}mm down from the upper one": {
-        "id": "Reng: lubang pandu Ø{p} {a}mm ke dasar takik bawah, {b}mm ke bawah dari takik atas",
-        "tr": "Lata: alt çentik tabanına {a}mm, üst çentikten aşağı {b}mm Ø{p} kılavuz",
+    "Batten: Ø{p} pilot {a}mm into the lower notch floor; no screw at the top": {
+        "id": "Reng: lubang pandu Ø{p} {a}mm ke dasar takik bawah; tanpa sekrup di atas",
+        "tr": "Lata: alt çentik tabanına {a}mm Ø{p} kılavuz; üstte vida yok",
+    },
+    "Half: Ø{p} pilot {d}mm deep from the top, inboard of the slot (connector screw)": {
+        "id": "Separuh palang: lubang pandu Ø{p} sedalam {d}mm dari atas, di sisi dalam slot (sekrup penyambung)",
+        "tr": "Yarım çubuk: yuvanın iç tarafında, üstten {d}mm derin Ø{p} kılavuz (bağlantı vidası)",
+    },
+    "Screws: M3 x 20 everywhere, M3 x 25 into the Hugger": {
+        "id": "Sekrup: M3 x 20 di semua tempat, M3 x 25 ke Hugger",
+        "tr": "Vidalar: her yerde M3 x 20, Hugger'a M3 x 25",
     },
     "Crossbar halves {l} x {w}mm; connector {c}mm": {
         "id": "Separuh palang {l} x {w}mm; penyambung {c}mm",

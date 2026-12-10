@@ -140,9 +140,7 @@ HUGGER_WALL = 4.0                     # p_hugger_wall()
 HUGGER_H = 20.0                       # p_hugger_h()
 HUGGER_LUG_GAP = 1.0                  # p_hugger_lug_gap()
 HUGGER_ECO_CLEARANCE = 3.0            # p_hugger_eco_clearance()
-HUGGER_BOLT_LEN = 30.0                # p_hugger_bolt_len()
-HUGGER_BOLT_WASHER = 0.5              # p_hugger_bolt_washer()
-HUGGER_NUT_T = 2.4                    # p_hugger_nut_t()
+HUGGER_BOLT_LEN = 25.0                # p_hugger_bolt_len()  M3 x 25 wood screw (v8.1.0)
 # braces, eyes, joint screws
 BRACE_LEG = 30.0                      # p_sail_brace_leg()
 BRACE_W = 22.0                        # p_sail_brace_w()
@@ -154,15 +152,15 @@ EYE_PILOT_D = 2.0                     # p_sail_eye_pilot_d()
 RB_SCREW_LEN = 20.0                   # p_sail_rb_screw_len()  rail -> batten
 BL_SCREW_LEN = 25.0                   # p_sail_bl_screw_len()  batten -> Hugger lug
 BL_SCREW_Y = 6.0                      # p_sail_bl_screw_y()
-HC_SCREW_LEN = 20.0                   # p_sail_hc_screw_len()  half -> connector
-TB_SCREW_LEN = 35.0                   # p_sail_tb_screw_len()  top bars -> batten
-TB_SCREW_Y = -5.0                     # p_sail_tb_screw_y()
+HC_SCREW_LEN = 20.0                   # p_sail_hc_screw_len()  connector <-> half, two per side (v8.2.0)
+MIN_BITE = 6.0                        # p_hugger_min_bite()    least thread in the second part
 
 # The fixed M3 screw lengths are sized for 12 mm boards. These are the board
 # thicknesses lib/sail_frame.scad's asserts accept with them (the flange hub
-# pocket needs t >= 11.5; the top-bar screw needs 8 mm of thread, t <= 13.5).
+# pocket needs t >= 11.5; the M3 x 20 connector <-> half screws need 6 mm in
+# the second bar, t <= 14).
 WOOD_T_MIN = FLANGE_HUB_H + 0.5 + 2.0                 # 11.5
-WOOD_T_MAX = (TB_SCREW_LEN - 8.0) / 2.0               # 13.5
+WOOD_T_MAX = HC_SCREW_LEN - MIN_BITE                  # 14
 
 
 @dataclass(frozen=True)
@@ -202,9 +200,9 @@ class SailsDerived:
     top_bar_slot_depth: float
     half_length: float
     half_slot_u0: float            # from the half's inner end
-    half_hc_u: float               # half -> connector M3 clearance, from the inner end
-    half_tb_u: float               # top-bar M3 clearance, from the inner end
-    half_tb_v: float               #   ... across the bar, from the edge without the slot
+    half_hc_u: float               # outboard M3 clearance (screw up into the connector), from the inner end
+    half_hci_u: float              # inboard M3 blind pilot from the top face, from the inner end
+    half_hci_depth: float
     connector_length: float
     connector_axle_hole_d: float
     connector_hub_bore_d: float    # blind, from the underside
@@ -227,7 +225,6 @@ class SailsDerived:
     batten_brace_pilot_z: float    # blind brace pilot from the outer face, from the foot
     batten_brace_pilot_depth: float
     batten_rb_pilot_depth: float   # into the lower notch floor
-    batten_tb_pilot_depth: float   # down from the upper notch floor
     # bottom rails
     bottom_bar_length: float
     bottom_bar_width: float
@@ -315,8 +312,7 @@ def derive_dimensions(inputs: SailsInputs) -> SailsDerived:
     rail_z0 = -cap_above_eco + HUGGER_ECO_CLEARANCE + HUGGER_H                 # -165
     batten_z0 = rail_z0 - HUGGER_H                                             # -185
     batten_h = batten_top - batten_z0                                          # 216
-    hug_bolt_end_z = t + HUGGER_BOLT_WASHER - HUGGER_BOLT_LEN                  # hug_bolt_end_z()
-    hug_bl_z = (hug_bolt_end_z + HUGGER_NUT_T) / 2                             # hug_bl_z()
+    hug_bl_z = -HUGGER_H / 2                                                   # hug_bl_z(): mid-band (v8.1.0)
 
     # ---- braces ------------------------------------------------------------
     brace_reach = BRACE_LEG + BRACE_W * math.sqrt(2)                           # sf_brace_reach()
@@ -324,7 +320,7 @@ def derive_dimensions(inputs: SailsInputs) -> SailsDerived:
     brace_face_h = BRACE_W * math.sqrt(2) / 2
     brace_into = BRACE_SCREW_LEN - (brace_face_h - BRACE_CB_FLOOR)             # sf_brace_into()
 
-    tb_into = TB_SCREW_LEN - 2 * t                                             # sf_tb_into()
+    hci_x = half_inner_r + HALF_TAB / 2                                        # sf_hci_x()
 
     return SailsDerived(
         cap_above_eco=cap_above_eco,
@@ -342,8 +338,8 @@ def derive_dimensions(inputs: SailsInputs) -> SailsDerived:
         half_length=half_tip_r - half_inner_r,
         half_slot_u0=batten_r - t / 2 - half_inner_r,
         half_hc_u=hc_x - half_inner_r,
-        half_tb_u=batten_r - half_inner_r,
-        half_tb_v=TOP_BAR_WIDTH / 2 + TB_SCREW_Y,
+        half_hci_u=hci_x - half_inner_r,
+        half_hci_depth=HC_SCREW_LEN - t + 0.5,
         connector_length=2 * conn_half_l,
         connector_axle_hole_d=CONNECTOR_AXLE_HOLE_D,
         connector_hub_bore_d=FLANGE_HUB_D + 2 * FLANGE_HUB_BORE_CLEAR,
@@ -365,7 +361,6 @@ def derive_dimensions(inputs: SailsInputs) -> SailsDerived:
         batten_brace_pilot_z=rail_z0 + t + brace_mid - batten_z0,
         batten_brace_pilot_depth=brace_into,
         batten_rb_pilot_depth=RB_SCREW_LEN - TOP_BAR_WIDTH / 2,
-        batten_tb_pilot_depth=tb_into,
         bottom_bar_length=rail_tip_r - rail_inner_r,
         bottom_bar_width=TOP_BAR_WIDTH,
         bottom_bar_slot_u0=batten_r - t / 2 - rail_inner_r,
@@ -504,7 +499,7 @@ def _half_notches(d: SailsDerived):
 def _half_holes(d: SailsDerived):
     return (
         (d.half_hc_u, d.top_bar_width / 2, d.m3_clear_d, True),
-        (d.half_tb_u, d.half_tb_v, d.m3_clear_d, True),
+        (d.half_hci_u, d.top_bar_width / 2, d.m3_pilot_d, False),
     )
 
 
@@ -525,8 +520,8 @@ def _connector_holes(d: SailsDerived):
         (cx, cy, d.connector_hub_bore_d, False),          # hub pocket, from the underside
         (cx - d.connector_hc_offset, cy, d.m3_pilot_d, True),
         (cx + d.connector_hc_offset, cy, d.m3_pilot_d, True),
-        (cx + d.batten_r, cy + TB_SCREW_Y, d.m3_clear_d, True),
-        (cx - d.batten_r, cy - TB_SCREW_Y, d.m3_clear_d, True),
+        (cx + d.half_inner_r + d.half_hci_u, cy, d.m3_clear_d, True),
+        (cx - d.half_inner_r - d.half_hci_u, cy, d.m3_clear_d, True),
     ]
     holes += [(cx + sx * f, cy + sy * f, d.m3_clear_d, True) for sx in (-1, 1) for sy in (-1, 1)]
     return holes
@@ -768,8 +763,11 @@ def write_pdf(path: Path, inputs: SailsInputs, d: SailsDerived, *, font_dir: Opt
         _tx("Sail batten {h} x {w} x {t}mm; notches {r} (rail) and {c} (crossbar)",
             h=m(d.batten_height), w=m(d.batten_width), t=m(d.batten_thickness),
             r=m(d.batten_lower_notch_h), c=m(d.batten_upper_notch_h)),
-        _tx("Batten: Ø{p} pilot {a}mm into the lower notch floor, {b}mm down from the upper one",
-            p=f"{d.m3_pilot_d:g}", a=m(d.batten_rb_pilot_depth), b=m(d.batten_tb_pilot_depth)),
+        _tx("Batten: Ø{p} pilot {a}mm into the lower notch floor; no screw at the top",
+            p=f"{d.m3_pilot_d:g}", a=m(d.batten_rb_pilot_depth)),
+        _tx("Half: Ø{p} pilot {d}mm deep from the top, inboard of the slot (connector screw)",
+            p=f"{d.m3_pilot_d:g}", d=f"{d.half_hci_depth:g}"),
+        _tx("Screws: M3 x 20 everywhere, M3 x 25 into the Hugger"),
         _tx("Crossbar halves {l} x {w}mm; connector {c}mm", l=m(d.half_length), w=m(d.top_bar_width), c=m(d.connector_length)),
         _tx("Connector: Ø{h} x {hd}mm hub pocket from below; Ø{k} key hole in the edge, {kz}mm up",
             h=f"{d.connector_hub_bore_d:g}", hd=f"{d.connector_hub_bore_depth:g}",
@@ -952,7 +950,7 @@ def write_pdf(path: Path, inputs: SailsInputs, d: SailsDerived, *, font_dir: Opt
         if abs(dia - d.m3_clear_d) < 0.01:
             return "M3"
         if abs(dia - d.m3_pilot_d) < 0.01:
-            return f"Ø{dia:g}" if through else _tx("Ø{v} blind", v=f"{dia:g}")
+            return f"Ø{dia:g}"    # dashed = blind, see the note beside the brace
         if abs(dia - d.connector_axle_hole_d) < 0.01:
             return _tx("Ø{v} shaft", v=m(dia))
         if abs(dia - d.connector_hub_bore_d) < 0.01:
