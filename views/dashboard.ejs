@@ -123,6 +123,12 @@
         </div>
       <% } %>
       <p><%= dashboardIntroCopy %></p>
+      <div class="dashboard-quick-actions">
+        <a class="button" href="/turtles/generate">
+          <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+          <%= t.dashboard_generate_turtle %>
+        </a>
+      </div>
     </div>
   </section>
 
@@ -520,6 +526,57 @@
       You haven't saved any ecojoiner designs yet.
     </p>
 
+  </section>
+
+  <% const contributions = typeof myContributions !== 'undefined' && Array.isArray(myContributions) ? myContributions : []; %>
+  <% const contributionsTotal = contributions
+       .filter((c) => c.status === 'completed')
+       .reduce((sum, c) => sum + Number(c.amount_eur || 0), 0); %>
+  <% const formatEur = (value) => '€' + Number(value || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }); %>
+  <% const formatContributionDate = (value) => {
+       if (!value) return '—';
+       const date = value instanceof Date ? value : new Date(value);
+       return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+     }; %>
+  <section class="panel my-contributions-panel" id="my-contributions">
+    <header class="panel-header">
+      <div>
+        <h2><%= t.dashboard_contributions_title %></h2>
+        <p class="panel-subtitle"><%= t.dashboard_contributions_subtitle %></p>
+      </div>
+      <a class="button" href="/contribute#give">+ <%= t.dashboard_contributions_cta %></a>
+    </header>
+    <% if (contributions.length) { %>
+      <p class="my-contributions-total">
+        <%= t.dashboard_contributions_total %> <strong><%= formatEur(contributionsTotal) %></strong>
+      </p>
+      <div class="table-wrapper">
+        <table class="contributions-table">
+          <thead>
+            <tr>
+              <th scope="col"><%= t.dashboard_contributions_date %></th>
+              <th scope="col"><%= t.dashboard_contributions_amount %></th>
+              <th scope="col"><%= t.dashboard_contributions_method %></th>
+              <th scope="col"><%= t.dashboard_contributions_status %></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% contributions.forEach(function (c) { %>
+              <tr>
+                <td data-label="<%= t.dashboard_contributions_date %>"><%= formatContributionDate(c.occurred_on || c.created_at) %></td>
+                <td data-label="<%= t.dashboard_contributions_amount %>"><strong><%= formatEur(c.amount_eur) %></strong></td>
+                <td data-label="<%= t.dashboard_contributions_method %>"><%= c.payment_method === 'stripe' ? 'Card (Stripe)' : (c.payment_method || '—') %></td>
+                <td data-label="<%= t.dashboard_contributions_status %>">
+                  <span class="status-pill contribution-status-pill" data-status="<%= formatStatusKey(c.status) %>"><%= c.status %></span>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } else { %>
+      <p class="panel-empty"><%= t.dashboard_contributions_empty %></p>
+    <% } %>
   </section>
 
   <dialog id="ecoDesignViewDialog" class="mission-dialog" aria-labelledby="ecoDesignViewTitle">

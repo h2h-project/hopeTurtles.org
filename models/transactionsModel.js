@@ -26,4 +26,15 @@ export const recordStripeContribution = async ({
   return result;
 };
 
-export default { recordStripeContribution };
+// A user's own contributions, newest first, for the dashboard. Only rows the
+// webhook linked to them (they were logged in at checkout) carry buwana_id.
+export const getContributionsForUser = async (buwanaId) =>
+  query(
+    `SELECT transaction_id, amount_eur, payment_method, status, occurred_on, created_at
+       FROM transactions_tb
+      WHERE buwana_id = ? AND type = 'contribution'
+      ORDER BY COALESCE(occurred_on, DATE(created_at)) DESC, transaction_id DESC`,
+    [buwanaId]
+  );
+
+export default { recordStripeContribution, getContributionsForUser };

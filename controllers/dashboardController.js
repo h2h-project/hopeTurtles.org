@@ -9,6 +9,7 @@ import boatsModel from "../models/boatsModel.js";
 import usersModel from "../models/usersModel.js";
 import bottlesModel from "../models/bottlesModel.js";
 import ecojoinerDesignsModel from "../models/ecojoinerDesignsModel.js";
+import transactionsModel from "../models/transactionsModel.js";
 
 export const renderDashboard = async (req, res, next) => {
   try {
@@ -65,6 +66,13 @@ export const renderDashboard = async (req, res, next) => {
     const ecojoinerDesignsPromise = buwanaId
       ? ecojoinerDesignsModel.getForUser(buwanaId)
       : Promise.resolve([]);
+    // A ledger hiccup shouldn't take the whole dashboard down.
+    const contributionsPromise = buwanaId
+      ? transactionsModel.getContributionsForUser(buwanaId).catch((error) => {
+          console.error("Could not load contributions:", error.message);
+          return [];
+        })
+      : Promise.resolve([]);
 
     const [
       missions,
@@ -79,6 +87,7 @@ export const renderDashboard = async (req, res, next) => {
       managedTurtles,
       userBottles,
       ecojoinerDesigns,
+      myContributions,
     ] = await Promise.all([
       missionsModel.getAllWithStats(),
       turtlesModel.getAll(),
@@ -92,6 +101,7 @@ export const renderDashboard = async (req, res, next) => {
       managedTurtlesPromise,
       userBottlesPromise,
       ecojoinerDesignsPromise,
+      contributionsPromise,
     ]);
     return res.render("dashboard", {
       pageTitle: "Dashboard",
@@ -109,6 +119,7 @@ export const renderDashboard = async (req, res, next) => {
       managedTurtles: Array.isArray(managedTurtles) ? managedTurtles : [],
       userBottles: Array.isArray(userBottles) ? userBottles : [],
       ecojoinerDesigns: Array.isArray(ecojoinerDesigns) ? ecojoinerDesigns : [],
+      myContributions: Array.isArray(myContributions) ? myContributions : [],
     });
   } catch (error) {
     return next(error);

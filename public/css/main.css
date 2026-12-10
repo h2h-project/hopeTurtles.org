@@ -7537,3 +7537,49 @@ body.ocean-bg {
   padding-top: 1.25rem;
   border-top: 1px solid var(--color-mint);
 }
+
+/* Dashboard — My Contributions panel */
+.my-contributions-total {
+  margin: 0 0 1rem;
+  font-size: 1.05rem;
+}
+
+.my-contributions-total strong {
+  color: var(--color-primary);
+  font-size: 1.25rem;
+}
+
+.contribution-status-pill {
+  text-transform: capitalize;
+  background: rgba(107, 114, 128, 0.18);
+  color: #374151;
+}
+
+.contribution-status-pill[data-status="completed"] {
+  background: rgba(34, 197, 94, 0.2);
+  color: #166534;
+}
+
+.contribution-status-pill[data-status="refunded"],
+.contribution-status-pill[data-status="failed"] {
+  background: rgba(220, 38, 38, 0.14);
+  color: #991b1b;
+}
+
+[data-theme="dark"] .contribution-status-pill {
+  background: rgba(255, 255, 255, 0.12);
+  color: #e5e7eb;
+}
+
+[data-theme="dark"] .contribution-status-pill[data-status="completed"] {
+  background: rgba(34, 197, 94, 0.18);
+  color: #dcfce7;
+}
+
+/* Dashboard header quick actions (Generate Turtle) */
+.dashboard-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
