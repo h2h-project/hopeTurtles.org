@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Render the hero pictures of the full turtle, with a transparent background.
 
-    python3 tools/turtle_hero/render.py
+    python3 tools/turtle_hero/render.py [picture.webp ...]
 
-Reads turtle_body's Full_Turtle_v1.1.scad ($TURTLE_BODY_DIR, else
+Reads turtle_body's Full_Turtle_v1.2.scad (Turtle v1.2, cage-less) ($TURTLE_BODY_DIR, else
 ~/PycharmProjects/turtle_body) and writes to public/images/:
 
   turtle-banner-cutout.webp    /turtles/generate: colour-coded parts
@@ -23,7 +23,7 @@ from PIL import Image
 
 REPO = Path(__file__).resolve().parents[2]
 TURTLE_BODY = Path(os.environ.get("TURTLE_BODY_DIR") or Path.home() / "PycharmProjects" / "turtle_body")
-SCAD = TURTLE_BODY / "Full_Turtle_v1.1.scad"
+SCAD = TURTLE_BODY / "Full_Turtle_v1.2.scad"
 OUT_DIR = REPO / "public" / "images"
 RENDER_PX = 4800          # supersampled: the OpenSCAD preview isn't antialiased
 OUT_HEIGHT = 1400
@@ -34,17 +34,17 @@ WOOD = "[0.82, 0.62, 0.40]"
 # (text in Full_Turtle, replacement). Each must be there, so an upstream change
 # fails loudly instead of quietly bringing an old colour back.
 NATURAL = [
-    ("\ncage_rotation_angle = 0;", "\ncage_rotation_angle = 70;"),   # turn the sails to the light
+    ("\nsail_rotation_angle = 0;", "\nsail_rotation_angle = 70;"),   # turn the sails to the light
     ("enable_color_coding = true;", "enable_color_coding = false;"),
     *[(f"function p_wood_shade_{part}", f"function p_wood_shade_{part}() = {WOOD}; //")
       for part in ("sail", "rear_fin", "eco", "ballast", "fin")],
     ("function ct_color_spacer()", f"function ct_color_spacer() = {WOOD}; //"),
     ("function ct_color_board()", "function ct_color_board() = [0.05, 0.42, 0.22]; //"),   # circuit board
     ("function ct_color_plug()", "function ct_color_plug() = [0.16, 0.18, 0.20]; //"),     # black print
-    ("color([0.74, 0.77, 0.79])", "color([0.95, 0.42, 0.10])"),                            # cage: orange print
-    ("color([0.78, 0.78, 0.82])", "color([0.94, 0.94, 0.92])"),                            # cap: white print
+    ("color([0.95, 0.55, 0.10]) hugger();", "color([0.95, 0.42, 0.10]) hugger();"),        # Hugger: orange print
+    ("function ct_color_cap()", "function ct_color_cap() = [0.94, 0.94, 0.92]; //"),       # cap: white print
     ("color([1.0, 0.25, 0.65])", "color([0.80, 0.10, 0.10])"),                             # buttons
-    ("color([1, 1, 1]) {", "color([1.0, 0.98, 0.90]) {"),                                  # canvas sails
+    ("color([1, 1, 1]) sails_native();", "color([1.0, 0.98, 0.90]) sails_native();"),      # canvas sails
     ('color("cyan", 0.40)', "color([0.80, 0.93, 0.98, 0.38])"),                            # clear PET
     ("color([0, 1, 1, 0.90])", "color([0.85, 0.95, 1.0, 0.90])"),
     # Ballast box: grey print. render() avoids a striped preview artefact.
@@ -113,5 +113,8 @@ def render(name: str, camera: str, patches: list) -> None:
 
 
 if __name__ == "__main__":
-    for picture, (view, colours) in PICTURES.items():
+    import sys
+    wanted = sys.argv[1:] or list(PICTURES)    # e.g. turtle-banner-cutout.webp
+    for picture in wanted:
+        view, colours = PICTURES[picture]
         render(picture, view, colours)

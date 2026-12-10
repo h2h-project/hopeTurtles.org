@@ -375,7 +375,7 @@
   "turtles_repo_button": "GitHub'da Görüntüle",
   "gen_page_title": "Kaplumbağa Bileşenlerini Oluştur — Hope Turtle Yapısı",
   "gen_hero_title": "Kaplumbağanı Oluştur",
-  "gen_hero_blurb": "Hope Turtle'larımız, projen için seçtiğin PET şişelere özgü çeşitli bileşenlerden yapılır. Kaplumbağa Jeneratörü sistemimiz bir kaplumbağa tasarımı seçmeni (şimdilik yalnızca v1 var!), ardından şişenin ölçülerini girip onu yapmak için ihtiyaç duyacağın özel tasarım dosyalarını oluşturmanı sağlar. 2B marangozluk ölçüleri, 3B SCAD modelleri, CNC kesim dosyaları ve 1:1 SVG dış hatları arasından seç. Bu, kaplumbağa bileşen geometrisinin yapay zekâ kullanmadan, %100 algoritmik olarak üretilmesidir. Oluşturulan dosyalar, kaplumbağanın tasarımını yerel şişenin kendine has özelliklerine göre uyarlamak için bir başlangıç noktasıdır.",
+  "gen_hero_blurb": "Hope Turtle'larımız, projen için seçtiğin PET şişelere özgü çeşitli bileşenlerden yapılır. Kaplumbağa Jeneratörü sistemimiz bir kaplumbağa tasarımı seçmeni (şimdilik yalnızca v1.2 var!), ardından şişenin ölçülerini girip onu yapmak için ihtiyaç duyacağın özel tasarım dosyalarını oluşturmanı sağlar. 2B marangozluk ölçüleri, 3B SCAD modelleri, CNC kesim dosyaları ve 1:1 SVG dış hatları arasından seç. Bu, kaplumbağa bileşen geometrisinin yapay zekâ kullanmadan, %100 algoritmik olarak üretilmesidir. Oluşturulan dosyalar, kaplumbağanın tasarımını yerel şişenin kendine has özelliklerine göre uyarlamak için bir başlangıç noktasıdır.",
   "gen_notice_title": "Yaşasın! Şu anda tüm kaplumbağa bileşenlerini ekliyoruz.",
   "gen_notice_body": "Çalışmalar hâlâ sürüyor. Çıktılar henüz tam ideal değilse bizimle sabırlı ol. 🙏",
   "gen_login_required_title": "Kaplumbağa bileşeni oluşturmak için lütfen giriş yap",

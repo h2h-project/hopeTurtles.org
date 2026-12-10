@@ -779,13 +779,14 @@ def write_pdf(path: Path, inputs: SailsInputs, d: SailsDerived, *, font_dir: Opt
         _tx("Rail and half outer ends: Ø{p} x {s}mm screw-eye pilot", p=f"{d.eye_pilot_d:g}", s=m(d.eye_pilot_depth)),
         _tx("Brace {l} x {w}mm, 45° ends; M3 x 20, Ø{cb} counterbore {cd}mm deep",
             l=m(d.brace_long_edge), w=m(d.brace_width), cb=m(d.brace_cb_d), cd=m(d.brace_cb_depth)),
-        _tx("Dashed = blind pilot or pocket. Hugger {g}mm above the Ecojoiner", g=m(d.hugger_gap_to_eco)),
     ]
     box_w = 290.0
-    box_h = 5 + box_title_size + 11 + 9 * (len(derived_lines) - 1) + 10
+    box_body_size, box_leading = 5.8, 8.0
+    box_h = 5 + box_title_size + 11 + box_leading * (len(derived_lines) - 1) + 9
     box_bottom = band_top - box_h
     _rounded_rect_text(c, draw_right - box_w, box_bottom, box_w, box_h, _tx("Derived dimensions"),
-                       derived_lines, title_font, body_font, title_size=box_title_size)
+                       derived_lines, title_font, body_font, title_size=box_title_size,
+                       body_size=box_body_size, leading=box_leading)
 
     intro = _tx(
         "Reference only - the SVG/DXF exports are the 1:1 cut files. One shared scale; pairs are drawn "
@@ -862,7 +863,8 @@ def write_pdf(path: Path, inputs: SailsInputs, d: SailsDerived, *, font_dir: Opt
         }
 
     bars = [prepare(bottom_bar), prepare(half), prepare(connector)]
-    lower = [prepare(batten), prepare(brace)]
+    lower = [prepare(batten)]
+    brace_p = prepare(brace)          # drawn under the Derived box, not in a row
     rows = [[bars[0]], [bars[1], bars[2]], lower]
 
     part_title_size = 6.5 * 1.2
@@ -901,7 +903,20 @@ def write_pdf(path: Path, inputs: SailsInputs, d: SailsDerived, *, font_dir: Opt
         part["lateral"] = dims
         part["tiers"] = max(len(left), len(right))
         part["dim_h"] = dim_h + (tier_h + 3) * part["tiers"]
-    lower[1]["dim_h"] = dim_h
+    brace_p["dim_h"] = dim_h
+
+    # The brace sits under the Derived box with its dashed-line note beside it.
+    brace_note = _tx("Dashed = blind pilot for M3 screws")
+    brace_note_size = 6
+    brace_note_gap = 12
+    brace_note_w = c.stringWidth(brace_note, body_font, brace_note_size)
+    brace_x = draw_right - box_w + 8
+
+    def brace_oy(s):
+        return box_bottom - 12 - label_h - brace_p["eff_h"] * s
+
+    def right_col_bottom(s):
+        return brace_oy(s) - brace_p["dim_h"]
 
     ox = draw_left + left_pad
     col_bottom = draw_bottom + 22
@@ -914,13 +929,15 @@ def write_pdf(path: Path, inputs: SailsInputs, d: SailsDerived, *, font_dir: Opt
 
     def column_bottom(s, g):
         y = body_top - row_above(rows[0], s) - row_below(rows[0]) - g
-        y = min(y, box_bottom - row_gap)
+        y = min(y, right_col_bottom(s) - row_gap)
         for row in rows[1:]:
             y -= row_above(row, s) + row_below(row) + g
         return y + g
 
     def fits(s):
         if ox + bars[0]["eff_w"] * s > draw_right - box_w - 12:
+            return False
+        if brace_x + brace_p["eff_w"] * s + brace_note_gap + brace_note_w > draw_right - 4:
             return False
         for row in rows[1:]:
             if ox + sum(p["eff_w"] for p in row) * s + side_gap * (len(row) - 1) > draw_right:
@@ -989,7 +1006,7 @@ def write_pdf(path: Path, inputs: SailsInputs, d: SailsDerived, *, font_dir: Opt
     last_top, last_right = body_top, ox
     for n, row in enumerate(rows):
         if n == 1:
-            y = min(y, box_bottom - row_gap)
+            y = min(y, right_col_bottom(scale) - row_gap)
         oy = y - row_above(row, scale)
         px = ox
         for part in row:
@@ -998,17 +1015,26 @@ def write_pdf(path: Path, inputs: SailsInputs, d: SailsDerived, *, font_dir: Opt
         last_top, last_right = oy + row_above(row, scale), px - side_gap
         y = oy - row_below(row) - gap
 
-    # Assembly illustration in the space right of the last (batten + brace) row.
+    b_oy = brace_oy(scale)
+    draw_part(brace_p, brace_x, b_oy)
+    c.setFont(body_font, brace_note_size)
+    c.setFillColor(colors.HexColor("#555555"))
+    c.drawString(brace_x + brace_p["eff_w"] * scale + brace_note_gap,
+                 b_oy + brace_p["eff_h"] * scale / 2 - brace_note_size / 3, brace_note)
+
+    # Assembly illustration, sized to and centred in the space right of the
+    # last (batten) row, down to the page margin.
     illustration = _load_illustration()
     if illustration is not None:
         img_reader, (px_w, px_h) = illustration
-        left = last_right + 16
+        left = last_right + 24
         region_w = draw_right - left
         region_h = last_top - draw_bottom
         img_h = min(region_h, region_w * px_h / px_w)
         if img_h > 20:
             img_w = img_h * px_w / px_h
-            c.drawImage(img_reader, left + (region_w - img_w) / 2, draw_bottom, img_w, img_h)
+            c.drawImage(img_reader, left + (region_w - img_w) / 2,
+                        draw_bottom + (region_h - img_h) / 2, img_w, img_h)
 
     c.setFont(body_font, 6)
     c.setFillColor(colors.HexColor("#555555"))

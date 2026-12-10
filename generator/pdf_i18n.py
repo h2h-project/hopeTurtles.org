@@ -177,9 +177,9 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "id": "Penyangga {l} x {w}mm, ujung 45°; M3 x 20, counterbore Ø{cb} sedalam {cd}mm",
         "tr": "Destek {l} x {w}mm, 45° uçlar; M3 x 20, Ø{cb} havşa {cd}mm derin",
     },
-    "Dashed = blind pilot or pocket. Hugger {g}mm above the Ecojoiner": {
-        "id": "Garis putus = lubang pandu buntu atau kantong. Hugger {g}mm di atas Ecojoiner",
-        "tr": "Kesikli = kör kılavuz veya cep. Hugger, Ecojoiner'ın {g}mm üstünde",
+    "Dashed = blind pilot for M3 screws": {
+        "id": "Garis putus = lubang pandu buntu untuk sekrup M3",
+        "tr": "Kesikli = M3 vidalar için kör kılavuz",
     },
     "Reference only - the SVG/DXF exports are the 1:1 cut files. One shared scale; pairs are drawn "
     "once. Positions are in mm from the nearest end of the part. Every part is cut from your {t}mm "
