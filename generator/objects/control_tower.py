@@ -1,9 +1,12 @@
 """Control tower (3D-printed parts) object.
 
-Upstream: turtle_body lib/control_tower.scad, control_cap.scad,
-control_cage.scad, control_board.scad, control_board_spacer.scad and
-sand_ballast.scad (turtle_body v7.1.0+; the PVC-pipe tower replaced the cut
-control bottle). The .scad files written here are turtle_body's own vendored
+Upstream: turtle_body lib/control_tower.scad, control_cap.scad, hugger.scad,
+control_board.scad, control_board_spacer.scad and sand_ballast.scad
+(turtle_body v7.1.0+; the PVC-pipe tower replaced the cut control bottle).
+turtle_body v8.0.0 (Turtle v1.2) retired the rotating control cage: the sail
+frame rides on the axle's flange coupling, and the printed Hugger ring under
+its bottom rails keeps it centred on the pipe. The "hugger" component
+replaces "cage". The .scad files written here are turtle_body's own vendored
 bundles (generator/turtle_body/scad/), with the builder's bottle written into
 the base `p_*()` literals -- the head fin's approach (turtle_body_bundle.py),
 so no geometry is copied by hand.
@@ -15,7 +18,7 @@ Which parts the bottle actually reaches (turtle_body v7.13.0):
   * ballast  -- sand tray + lid: p_bottle_d() / p_port_height(),
                 p_top_dome_h() -> p_port_length(), and through the ballast
                 fin frame p_bottle_h(), p_bottle_cap_h().
-  * cage, cap, boards, spacer -- sized to the PVC pipe (p_ctrl_pipe_*()), not
+  * hugger, cap, boards, spacer -- sized to the PVC pipe (p_ctrl_pipe_*()), not
                 the bottle. They are shipped as upstream's bundle, stamped.
 
 The form's print-clearance choice is recorded in the manifest only: no single
@@ -58,7 +61,7 @@ NECK_UNDER_CAP_MM = 3.0        # p_bottle_neck_d() = p_bottle_cap_d() - 3
 
 # component key -> [(bundle, customizer overrides, file stem, label, bottle-sized?)]
 COMPONENT_FILES = {
-    "cage": [("Control_Tower_Cage.scad", {"part": "print"}, "cage", "Turtle cage", False)],
+    "hugger": [("Hugger.scad", {"part": "print"}, "hugger", "Hugger", False)],
     "cap": [("Control_Tower_Cap.scad", {}, "control_cap", "Control cap", False)],
     "plug": [("control_tower.scad", {"part": "plug"}, "bottom_plug", "Bottom plug", True)],
     "ballast": [
@@ -76,14 +79,14 @@ COMPONENT_FILES = {
 }
 # File stems shipped as ready-made STLs. Pipe-sized parts only: a bottle-sized
 # part has no single STL.
-PREBUILT_STLS = ("cage", "control_cap", "board_a_curved", "board_b", "board_spacer")
+PREBUILT_STLS = ("hugger", "control_cap", "board_a_curved", "board_b", "board_spacer")
 STL_DIR = Path(__file__).resolve().parent.parent / "turtle_body" / "stl"
 STL_INDEX = STL_DIR / "index.json"     # stem -> sha256 of the SCAD it was rendered from
 
-COMPONENT_ORDER = ("cage", "cap", "plug", "ballast", "boards")
+COMPONENT_ORDER = ("hugger", "cap", "plug", "ballast", "boards")
 
 PART_QUANTITIES = {
-    "Turtle Cage": 1,
+    "Hugger": 1,
     "Control Cap": 1,
     "Bottom Plug": 1,
     "Ballast Container Tray": 1,
@@ -103,7 +106,7 @@ class ControlTowerInputs:
     cap_height: float = DEFAULTS["cap_height"]
     taper_height: float = DEFAULTS["taper_height"]
     print_clearance: float = 0.25          # recorded only, see module docstring
-    components: Tuple[str, ...] = ("cage",)
+    components: Tuple[str, ...] = ("hugger",)
     bottle_brand: str = "generic"
     formats: Tuple[str, ...] = ("scad",)
     job_id: str = ""
@@ -131,7 +134,7 @@ def parse_inputs_from_dict(data: Dict[str, object]) -> ControlTowerInputs:
     return ControlTowerInputs(
         **kwargs,
         print_clearance=_to_float(data.get("print_clearance"), 0.25),
-        components=_str_tuple(data.get("components"), ("cage",)),
+        components=_str_tuple(data.get("components"), ("hugger",)),
         bottle_brand=str(data.get("bottle_brand") or "generic"),
         formats=_str_tuple(data.get("formats"), ("scad",)),
         job_id=str(data.get("job_id") or ""),

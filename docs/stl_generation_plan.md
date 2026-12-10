@@ -1,7 +1,11 @@
 # STL generation plan — control tower
 
-Status: **in progress.** STL export works for the cage, control cap and
+Status: **in progress.** STL export works for the Hugger, control cap and
 board sandwich (2026-12-03; not committed or deployed yet).
+
+> **2026-12-10, turtle_body v8.0.0 (Turtle v1.2):** the cage is retired. The **Hugger**
+> (`Hugger.scad`, `part="print"`, pipe-sized) replaces it as a component and a prebuilt STL.
+> The cage timings and speed-up notes below are history.
 
 - [x] Step 0: faster SCAD upstream.
 - [x] Step 2: prebuilt STLs for all fixed parts. The boards and spacer got flat print poses in
@@ -25,7 +29,7 @@ Not every part depends on the bottle (turtle_body v7.13.0):
 
 | Component | Files | Follows the bottle? |
 |---|---|---|
-| Turtle cage | `Control_Tower_Cage.scad` (`part="print"`) | No — pipe-sized |
+| Hugger (replaced the cage, v8.0.0) | `Hugger.scad` (`part="print"`) | No — pipe-sized |
 | Control cap | `Control_Tower_Cap.scad` | No — pipe-sized |
 | Bottom plug | `control_tower.scad` (`part="plug"`) | **Yes** — mouth: `p_bottle_cap_d`, `p_collar_d`, `p_bottle_cap_h` |
 | Ballast container | `Sand_Ballast_Container_Bottom.scad` + `_Lid.scad` | **Yes** — `p_bottle_d`, `p_bottle_h`, `p_top_dome_h` |

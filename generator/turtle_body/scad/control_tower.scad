@@ -1,7 +1,7 @@
 // ==========================================================================
 //  GENERATED FILE -- DO NOT EDIT.
 //  Produced by build/build.py from components/control_tower.scad
-//  Turtle Body version 7.14.3
+//  Turtle Body version 8.0.0
 //  Edit lib/ and src/ instead, then run: python3 build/build.py
 // ==========================================================================
 /*
@@ -27,7 +27,7 @@
      bottom M3 pair screws into it. It carries a
      USB-C hole (not in the drawing) over the plug's.
    - CIRCUIT BOARDS ("Turtle Board Design" v2.3): two 72 x 200 boards
-     (6 mm envelopes), inner faces 22 mm apart, either side of the cap's
+     (5 mm thick), inner faces 22 mm apart, either side of the cap's
      legs, top edges 1 mm below the cap insert's lip.
    - The TOP end takes the master control cap (Control_Tower_Cap.scad),
      with the rotating control cage on it (Control_Tower_Cage.scad); both
@@ -64,7 +64,7 @@ pipe_length = 254;  // p_ctrl_pipe_len(): 10 in; the cap and plug disks add to t
 /* [Circuit boards] */
 board_w = 72;
 board_h = 200;
-board_t = 6;     // envelope per board (PCB 1-2 mm + components)
+board_t = 5;     // ct_board_t(): board thickness
 
 /* [Plug board cheeks] */
 cheek_rise      = 11;   // ct_cheek_rise(): cheek top above the board bottoms
@@ -299,6 +299,15 @@ function p_cap_cage_radial_clearance() = 1;   // cap disk -> cage inner wall (ra
 function p_cap_total_h()     = p_cap_roof_t() + p_cap_insert_len();           // 40
 function p_cap_bearing_len() = p_cap_roof_t() + p_cap_boss_depth();           // 5 (was 6.5, 7)
 
+// master control cap disk and roof (turtle v1.2, v8.0.0; from the cage-less
+// sandbox). The PTFE washer and the flange coupling ride on the disk's outer
+// face, so the disk only needs a grip lip past the pipe; the roof is thicker
+// to hold the shaft O-ring gland. The PLUG keeps p_cap_roof_t() (5).
+function p_cap_master_lip()       = 4;    // disk overhang past the pipe OD (grip to pull it)
+function p_cap_master_disk_d()    = p_ctrl_pipe_od() + 2 * p_cap_master_lip();   // 93
+function p_cap_master_roof_t()    = 7;    // 5 before v8.0.0
+function p_cap_master_oring_gland_from_face() = p_cap_master_roof_t() / 2;       // 3.5: centred in the roof
+
 // master control cap -- the side tabs ("legs"), buttons, USB-C hole and
 // band groove of the production cap (src/components/Control_Tower_Cap.scad),
 // lifted here in v7.1.0 so the cap, the control tower's circuit boards
@@ -314,7 +323,7 @@ function p_cap_tab_wire_hole_d()  = 5;
 function p_cap_tab_wire_exit()    = 15;
 
 // v7.14.0: the master cap's cavity and legs are copied from the earlier
-// printed cap "stls_v1.1/gear_housing/6. ctrl-cap.stl" (measured from the
+// printed cap "stls_v1.2/gear_housing/6. ctrl-cap.stl" (measured from the
 // mesh, 2026-12-02; within 0.01 mm). All radii are from the cap axis, all
 // heights from the insert lip, so the legs sit exactly where they did on
 // that cap. Only the legs' outer face differs: it stays flush with this
@@ -410,6 +419,13 @@ function p_axle_round_inside_cap() = p_cap_insert_len() - 5;  // 30: roof unders
 function p_axle_round_len()      = p_axle_round_inside_cap() + p_cap_roof_t() + p_axle_round_ext();  // 36
 function p_axle_upper_len()      = 23;   // continues up through the cage hub + sail bar (was the hex length)
 function p_axle_total_len()      = p_axle_upper_len() + p_axle_round_len();
+// v8.0.0 (turtle v1.2): one 100 mm Ø5 rod, referenced to the master cap's
+// outer face: its top stands p_axle_top_above_cap() above it (through the
+// flange coupling's hub into the connector). The round_* / upper_len values
+// above are the v1.1 cage-era axle; only the retired cage and the plain
+// v1 control_cap() still read them.
+function p_axle_len()            = 100;  // cut length (the 10 cm trial axle)
+function p_axle_top_above_cap()  = 20;   // axle tip above the master cap's outer face
 function p_axle_shaft_clearance() = 0.4; // snug fit, diametral (was 0.2 on the Ø8 shaft): any hole the shaft passes
                                           // (but does not bear in) is p_axle_round_d() + this
 function p_axle_shaft_hole_d()   = p_axle_round_d() + p_axle_shaft_clearance();  // 5.4 (cage hub bore)
@@ -419,18 +435,72 @@ function p_magnet_t()            = 1;
 // ---- axle rotary shaft O-ring (waterproofs the axle bore; cast in the mold) ----
 //  A round-section O-ring seated in a gland in the control-cap bore, sealing
 //  against the spinning round section of the axle. ID is tied to the shaft.
-function p_axle_oring_cs()     = 2.0;                                   // cross-section
+//  v8.0.0: a bought NBR 5 ID x 1.5 CS ring (8 OD), ~10 % squeeze, ~65 % gland
+//  fill (was a cast 5 x 2).
+function p_axle_oring_cs()     = 1.5;                                   // cross-section (2.0 before v8.0.0)
 function p_axle_oring_id()     = p_axle_round_d();                      // 5 -- hugs the shaft
 function p_axle_oring_od()     = p_axle_oring_id() + 2 * p_axle_oring_cs();          // 9
 function p_axle_oring_mean_r() = (p_axle_oring_id() + p_axle_oring_cs()) / 2;        // 3.5
 //  gland cut into the cap bore for it
-function p_cap_oring_squeeze()      = 0.25;  // radial squeeze on the seal
-function p_cap_oring_gland_od()     = p_axle_oring_od() - 2 * p_cap_oring_squeeze(); // 8.5
-function p_cap_oring_gland_w()      = 1.3 * p_axle_oring_cs();                       // 2.6 axial
+function p_cap_oring_squeeze()      = 0.15;  // radial squeeze on the seal (0.25 before v8.0.0)
+function p_cap_oring_gland_od()     = p_axle_oring_od() - 2 * p_cap_oring_squeeze(); // 7.7 (8.5 before v8.0.0)
+function p_cap_oring_gland_w()      = 2.0;                                           // axial (2.6 before v8.0.0)
 function p_cap_oring_gland_from_face() = p_cap_bearing_len() / 2; // gland centre, from the cap outer face, along the bore
                                          // (2.5 = mid-roof since the boss went in v6.5.1; was 3.5)
 
-// ---- rotating control cage (CLAUDE.md s6) ------------------------
+// ---- axle hardware on the master cap (turtle v1.2, v8.0.0) ---------------
+// Bought parts. Typical listing sizes -- MEASURE YOURS before cutting wood.
+// A 5 mm rigid FLANGE COUPLING grips the axle with its own M3 set screw; its
+// hub points up into a bore in the crossbar connector's underside and four
+// M3 come down through the connector into the flange. The flange's underside
+// rides on a PTFE washer on the cap face and carries the frame. A plain 5 mm
+// set-screw collar under the cap roof stops the axle lifting out.
+function p_flange_d()            = 22;    // flange diameter
+function p_flange_t()            = 3;     // flange thickness
+function p_flange_hub_d()        = 10;
+function p_flange_hub_h()        = 9;     // hub above the flange's top face (total 12)
+function p_flange_hub_screw_z()  = 4.5;   // hub set screw, above the flange's top face
+function p_flange_hole_pcd()     = 16;    // the four M3 holes' pitch circle
+function p_flange_screw_len()    = 14;    // M3 x 14: 12 of connector + 2 of flange
+function p_flange_hub_bore_clear() = 0.25; // radial, connector bore around the hub
+function p_flange_hub_key_hole_d() = 4;   // side access in the connector for the hub set screw's hex key
+function p_ptfe_washer_id()      = 5;
+function p_ptfe_washer_od()      = 22;    // covers the flange underside
+function p_ptfe_washer_t()       = 1;
+function p_lower_collar_od()     = 10;
+function p_lower_collar_h()      = 7;
+function p_lower_collar_gap()    = 0.5;   // end float between the collar and the roof underside
+
+// ---- Hugger: anti-wobble ring around the control tower (turtle v1.2) ------
+// A printed ring that turns with the sails, a running fit around the
+// stationary pipe, hanging UNDER the two bottom sail rails. Four identical
+// chamfered lugs at 90 deg joined by straight webs; one M3 per lug goes down
+// through the rail and the lug into a nut in a hex pocket in the lug's
+// underside. The bore is lined with one strip of UHMW-PE tape in a shallow
+// groove; the tape is what touches the pipe.
+function p_hugger_id()           = 90;    // bore (2.5 mm radial to the Ø85 pipe before the tape)
+function p_hugger_wall()         = 4;     // ring wall (OD 98)
+function p_hugger_h()            = 20;    // band height
+function p_hugger_lug_gap()      = 1;     // lug end -> sail batten inner face
+function p_hugger_lug_chamfer()  = 3;     // 45 deg plan chamfer on each lug's outer corners
+function p_hugger_web_h()        = 4;     // the webs joining the lugs: a plate at the band's underside
+function p_hugger_tape_t()       = 0.28;  // UHMW tape, adhesive included (seller's figure, not measured)
+function p_hugger_tape_w()       = 9.5;
+function p_hugger_tape_groove_w() = 10;   // tape + 0.25 per side
+function p_hugger_tape_groove_d() = 0.2;  // the tape stands proud of the bore by tape_t - this
+function p_hugger_bolt_d()       = 3;     // M3, one per lug, through the rail and the lug
+function p_hugger_bolt_len()     = 30;    // M3 x 30, head + washer on the rail top
+function p_hugger_bolt_hole()    = 3.4;   // clearance through the printed lug
+function p_hugger_bolt_washer()  = 0.5;
+function p_hugger_nut_af()       = 5.5;   // M3 hex nut
+function p_hugger_nut_t()        = 2.4;
+function p_hugger_nut_fit()      = 0.3;   // pocket = nut AF + this
+function p_hugger_eco_clearance() = 3;    // Hugger underside above the Ecojoiner's top face
+function p_hugger_r_out()        = p_hugger_id() / 2 + p_hugger_wall();   // 49
+
+// ---- rotating control cage (CLAUDE.md s6) -- RETIRED in v8.0.0 -----------
+// Turtle v1.2 has no cage. lib/control_cage.scad still builds from these,
+// but nothing in the turtle reads them; do not use them in new geometry.
 function p_cage_wall_t()     = 6.5;   // radial wall thickness
 function p_cage_roof_t()     = 4;     // roof / surface plate thickness
 function p_cage_inner_d()    = p_cap_disk_d() + 2 * p_cap_cage_radial_clearance();   // 102
@@ -512,13 +582,65 @@ function p_top_crossbar_t()  = p_wood_t();          // 12
 // cage and shaft together (replaces the cage hub set screw).
 function p_sail_connector_axle_hole_d()  = 6;     // Ø5 steel shaft, 0.5 mm radial clearance (v6.4.0; was 9 for the Ø8 shaft)
 function p_sail_m3_pilot_d()             = 2.8;   // self-tap pilot: clamp screw + the half-to-connector screws
-function p_sail_m3_clear_d()             = p_cage_mount_hole_d();   // 3.2, through the top (half) layer
+function p_sail_m3_clear_d()             = 3.2;   // M3 clearance through wood (was p_cage_mount_hole_d())
 function p_sail_connector_overhang()     = 15;    // connector past each sail batten's outer face
 function p_sail_bar_half_inboard()       = 15;    // each half runs this far inboard of its batten
 function p_bottom_rail_len() = 3 * p_bottle_d() + p_wood_t();   // 264 (v6.3.0: +t; 252 in v6.2.0, 360 in v6.1.0)
 function p_bottom_rail_bottle_clearance() = 1;
 function p_sail_rail_color()  = [0.56, 0.39, 0.39]; // brown (top AND bottom rails)
 function p_c_piece_color()    = [1.0, 0.52, 0.20];  // orange, retained
+
+// ---- cage-less sail frame (turtle v1.2, v8.0.0; CLAUDE.md s10) ------------
+// No cage: the crossbar connector sits on the flange coupling, the halves
+// hang beside the cap disk below it (layers swapped from v1.1), the sail
+// battens stand outboard of the halves' tabs and the bottom rails run in to
+// the Hugger ring. Radii from the axle; Z in lib/sail_frame.scad's native
+// frame (Z = 0 on the master cap's outer face).
+function p_sail_half_disk_clear() = 2;    // halves' inner ends -> cap disk edge (radial)
+function p_sail_half_tab()       = 20;    // half wood inboard of its batten slot
+function p_sail_half_inner_r()   = p_cap_master_disk_d() / 2 + p_sail_half_disk_clear();        // 48.5
+function p_sail_batten_r()       = p_sail_half_inner_r() + p_sail_half_tab() + p_wood_t() / 2;   // 74.5
+// v1.1 batten radius (set by the cage notch root); kept ONLY so the sail bay
+// keeps the v1.1 width: the tips move out with the battens.
+function p_sail_v11_batten_r()   = (p_bottle_d() - 1 - 2 + 21 + 2 + 2 * 6.5) / 2 - 3.7 + p_wood_t() / 2;   // 60.8
+function p_sail_tip_shift()      = p_sail_batten_r() - p_sail_v11_batten_r();                  // 13.7
+function p_sail_half_tip_r()     = p_top_crossbar_len() / 2 + p_sail_tip_shift();              // 265.7
+function p_sail_rail_tip_r()     = p_bottle_d() / 2 + p_bottom_rail_bottle_clearance()
+                                   + p_bottom_rail_len() + p_sail_tip_shift();                 // 320.7
+function p_sail_rail_inner_r()   = p_hugger_r_out();                                          // 49: to the Hugger ring
+function p_sail_batten_top_margin() = 15;  // sail batten above the crossbar notch
+function p_sail_connector_gap()  = p_ptfe_washer_t() + p_flange_t();   // 4: cap face -> connector underside
+// Master cap outer face above the Ecojoiner's top face, in the full turtle:
+// the printed plug's bottle mouth seats like a bottle (cap tip a cap height
+// + a port height inside the port's outer face), then plug disk + pipe +
+// master cap roof. The frame's low end (rails, Hugger, batten bottoms) is
+// set from this; src/Full_Turtle.scad asserts it against its own placement.
+function p_ctrl_cap_face_above_eco() =
+    p_cap_roof_t() + p_ctrl_pipe_len() + p_cap_master_roof_t()
+    + (p_bottle_neck_h() + p_bottle_collar_h() + p_bottle_cap_h())
+    - p_bottle_cap_h() - p_port_height();                                  // 188
+// 45 deg corner braces (rail top -> sail batten outer face), one per side
+function p_sail_brace_leg()      = 30;    // corner -> the brace's INNER edge, along rail / batten
+function p_sail_brace_w()        = 22;    // across the brace, in the sail plane
+function p_sail_brace_screw_len() = 20;   // M3 x 20, one at each end, square to the joint
+function p_sail_brace_cb_d()     = 6.5;   // counterbore for the pan head
+function p_sail_brace_cb_floor() = 4;     // counterbore floor below the 45 deg face, on the screw axis
+// screw eyes in the rail / half END faces, cord tied tight between them
+function p_sail_eye_wire_d()     = 3;
+function p_sail_eye_id()         = 8;
+function p_sail_eye_shank()      = 15;    // into the end grain (glue it)
+function p_sail_eye_neck()       = 2;
+function p_sail_eye_pilot_d()    = 2;
+function p_sail_line_d()         = 2;     // the cord (display)
+// M3 joint screws
+function p_sail_rb_screw_len()   = 20;    // rail -> batten, along Y through the rail's solid half
+function p_sail_bl_screw_len()   = 25;    // batten -> Hugger lug, radial
+function p_sail_bl_screw_y()     = 6;     // off the lug centre line (the lug's vertical M3 is on it)
+function p_sail_hc_screw_len()   = 20;    // half -> connector, head under the half
+function p_sail_tb_screw_len()   = 35;    // top bars -> batten, down through connector + half
+function p_sail_tb_screw_y()     = -5;    // +X side, centre of the bars' kept half in the notch
+function p_sail_m3_pilot_pla()   = 2.5;   // M3 pilot in printed PLA
+function p_sail_screw_min_gap()  = 1.5;   // wood / plastic left between any two screw shanks
 
 // ---- rear fin + solar support (CLAUDE.md s11) ----------------
 function p_solar_panel_w() = 148;
@@ -767,6 +889,21 @@ module m6_bolt_placeholder(grip_length, tip_extension = 1,
 module hex_prism_af(across_flats, h, center = false) {
     cylinder(d = across_flats / cos(30), h = h, $fn = 6, center = center);
 }
+
+// ---- 3D segment distance (v8.0.0: sail-frame screw-clash check) ----------
+function v_sub(a, b) = [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+function v_add(a, b) = [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+function v_mul(a, k) = [a[0] * k, a[1] * k, a[2] * k];
+function clamp01(x) = min(1, max(0, x));
+// Closest distance between segments p1-q1 and p2-q2
+// (Ericson, Real-Time Collision Detection 5.1.9).
+function seg_dist(p1, q1, p2, q2) =
+    let(d1 = v_sub(q1, p1), d2 = v_sub(q2, p2), rr = v_sub(p1, p2),
+        a = d1 * d1, e = d2 * d2, f = d2 * rr, c = d1 * rr, b = d1 * d2, den = a * e - b * b,
+        s0 = den > 1e-9 ? clamp01((b * f - c * e) / den) : 0,
+        t0 = (b * s0 + f) / e,
+        st = t0 < 0 ? [clamp01(-c / a), 0] : t0 > 1 ? [clamp01((b - c) / a), 1] : [s0, t0])
+    norm(v_sub(v_add(p1, v_mul(d1, st[0])), v_add(p2, v_mul(d2, st[1]))));
 // [bundle] end   <util.scad>
 
 function cap_taper_od_at(z_local, top_od, bot_od, insert_len) =
@@ -1044,7 +1181,7 @@ module cap_side_tabs(wall_d, outer_wall_d, roof_t, lip_h, tab_width, tab_wall_in
 }
 
 // CHANNEL LEGS (v7.14.0, the master cap's default): the leg shape of the
-// earlier printed cap "stls_v1.1/gear_housing/6. ctrl-cap.stl", rebuilt
+// earlier printed cap "stls_v1.2/gear_housing/6. ctrl-cap.stl", rebuilt
 // from measurements of that mesh. Each leg (same footprint and slide as
 // cap_side_tabs: tab_width wide, slid `side_offset` along X, on +/-Y) is
 //   * a U in plan: an open wire GROOVE (Ø groove_d, axis on the flat inner
@@ -1424,8 +1561,8 @@ module control_cap(disk_od       = p_cap_disk_d(),
 // standalone cap wrapper (which overrides from its customizer), the full
 // turtle (control tower top end) and anything else that needs "the"
 // cap. Same local frame as control_cap(): outer face on Z = 0, insert +Z.
-module control_cap_master(disk_od          = p_cap_disk_d(),
-                          roof_t           = p_cap_roof_t(),
+module control_cap_master(disk_od          = p_cap_master_disk_d(),   // 93 (v8.0.0; was 102)
+                          roof_t           = p_cap_master_roof_t(),   // 7  (v8.0.0; was 5)
                           boss_d           = p_cap_boss_d(),
                           boss_depth       = p_cap_boss_depth(),
                           insert_len       = p_cap_insert_len(),
@@ -1452,7 +1589,7 @@ module control_cap_master(disk_od          = p_cap_disk_d(),
                           oring_gland      = true,
                           oring_gland_od   = p_cap_oring_gland_od(),
                           oring_gland_w    = p_cap_oring_gland_w(),
-                          oring_gland_z    = p_cap_oring_gland_from_face(),
+                          oring_gland_z    = p_cap_master_oring_gland_from_face(),   // mid-roof
                           side_tabs        = true,
                           tab_width        = p_cap_tab_width(),
                           tab_wall_inset   = p_cap_tab_wall_inset(),
@@ -1824,6 +1961,118 @@ module control_cage(inner_d       = p_cage_inner_d(),
          "no downward pocket, no >45-deg overhang.");
 }
 // [bundle] end   <control_cage.scad>
+// [bundle] begin use <sail_shaft.scad>
+// SPDX-License-Identifier: CERN-OHL-S-2.0
+// ==========================================================================
+//  Turtle Body -- sail shaft (axle) and its bought hardware  (lib module)
+// --------------------------------------------------------------------------
+//  v8.0.0 (turtle v1.2, cage-less tower): one 100 mm Ø5 steel rod
+//  (p_axle_len()) through the master cap's bore. A bought rigid FLANGE
+//  COUPLING grips it with its own M3 set screw; its hub points up into a
+//  bore in the crossbar connector's underside and four M3 come down through
+//  the connector into the flange, so the sail frame drives the axle
+//  metal-to-metal. The flange rides on a PTFE washer on the cap face and
+//  carries the frame. A plain set-screw collar under the cap roof stops the
+//  axle (and the frame) lifting out. The magnet recess at the lower end
+//  faces the AS5600 inside the tower.
+//
+//  The shaft is cut from steel, not printed: this is the cut-length and
+//  hardware reference. Bought-part sizes are typical listings (params):
+//  measure yours. Not built, fitted or tested.
+//
+//  Frame for the *_installed / hardware modules: Z = 0 on the master cap's
+//  OUTER face, axle on the Z axis, +Z up (out of the tower).
+//  Definitions only. (v1.1: a 59 mm rod locked to the rotating cage.)
+// ==========================================================================
+
+// [bundle] begin use <params.scad>
+// [bundle] already inlined: params.scad
+// [bundle] end   <params.scad>
+
+function sh_axle_z0()   = p_axle_top_above_cap() - p_axle_len();    // -80: axle bottom end
+function sh_flange_z0() = p_ptfe_washer_t();                         // flange underside on the washer
+function sh_collar_z0(roof_t = p_cap_master_roof_t()) =
+    -roof_t - p_lower_collar_gap() - p_lower_collar_h();
+function sh_hub_bore_d()     = p_flange_hub_d() + 2 * p_flange_hub_bore_clear();
+function sh_hub_bore_depth() = p_flange_hub_h() + 0.5;
+
+// The bare rod, bottom end (magnet recess) on Z = 0.
+module sail_shaft(len = p_axle_len(), d = p_axle_round_d(), magnet = true,
+                  magnet_d = p_magnet_d(), magnet_t = p_magnet_t(), fn = undef) {
+    nn = fn == undef ? p_fn_plastic() : fn;
+    assert(d > 0 && d < p_cap_axle_bore_d(), "sail_shaft: shaft must clear the cap bore.");
+    assert(len > p_axle_top_above_cap() + p_cap_master_roof_t(), "sail_shaft: too short to pass the cap.");
+    assert(!magnet || (magnet_d > 0 && magnet_d < d && magnet_t > 0));
+    difference() {
+        cylinder(d = d, h = len, $fn = nn);
+        if (magnet) translate([0, 0, -p_eps()]) cylinder(d = magnet_d, h = magnet_t + p_eps(), $fn = nn);
+    }
+    echo(str("SAIL SHAFT: Ø", d, " x ", len, " steel rod; top ", p_axle_top_above_cap(),
+             " mm above the master cap face, bottom ", -sh_axle_z0(), " mm below it."));
+}
+
+module sail_shaft_installed(fn = undef) translate([0, 0, sh_axle_z0()]) sail_shaft(fn = fn);
+
+module ptfe_washer(fn = 48)
+    difference() {
+        cylinder(d = p_ptfe_washer_od(), h = p_ptfe_washer_t(), $fn = fn);
+        translate([0, 0, -0.1]) cylinder(d = p_ptfe_washer_id(), h = p_ptfe_washer_t() + 0.2, $fn = fn);
+    }
+
+module flange_holes()
+    for (a = [45:90:315]) rotate([0, 0, a]) translate([p_flange_hole_pcd() / 2, 0, 0]) children();
+
+// Flange coupling in its own frame: flange underside on Z = 0, hub up.
+// screws = the four M3 coming down through a t-thick connector on top of
+// the flange (heads on the connector top) + the hub set screw (+Y).
+module flange_coupling(screws = true, wood_t = p_wood_t(), fn = 64) {
+    ft = p_flange_t();
+    color([0.62, 0.64, 0.68])
+        difference() {
+            union() {
+                cylinder(d = p_flange_d(), h = ft, $fn = fn);
+                cylinder(d = p_flange_hub_d(), h = ft + p_flange_hub_h(), $fn = 48);
+            }
+            translate([0, 0, -0.1]) cylinder(d = p_axle_round_d(), h = ft + p_flange_hub_h() + 0.2, $fn = 32);
+            flange_holes() translate([0, 0, -0.1]) cylinder(d = 2.5, h = ft + 0.2, $fn = 16);
+        }
+    if (screws) color([0.15, 0.15, 0.15]) {
+        translate([0, p_axle_round_d() / 2, ft + p_flange_hub_screw_z()]) rotate([-90, 0, 0])
+            cylinder(d = 3, h = (p_flange_hub_d() - p_axle_round_d()) / 2, $fn = 16);
+        flange_holes() {
+            translate([0, 0, ft + wood_t - p_flange_screw_len()]) cylinder(d = 3, h = p_flange_screw_len(), $fn = 16);
+            translate([0, 0, ft + wood_t]) cylinder(d = 5.5, h = 2, $fn = 24);
+        }
+    }
+}
+
+// Plain set-screw collar, set screw pointing +X; own frame, bottom on Z = 0.
+module lower_collar() {
+    color([0.55, 0.57, 0.60])
+        difference() {
+            cylinder(d = p_lower_collar_od(), h = p_lower_collar_h(), $fn = 48);
+            translate([0, 0, -0.1]) cylinder(d = p_axle_round_d(), h = p_lower_collar_h() + 0.2, $fn = 32);
+        }
+    color([0.15, 0.15, 0.15])
+        translate([p_axle_round_d() / 2, 0, p_lower_collar_h() / 2]) rotate([0, 90, 0])
+            cylinder(d = 3, h = (p_lower_collar_od() - p_axle_round_d()) / 2, $fn = 16);
+}
+
+// The axle and everything on it, in the cap-face frame. The flange and its
+// screws turn with the sail frame; draw them inside its rotation.
+module axle_hardware(show_axle = true, show_washer = true, show_flange = true,
+                     show_collar = true, roof_t = p_cap_master_roof_t(), fn = undef) {
+    assert(p_wood_t() - sh_hub_bore_depth() >= 2, "axle hardware: the flange hub leaves too little connector wood above it.");
+    assert(p_flange_hole_pcd() / 2 - p_sail_m3_clear_d() / 2 > sh_hub_bore_d() / 2 + 1,
+           "axle hardware: the flange screws break into the hub bore.");
+    assert(p_flange_screw_len() <= p_wood_t() + p_flange_t() - 0.5, "axle hardware: the flange screws stick out below the flange.");
+    assert(p_ptfe_washer_od() >= p_flange_d() - 0.01, "axle hardware: the PTFE washer should cover the flange underside.");
+    if (show_axle) color([0.70, 0.72, 0.75]) sail_shaft_installed(fn = fn);
+    if (show_washer) color([0.96, 0.96, 0.94]) ptfe_washer();
+    if (show_flange) translate([0, 0, sh_flange_z0()]) flange_coupling();
+    if (show_collar) translate([0, 0, sh_collar_z0(roof_t)]) lower_collar();
+}
+// [bundle] end   <sail_shaft.scad>
 // [bundle] begin use <control_board.scad>
 // ==========================================================================
 //  Turtle Body -- control tower circuit board  (lib module, v7.12.1)
@@ -1854,7 +2103,7 @@ module control_cage(inner_d       = p_cage_inner_d(),
 //  pipe axis; Z = 0 at the board bottom .. h at its top.
 //
 //  Nominal: board sizes from the drawing (its hole pitch sums to 210, not
-//  the 200 overall), the 6 mm envelope is an estimate, the pipe bore is not
+//  the 200 overall), the 5 mm thickness is the user's, the pipe bore is not
 //  calipered. Not built, fitted or tested.
 //  Definitions only -- no top-level geometry.
 // ==========================================================================
@@ -1866,7 +2115,7 @@ module control_cage(inner_d       = p_cage_inner_d(),
 // ---- board ("Turtle Board Design" v2.3) -------------------------------
 function ct_board_w()         = 72;
 function ct_board_h()         = 200;   // drawing's overall dim (its hole pitch sums to 210)
-function ct_board_t()         = 6;     // envelope per board (PCB 1-2 mm + components)
+function ct_board_t()         = 5;     // board thickness (user, v7.15.0; was a 6 mm PCB + components envelope)
 function ct_board_gap()       = p_cap_tab_width();   // inner faces apart = the legs' width (22)
 function ct_board_corner()    = 3;
 function ct_board_m3_d()      = 3.2;
@@ -2092,8 +2341,10 @@ function ct_plug_insert_h(pipe_len = p_ctrl_pipe_len(), cap_insert_len = p_cap_i
 // bottle-mouth length below the plug disk (neck + ring + cap)
 function ct_mouth_len() = p_bottle_neck_h() + p_bottle_collar_h() + p_bottle_cap_h();   // 23
 // mouth tip -> cap outer face: the whole closed tower, end to end
-function ct_overall_len(pipe_len = p_ctrl_pipe_len(), roof_t = p_cap_roof_t()) =
-    ct_mouth_len() + roof_t + pipe_len + roof_t;                                         // 287
+// v8.0.0: the master cap's roof (7) differs from the plug's (5)
+function ct_overall_len(pipe_len = p_ctrl_pipe_len(), roof_t = p_cap_roof_t(),
+                        cap_roof_t = p_cap_master_roof_t()) =
+    ct_mouth_len() + roof_t + pipe_len + cap_roof_t;                                     // 289
 
 // the transparent pipe, Z = 0 .. len
 module ct_pvc_pipe(od = p_ctrl_pipe_od(), id = p_ctrl_pipe_id(), len = p_ctrl_pipe_len(),
@@ -2152,6 +2403,7 @@ module control_plug(disk_od       = p_ctrl_pipe_od(),
                     band_depth    = p_cap_seal_groove_depth(),
                     band_chamfer  = p_cap_seal_groove_chamfer(),
                     usbc_hole_d   = p_cap_usbc_d(),
+                    usbc_at_x     = undef,  // undef: under the board gap (board_x)
                     solid         = true,
                     cheeks        = true,
                     board_x       = 0,
@@ -2177,7 +2429,7 @@ module control_plug(disk_od       = p_ctrl_pipe_od(),
     e = p_eps();
     // the USB-C hole sits under the middle of the board gap, so it follows
     // the boards' slide (v7.2.1) and lines up with the wood spacer's hole
-    usbc_x = board_x;
+    usbc_x = usbc_at_x == undef ? board_x : usbc_at_x;
     // cheek inner faces (X), each cheek_clear off a board's outer face
     cheek_xp = board_x + board_gap / 2 + board_t + cheek_clear;   // +X cheek, runs outward
     cheek_xn = board_x - board_gap / 2 - board_t - cheek_clear;   // -X cheek, runs outward
@@ -2247,7 +2499,7 @@ module control_plug(disk_od       = p_ctrl_pipe_od(),
                      d = usbc_hole_d, $fn = nn);
         // full-height screw-head slots in each cheek's board-facing side,
         // open at the top so the heads slide down with the boards
-        if (cheeks)
+        if (cheeks && slot_depth > 0)
             for (y = [-board_m3_y, board_m3_y]) {
                 translate([cheek_xp - e, y - slot_w / 2, top_z])
                     cube([slot_depth + e, slot_w, cheek_h + e]);
@@ -2272,7 +2524,7 @@ module control_plug(disk_od       = p_ctrl_pipe_od(),
 
 // Pose the cap (local frame: outer face Z = 0, insert +Z) in the TOP end of
 // the pipe: flipped so the insert points down, disk resting on the pipe end.
-module ct_top_pose(pipe_len = p_ctrl_pipe_len(), roof_t = p_cap_roof_t())
+module ct_top_pose(pipe_len = p_ctrl_pipe_len(), roof_t = p_cap_master_roof_t())
     translate([0, 0, pipe_len + roof_t]) mirror([0, 0, 1]) children();
 
 // Pose the plug in the BOTTOM end: insert up, disk under the pipe end.
@@ -2298,11 +2550,13 @@ module control_tower(pipe_od      = p_ctrl_pipe_od(),
                          show_spacer  = true,
                          board_shave  = true,   // curve the boards' long edges to the bore (ct_board_fitted(), v7.7.0 shave)
                          show_cap     = true,   // the master control cap on the top end (v7.7.0)
-                         show_cage    = true,   // the rotating control cage on the cap (v7.7.0)
+                         show_cage    = false,  // the RETIRED rotating control cage (v7.7.0; off since v8.0.0)
+                         show_axle_hardware = true,   // v8.0.0: axle, PTFE washer, flange coupling, lower collar
                          cage_button_angle = 0, // local; the install turn below adds 90, as in the full turtle
                          cage_mount_angle  = 90,
                          fn           = undef) {
-    roof_t     = p_cap_roof_t();
+    roof_t     = p_cap_roof_t();          // plug disk
+    cap_roof   = p_cap_master_roof_t();   // master cap disk (v8.0.0)
     insert_od  = pipe_id - 2 * p_insert_shaft_radial_clearance();
     plug_h     = ct_plug_insert_h(pipe_len, p_cap_insert_len(), ct_board_top_gap(),
                                   board_h, ct_board_plug_gap());
@@ -2317,7 +2571,7 @@ module control_tower(pipe_od      = p_ctrl_pipe_od(),
     assert(insert_od < pipe_id, "control tower: plug insert does not fit the pipe bore.");
     assert(p_insert_shaft_d() < pipe_id,
            "control tower: the cap insert (p_insert_shaft_d()) does not fit the pipe bore.");
-    assert(p_cap_disk_d() >= pipe_od,
+    assert(p_cap_master_disk_d() >= pipe_od,
            "control tower: the cap disk must cover the pipe's top end.");
     assert(plug_h >= p_plug_seal_groove_z() + p_cap_seal_groove_w() / 2 + 1,
            str("control tower: only ", plug_h, " mm left below the boards for the plug insert -- ",
@@ -2364,10 +2618,12 @@ module control_tower(pipe_od      = p_ctrl_pipe_od(),
     // bearing tips on it, plus the 90 deg install turn)
     if (show_cap)
         color(ct_color_cap())
-            ct_top_pose(pipe_len, roof_t) control_cap_master(fn = fn);
+            ct_top_pose(pipe_len, cap_roof) control_cap_master(fn = fn);
+    if (show_axle_hardware)
+        translate([0, 0, pipe_len + cap_roof]) axle_hardware(roof_t = cap_roof, fn = fn);
     if (show_cage)
         color(ct_color_cage())
-            ct_top_pose(pipe_len, roof_t)
+            ct_top_pose(pipe_len, cap_roof)
                 rotate([0, 0, cage_mount_angle]) rotate([180, 0, 0])
                     control_cage(button_angle = cage_button_angle, fn = fn);
     if (show_spacer)

@@ -72,7 +72,10 @@ COMPONENTS = {
     "sail_frame": (
         "Turtle_Sail_Apparatus.scad",
         {
-            "wood": 'sail_frame(part = "native_assembly", show_hardware = false, show_sails = false, colored = false);',
+            # turtle_body v8.0.0 (Turtle v1.2): no cage; the printed Hugger
+            # hangs under the bottom rails.
+            "wood": 'sail_frame(part = "native_assembly", show_hardware = false, show_sails = false, show_hugger = false, colored = false);',
+            "printed": 'translate([0, 0, sf_rail_z0()]) hugger();',
             "fabric": 'sail_frame(part = "sails");',
         },
         (-38, 22),

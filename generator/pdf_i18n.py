@@ -137,54 +137,59 @@ STRINGS: Dict[str, Dict[str, str]] = {
     "Top Sail Bar Half (x2)": {"id": "Separuh Palang Layar Atas (x2)", "tr": "Üst Yelken Çubuğu Yarısı (x2)"},
     "Sail Crossbar Connector (x1)": {"id": "Penyambung Palang Layar (x1)", "tr": "Yelken Çapraz Çubuk Bağlantısı (x1)"},
     "Bottom Sail Bar (x2)": {"id": "Palang Layar Bawah (x2)", "tr": "Alt Yelken Çubuğu (x2)"},
-    "Sail Batten (x2)": {"id": "Reng Layar (x2)", "tr": "Yelken Latası (x2)"},
-    "Non-sail Batten (x2)": {"id": "Reng Non-layar (x2)", "tr": "Yelkensiz Lata (x2)"},
-    "Joint Strengthener (x2)": {"id": "Penguat Sambungan (x2)", "tr": "Bağlantı Güçlendirici (x2)"},
-    "C End Piece (x2)": {"id": "Potongan Ujung C (x2)", "tr": "C Uç Parçası (x2)"},
+    "Sail Batten (x2, mirror pair)": {"id": "Reng Layar (x2, pasangan cermin)", "tr": "Yelken Latası (x2, ayna çifti)"},
+    "Brace (x2)": {"id": "Penyangga (x2)", "tr": "Destek (x2)"},
+    "Ø{v} blind": {"id": "Ø{v} buntu", "tr": "Ø{v} kör"},
+    "Ø{v} shaft": {"id": "Ø{v} poros", "tr": "Ø{v} mil"},
     "Wood thickness {t}mm   Bottle Ø {d}mm": {
         "id": "Ketebalan kayu {t}mm   Botol Ø {d}mm",
         "tr": "Ahşap kalınlığı {t}mm   Şişe Ø {d}mm",
     },
-    "Battens {s} (sail) / {n} (non-sail) x {w} x {t}mm": {
-        "id": "Reng {s} (layar) / {n} (non-layar) x {w} x {t}mm",
-        "tr": "Latalar {s} (yelken) / {n} (yelkensiz) x {w} x {t}mm",
+    "All joints M3: Ø{c} clearance, Ø{p} pilot": {
+        "id": "Semua sambungan M3: Ø{c} lubang lolos, Ø{p} lubang pandu",
+        "tr": "Tüm bağlantılar M3: Ø{c} geçiş, Ø{p} kılavuz",
     },
-    "Rail slots {v}mm wide (fit the batten)": {
-        "id": "Slot rel lebar {v}mm (pas dengan reng)",
-        "tr": "Ray yuvaları {v}mm geniş (lataya oturur)",
+    "Sail batten {h} x {w} x {t}mm; notches {r} (rail) and {c} (crossbar)": {
+        "id": "Reng layar {h} x {w} x {t}mm; takik {r} (rel) dan {c} (palang)",
+        "tr": "Yelken latası {h} x {w} x {t}mm; çentikler {r} (ray) ve {c} (çapraz çubuk)",
     },
-    "Batten notches {r}mm (rails), {c}mm (crossbar: 2 layers)": {
-        "id": "Takik reng {r}mm (rel), {c}mm (palang: 2 lapis)",
-        "tr": "Lata çentikleri {r}mm (raylar), {c}mm (çapraz çubuk: 2 kat)",
+    "Batten: Ø{p} pilot {a}mm into the lower notch floor, {b}mm down from the upper one": {
+        "id": "Reng: lubang pandu Ø{p} {a}mm ke dasar takik bawah, {b}mm ke bawah dari takik atas",
+        "tr": "Lata: alt çentik tabanına {a}mm, üst çentikten aşağı {b}mm Ø{p} kılavuz",
     },
-    "Top bar halves {l} x {w}mm, {tt}mm tip to tip": {
-        "id": "Separuh palang atas {l} x {w}mm, {tt}mm ujung ke ujung",
-        "tr": "Üst çubuk yarıları {l} x {w}mm, uçtan uca {tt}mm",
+    "Crossbar halves {l} x {w}mm; connector {c}mm": {
+        "id": "Separuh palang {l} x {w}mm; penyambung {c}mm",
+        "tr": "Çapraz çubuk yarıları {l} x {w}mm; bağlantı {c}mm",
     },
-    "Connector {l}mm: shaft hole Ø{a}, M3 side pilot Ø{p} to it": {
-        "id": "Penyambung {l}mm: lubang poros Ø{a}, pandu samping M3 Ø{p}",
-        "tr": "Bağlantı {l}mm: mil deliği Ø{a}, mile M3 yan kılavuz Ø{p}",
+    "Connector: Ø{h} x {hd}mm hub pocket from below; Ø{k} key hole in the edge, {kz}mm up": {
+        "id": "Penyambung: kantong hub Ø{h} x {hd}mm dari bawah; lubang kunci Ø{k} di tepi, {kz}mm ke atas",
+        "tr": "Bağlantı: alttan Ø{h} x {hd}mm göbek cebi; kenarda Ø{k} anahtar deliği, {kz}mm yukarıda",
     },
-    "Bottom sail bar {l} x {w}mm": {"id": "Palang layar bawah {l} x {w}mm", "tr": "Alt yelken çubuğu {l} x {w}mm"},
-    "Joint strengthener {w} x {h}mm": {"id": "Penguat sambungan {w} x {h}mm", "tr": "Bağlantı güçlendirici {w} x {h}mm"},
-    "C end piece {l} x {w}mm": {"id": "Potongan ujung C {l} x {w}mm", "tr": "C uç parçası {l} x {w}mm"},
-    "Cage holes M3 Ø{d} @ {lo}/{up}mm from foot": {
-        "id": "Lubang sangkar M3 Ø{d} @ {lo}/{up}mm dari kaki",
-        "tr": "Kafes delikleri M3 Ø{d} @ alttan {lo}/{up}mm",
+    "Bottom sail bar {l} x {w}mm; M3 through its plain edge at the slot": {
+        "id": "Palang layar bawah {l} x {w}mm; M3 menembus tepi polosnya di slot",
+        "tr": "Alt yelken çubuğu {l} x {w}mm; yuvada düz kenarından geçen M3",
     },
-    "Strengthener/batten M6 Ø{v}mm": {"id": "Penguat/reng M6 Ø{v}mm", "tr": "Güçlendirici/lata M6 Ø{v}mm"},
-    "Reference only - the SVG/DXF exports are the 1:1 cut files. One shared scale; mirrored "
-    "pairs are drawn once. Positions are in mm from the nearest end of the part, and M3/M6 "
-    "name the bolt each hole takes. Every part, battens included, is cut from "
-    "your {t}mm board. The sail is soft goods and is not on this sheet.": {
-        "id": "Hanya referensi - file SVG/DXF adalah file potong skala 1:1. Satu skala bersama; "
-              "pasangan cermin digambar sekali. Posisi dalam mm dari ujung bagian yang terdekat, dan "
-              "M3/M6 menunjukkan baut untuk tiap lubang. Semua bagian, termasuk reng, dipotong dari "
-              "papan {t}mm Anda. Layar terbuat dari kain dan tidak ada di lembar ini.",
-        "tr": "Yalnızca referans - SVG/DXF dosyaları 1:1 kesim dosyalarıdır. Tek ortak ölçek; ayna "
-              "çiftler bir kez çizilir. Konumlar parçanın en yakın ucundan mm cinsindendir ve M3/M6 "
-              "her deliğe giren cıvatayı belirtir. Latalar dahil her parça {t}mm tahtanızdan kesilir. "
-              "Yelken kumaştır ve bu sayfada yer almaz.",
+    "Rail and half outer ends: Ø{p} x {s}mm screw-eye pilot": {
+        "id": "Ujung luar rel dan separuh palang: lubang pandu sekrup mata Ø{p} x {s}mm",
+        "tr": "Ray ve yarım çubuk dış uçları: Ø{p} x {s}mm halkalı vida kılavuzu",
+    },
+    "Brace {l} x {w}mm, 45° ends; M3 x 20, Ø{cb} counterbore {cd}mm deep": {
+        "id": "Penyangga {l} x {w}mm, ujung 45°; M3 x 20, counterbore Ø{cb} sedalam {cd}mm",
+        "tr": "Destek {l} x {w}mm, 45° uçlar; M3 x 20, Ø{cb} havşa {cd}mm derin",
+    },
+    "Dashed = blind pilot or pocket. Hugger {g}mm above the Ecojoiner": {
+        "id": "Garis putus = lubang pandu buntu atau kantong. Hugger {g}mm di atas Ecojoiner",
+        "tr": "Kesikli = kör kılavuz veya cep. Hugger, Ecojoiner'ın {g}mm üstünde",
+    },
+    "Reference only - the SVG/DXF exports are the 1:1 cut files. One shared scale; pairs are drawn "
+    "once. Positions are in mm from the nearest end of the part. Every part is cut from your {t}mm "
+    "board. Turtle v1.2: no cage; the frame sits on the axle's flange coupling and the printed Hugger.": {
+        "id": "Hanya referensi - file SVG/DXF adalah file potong skala 1:1. Satu skala bersama; pasangan "
+              "digambar sekali. Posisi dalam mm dari ujung bagian yang terdekat. Semua bagian dipotong dari "
+              "papan {t}mm Anda. Turtle v1.2: tanpa sangkar; rangka duduk di kopling flens poros dan Hugger cetak.",
+        "tr": "Yalnızca referans - SVG/DXF dosyaları 1:1 kesim dosyalarıdır. Tek ortak ölçek; çiftler bir kez "
+              "çizilir. Konumlar parçanın en yakın ucundan mm cinsindendir. Her parça {t}mm tahtanızdan kesilir. "
+              "Turtle v1.2: kafes yok; çerçeve milin flanşlı kaplinine ve basılı Hugger'a oturur.",
     },
 }
 

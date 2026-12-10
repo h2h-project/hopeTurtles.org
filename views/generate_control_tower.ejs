@@ -16,7 +16,7 @@
     bottle_photo_url: p.bottle_photo_url,
   }));
   const components = [
-    { key: 'cage', title: t.cbgen_part_cage, desc: t.cbgen_part_cage_desc },
+    { key: 'hugger', title: t.cbgen_part_hugger, desc: t.cbgen_part_hugger_desc },
     { key: 'cap', title: t.cbgen_part_cap, desc: t.cbgen_part_cap_desc },
     { key: 'plug', title: t.cbgen_part_plug, desc: t.cbgen_part_plug_desc },
     { key: 'ballast', title: t.cbgen_part_ballast, desc: t.cbgen_part_ballast_desc },
@@ -281,7 +281,7 @@
 <script id="cb-profiles" type="application/json"><%- JSON.stringify(profileData).replace(/</g, '\\u003c') %></script>
 <%
   const cbStrings = {};
-  ["cbgen_generating", "cbgen_submit", "cbgen_res_error_title", "cbgen_res_ready_lede", "gen_res_ready_title", "gen_res_retention", "cbgen_part_cage", "cbgen_part_cap", "cbgen_part_plug", "cbgen_file_ballast_tray", "cbgen_file_ballast_lid", "cbgen_file_board_a", "cbgen_file_board_b", "cbgen_file_board_spacer"].forEach((key) => { cbStrings[key] = t[key]; });
+  ["cbgen_generating", "cbgen_submit", "cbgen_res_error_title", "cbgen_res_ready_lede", "gen_res_ready_title", "gen_res_retention", "cbgen_part_hugger", "cbgen_part_cap", "cbgen_part_plug", "cbgen_file_ballast_tray", "cbgen_file_ballast_lid", "cbgen_file_board_a", "cbgen_file_board_b", "cbgen_file_board_spacer"].forEach((key) => { cbStrings[key] = t[key]; });
 %>
 <script id="cb-i18n" type="application/json"><%- JSON.stringify(cbStrings).replace(/</g, '\\u003c') %></script>
 <%- include('partials/footer', { pageScripts: ['/js/control-tower-generate.js'] }) %>

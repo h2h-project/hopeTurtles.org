@@ -49,14 +49,13 @@ export const PART_QUANTITIES_BY_TYPE = {
     { key: 'bottom_ballast_fin', part: 'Bottom Ballast Fin', quantity: 1 }
   ],
   sails: [
-    // turtle_body v6.0.0: the top crossbar is two halves on a centre connector.
+    // turtle_body v8.0.0 (Turtle v1.2): cage-less frame. No non-sail battens,
+    // C end pieces or joint strengtheners; two 45deg braces instead.
     { key: 'top_sail_bar_half', part: 'Top Sail Bar Half', quantity: 2 },
     { key: 'sail_crossbar_connector', part: 'Sail Crossbar Connector', quantity: 1 },
     { key: 'sail_batten', part: 'Sail Batten', quantity: 2 },
-    { key: 'non_sail_batten', part: 'Non-sail Batten', quantity: 2 },
     { key: 'bottom_sail_bar', part: 'Bottom Sail Bar', quantity: 2 },
-    { key: 'joint_strengthener', part: 'Joint Strengthener', quantity: 2 },
-    { key: 'c_end_piece', part: 'C End Piece', quantity: 2 }
+    { key: 'brace', part: 'Brace', quantity: 2 }
   ],
   sail_cutout: [
     // One shape, cut twice — the second sail is the same outline rotated
@@ -71,7 +70,7 @@ export const PART_QUANTITIES_BY_TYPE = {
   // printed instead. The page generates only the
   // components the builder switched on, so this is the full set.
   control_tower: [
-    { key: 'turtle_cage', part: 'Turtle Cage', quantity: 1 },
+    { key: 'hugger', part: 'Hugger', quantity: 1 },
     { key: 'control_cap', part: 'Control Cap', quantity: 1 },
     { key: 'bottom_plug', part: 'Bottom Plug', quantity: 1 },
     { key: 'ballast_container_tray', part: 'Ballast Container Tray', quantity: 1 },
@@ -650,7 +649,8 @@ const mapSailCutoutFields = (body = {}) => {
 // set per chosen component (generator/objects/control_tower.py). Only the plug's
 // mouth and the ballast container follow the bottle; the rest is sized to the
 // PVC pipe. Height is optional (it only reaches the ballast container).
-const CONTROL_TOWER_COMPONENTS = ['cage', 'cap', 'plug', 'ballast', 'boards'];
+// turtle_body v8.0.0: the Hugger replaces the retired cage.
+const CONTROL_TOWER_COMPONENTS = ['hugger', 'cap', 'plug', 'ballast', 'boards'];
 // STL is prebuilt for the pipe-sized parts; the generator falls back to SCAD for the rest.
 const CONTROL_TOWER_FORMATS = ['scad', 'stl'];
 

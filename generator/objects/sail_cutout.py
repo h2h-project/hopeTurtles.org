@@ -4,18 +4,19 @@ tabs), for printing or plotting a full-size cutting pattern.
 This is the soft-goods counterpart to objects/sails.py, which draws the
 *wooden frame* the membrane attaches to but deliberately never draws the sail
 itself (it is fabric/mylar, not a sawn part -- see that module's docstring).
-Both installed sails are the identical trapezoid (the second is the first
-rotated 180 degrees in-plane, not mirrored -- see lib/sail_frame.scad
-sails_native_assembly()), so this pattern is cut twice from one shape.
+Both installed sails are the identical shape (the second is the first
+rotated 180 degrees about the axle, not mirrored -- see lib/sail_frame.scad
+sails_native()), so this pattern is cut twice from one shape.
 
-Geometry: the trapezoid's four corner radii/heights (sail_inner_radius,
-sail_top_outer_radius, sail_bottom_outer_radius, sail_height) come straight
-from objects/sails.py::derive_dimensions() -- the same cage/bar/batten chain
-lib/sail_frame.scad uses -- so this module does not re-derive or duplicate
-that formula chain. It only adds the straight fold-over tab at the top and
-bottom edge (height = wood_thickness, matching lib/sail_frame.scad's
-sail_tab_height = board_width, added 2026-09-09) and the SVG/PDF writers for
-the resulting 6-point polygon.
+Geometry: the trapezoid's corner radii/heights (sail_inner_radius,
+sail_top_outer_radius, sail_bottom_outer_radius, sail_height) and the brace
+corner cut come straight from objects/sails.py::derive_dimensions() -- the
+same chain lib/sail_frame.scad uses -- so this module does not re-derive that
+formula chain. It adds the straight fold-over tab at the top and bottom edge
+(height = wood_thickness) and the SVG/PDF writers for the polygon. Since
+turtle_body v8.0.0 (Turtle v1.2) the sail runs from the batten's outer face
+out to the tips, and a 45 degree triangle is cut from its inner bottom corner
+where the brace sits (lib/sail_frame.scad sails_native()).
 
 Upstream contract: every dimensional input here is a subset of
 objects/sails.py's DEFAULTS/TUNING -- do not add a field this module doesn't
@@ -48,9 +49,7 @@ from common import (
     canvas,
 )
 from objects.sails import (
-    SIDE_BATTEN_BASE,
     DEFAULTS as SAILS_DEFAULTS,
-    TUNING as SAILS_TUNING,
     SailsInputs,
     derive_dimensions as _sails_derive_dimensions,
 )
@@ -80,9 +79,8 @@ DEFAULTS = {
     "bottom_dome_height": SAILS_DEFAULTS["bottom_dome_height"],
 }
 
-TUNING = {
-    "side_batten_height": SAILS_TUNING["side_batten_height"],
-}
+# turtle_body v8.0.0: no batten-height input any more (the frame derives it).
+TUNING: Dict[str, float] = {}
 
 
 @dataclass(frozen=True)
@@ -95,17 +93,11 @@ class SailCutoutInputs:
     collar_diameter: float = DEFAULTS["collar_diameter"]
     top_dome_height: float = DEFAULTS["top_dome_height"]
     bottom_dome_height: float = DEFAULTS["bottom_dome_height"]
-    side_batten_height: Optional[float] = TUNING["side_batten_height"]
 
     bottle_brand: str = "generic"
     formats: Tuple[str, ...] = ("pdf", "svg")
     job_id: str = ""
     lang: str = "en"
-
-    def __post_init__(self):
-        # None = derive, exactly as objects/sails.py: p_side_batten_h() = 205 + t.
-        if self.side_batten_height is None:
-            object.__setattr__(self, "side_batten_height", SIDE_BATTEN_BASE + self.wood_thickness)
 
 
 @dataclass(frozen=True)
@@ -114,6 +106,7 @@ class SailCutoutDerived:
     sail_top_outer_radius: float
     sail_bottom_outer_radius: float
     sail_height: float
+    brace_cut: float
     tab_height: float
     # Local (x, y) mm, one sail with its tabs, origin at the inner/bottom
     # corner of the trapezoid proper (tabs extend to negative/over-height y).
@@ -123,10 +116,8 @@ class SailCutoutDerived:
 
 
 def _sail_shape(inputs: SailCutoutInputs):
-    """Delegate to objects/sails.py for the trapezoid's own corner
-    radii/height -- see module docstring. cage_mount_hole_diameter is left at
-    its sails.py default: it only places the battens' M3 holes, which this
-    module never draws."""
+    """Delegate to objects/sails.py for the corner radii, height and the
+    brace cut -- see module docstring."""
     sails_inputs = SailsInputs(
         wood_thickness=inputs.wood_thickness,
         bottle_diameter=inputs.bottle_diameter,
@@ -136,7 +127,6 @@ def _sail_shape(inputs: SailCutoutInputs):
         collar_diameter=inputs.collar_diameter,
         top_dome_height=inputs.top_dome_height,
         bottom_dome_height=inputs.bottom_dome_height,
-        side_batten_height=inputs.side_batten_height,
         bottle_brand=inputs.bottle_brand,
         formats=(),
         job_id=inputs.job_id,
@@ -185,9 +175,12 @@ def derive_dimensions(inputs: SailCutoutInputs) -> SailCutoutDerived:
     top_outer_w = sd.sail_top_outer_radius - sd.sail_inner_radius
     h = sd.sail_height
 
-    # Same 6-point winding as lib/sail_frame.scad's right_sail_native()
-    # polygon: bottom tab -> up the outer (slanted) edge -> top tab -> back
-    # down the inner (straight) edge.
+    cut = sd.sail_brace_cut
+
+    # lib/sail_frame.scad sails_native(): bottom tab -> up the outer (slanted)
+    # edge -> top tab -> down the inner (batten) edge -> round the brace's
+    # 45 degree corner cut -> back to the bottom tab. Below the cut the tab
+    # stays (it folds over the rail).
     polygon = (
         (inner_w, -tab),
         (bottom_outer_w, -tab),
@@ -195,6 +188,9 @@ def derive_dimensions(inputs: SailCutoutInputs) -> SailCutoutDerived:
         (top_outer_w, h),
         (top_outer_w, h + tab),
         (inner_w, h + tab),
+        (inner_w, cut),
+        (cut, 0.0),
+        (inner_w, 0.0),
     )
     xs = [p[0] for p in polygon]
     ys = [p[1] for p in polygon]
@@ -204,6 +200,7 @@ def derive_dimensions(inputs: SailCutoutInputs) -> SailCutoutDerived:
         sail_top_outer_radius=sd.sail_top_outer_radius,
         sail_bottom_outer_radius=sd.sail_bottom_outer_radius,
         sail_height=sd.sail_height,
+        brace_cut=cut,
         tab_height=tab,
         polygon=polygon,
         width_mm=max(xs) - min(xs),
@@ -222,7 +219,6 @@ def validate_inputs(inputs: SailCutoutInputs) -> List[str]:
         (inputs.collar_diameter, "Collar diameter"),
         (inputs.top_dome_height, "Top dome height"),
         (inputs.bottom_dome_height, "Bottom dome height"),
-        (inputs.side_batten_height, "Batten height"),
     ):
         if value is None or value <= 0:
             errors.append(f"{label} must be greater than 0.")
@@ -233,7 +229,7 @@ def validate_inputs(inputs: SailCutoutInputs) -> List[str]:
     checks = [
         (d.sail_top_outer_radius > d.sail_inner_radius, "The top rail leaves no width for the sail."),
         (d.sail_bottom_outer_radius > d.sail_top_outer_radius, "The lower sail rail must extend beyond the upper rail."),
-        (d.sail_height > 0, "The sail rails leave no vertical space for the sail - try a taller batten."),
+        (d.sail_height > d.brace_cut, "The bottle is too large: the sail rails leave no room for the sail."),
     ]
     for ok, message in checks:
         if not ok:

@@ -109,7 +109,7 @@
   // File stem (see COMPONENT_FILES in generator/objects/control_tower.py) →
   // translated name; the server's English label is the fallback.
   const FILE_LABELS = [
-    [/_cage\.(scad|stl)$/, 'cbgen_part_cage'],
+    [/_hugger\.(scad|stl)$/, 'cbgen_part_hugger'],
     [/_control_cap\.(scad|stl)$/, 'cbgen_part_cap'],
     [/_bottom_plug\.(scad|stl)$/, 'cbgen_part_plug'],
     [/_ballast_tray\.(scad|stl)$/, 'cbgen_file_ballast_tray'],

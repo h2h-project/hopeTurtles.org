@@ -868,15 +868,9 @@
         ? [
             [s("gen_dim_sails_top_bar"), mm(d.half_length)],
             [s("gen_dim_sails_connector"), mm(d.connector_length)],
-            [
-              s("gen_dim_sails_batten"),
-              `${mm(d.batten_height)} / ${mm(d.non_sail_batten_height)} × ${mm(d.batten_width)}`,
-            ],
+            [s("gen_dim_sails_batten"), `${mm(d.batten_height)} × ${mm(d.batten_width)}`],
             [s("gen_dim_sails_bottom_bar"), mm(d.bottom_bar_length)],
-            [
-              s("gen_dim_sails_cage_holes"),
-              `Ø${mm(d.cage_mount_hole_diameter)} @ ${mm(d.cage_mount_upper_from_batten_top)} / ${mm(d.cage_mount_lower_from_batten_top)}`,
-            ],
+            [s("gen_dim_sails_brace"), `${mm(d.brace_long_edge)} × ${mm(d.brace_width)}`],
           ]
         : data.object_type === "sail_cutout"
         ? [

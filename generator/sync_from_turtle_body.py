@@ -52,7 +52,7 @@ DEFAULT_UPSTREAMS = (
 VENDOR = HERE / "turtle_body"                     # where the copies land
 
 PARAMS_SRC = "build/params.json"
-BUNDLE_SRC_DIR = "scads_v1.1"   # Turtle v1.1 (turtle_body main since 2026-12-01); was "scads_v1"
+BUNDLE_SRC_DIR = "scads_v1.2"   # Turtle v1.2 (turtle_body main since 2026-12-10); "scads_v1.1" before, "scads_v1" before that
 BUNDLES = (
     "Turtle_Core_Ecojoiner.scad",
     "Turtle_Rear_Fin.scad",
@@ -61,7 +61,7 @@ BUNDLES = (
     "Turtle_Head_Fin.scad",          # turtle_body v5.8.0+; head_fin_generator.py builds from it
     # Control tower (3D-printed, turtle_body v7.1.0+): objects/control_tower.py
     # writes builder-specific copies of these for /turtles/generate_control_tower.
-    "Control_Tower_Cage.scad",
+    "Hugger.scad",                   # turtle_body v8.0.0: replaces the retired control cage
     "Control_Tower_Cap.scad",
     "control_tower.scad",            # the bottom plug is its part="plug"
     "Control_Board.scad",
