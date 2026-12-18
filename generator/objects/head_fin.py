@@ -339,66 +339,71 @@ def _fin_edges_with_gaps(inputs: HeadFinInputs, d: HeadFinDerived):
     return edges
 
 
-def _slat_annotations(inputs: HeadFinInputs, d: HeadFinDerived, _tx=_EN):
+def _slat_annotations(inputs: HeadFinInputs, d: HeadFinDerived, pt: float, _tx=_EN):
+    """`pt` = mm per sheet point: dimension offsets are set in points, so they
+    clear the text whatever the sheet's scale."""
     hole_x = d.slat_hole_from_front
     lock_x = d.slat_lock_hole_from_front
     hy = d.slat_width / 2
     n_u0, n_v0, n_w, n_h = _slat_notch(d)
     dims = [
-        ((0, d.slat_width + 14), (hole_x, d.slat_width + 14), f"{_ceil_mm(hole_x)}mm",
+        ((0, d.slat_width + 34 * pt), (hole_x, d.slat_width + 34 * pt), f"{_ceil_mm(hole_x)}mm",
          {"ext1": (0, d.slat_width), "ext2": (hole_x, d.slat_width), "rotate_label": True}),
-        ((0, d.slat_width + 6), (lock_x, d.slat_width + 6), f"{_ceil_mm(lock_x)}mm",
+        ((0, d.slat_width + 13 * pt), (lock_x, d.slat_width + 13 * pt), f"{_ceil_mm(lock_x)}mm",
          {"ext1": (0, d.slat_width), "ext2": (lock_x, d.slat_width), "rotate_label": True}),
-        ((n_u0, -6), (d.slat_length, -6), _tx("{v}mm deep", v=_ceil_mm(n_w)),
+        ((n_u0, -10 * pt), (d.slat_length, -10 * pt), _tx("{v}mm deep", v=_ceil_mm(n_w)),
          {"ext1": (n_u0, 0), "ext2": (d.slat_length, 0)}),
         ((hole_x + 10, 0), (hole_x + 10, hy), f"{_ceil_mm(hy)}mm",
          {"ext1": (hole_x, 0), "ext2": (hole_x, hy)}),
     ]
-    side = inputs.slat_hole_diameter / 2 + 12
+    below = inputs.slat_hole_diameter / 2 + 9 * pt     # centred under each hole
     hole_text = f"⌀{_ceil_mm(inputs.slat_hole_diameter)}"
     labels = [
-        ((hole_x, hy - side), _tx("clamp {d}", d=hole_text)),
-        ((lock_x, hy - side), _tx("lock {d}", d=hole_text)),
-        ((n_u0 + n_w / 2, n_v0 + n_h / 2), _tx("{v}mm wide", v=_ceil_mm(n_h))),
+        ((hole_x - below, hy), _tx("clamp {d}", d=hole_text)),
+        ((lock_x - below, hy), _tx("lock {d}", d=hole_text)),
+        ((n_u0 - 8 * pt, n_v0 + n_h / 2), _tx("{v}mm wide", v=_ceil_mm(n_h))),
     ]
     return dims, labels
 
 
-def _fin_annotations(inputs: HeadFinInputs, d: HeadFinDerived, _tx=_EN):
+def _fin_annotations(inputs: HeadFinInputs, d: HeadFinDerived, pt: float, _tx=_EN):
+    """`pt` = mm per sheet point: dimension offsets are set in points, so they
+    clear the text whatever the sheet's scale."""
     upper, lower = _fin_notches(inputs, d)
     W, H = d.fin_width, d.fin_total_height
     dims, labels = [], []
     for nx, ny, nw, nh in (upper, lower):
         # Depth below the slot, width written beside its closed end -- the
         # slot is too short at sheet scale to hold both labels.
-        dims.append(((nx, ny - 9), (nx + nw, ny - 9), _tx("{v}mm deep", v=_ceil_mm(nw)),
+        dims.append(((nx, ny - 15 * pt), (nx + nw, ny - 15 * pt), _tx("{v}mm deep", v=_ceil_mm(nw)),
                      {"ext1": (nx, ny), "ext2": (nx + nw, ny)}))
         labels.append(((nx + nw / 2, ny + nh / 2), _tx("{v}mm wide", v=_ceil_mm(nh))))
     # Slot positions, both measured down from the fin's top edge to the top
     # of each slot (two parallel dimensions off one datum, as the rear fin).
     slot_end = upper[0] + upper[2] + 18      # clear of the "wide" labels
-    for x_off, (nx, ny, nw, nh) in ((8, upper), (22, lower)):
+    for x_off, (nx, ny, nw, nh) in ((20 * pt, upper), (42 * pt, lower)):
         top = ny + nh
         dims.append(((W + x_off, top), (W + x_off, H), f"{_ceil_mm(H - top)}mm",
                      {"ext1": (slot_end, top), "ext2": (slot_end, H), "rotate_label": True}))
     # Top edge: how far the fin runs forward before the raked edge starts.
-    dims.append(((0, H + 8), (d.heel_x, H + 8), f"{_ceil_mm(d.heel_x)}mm",
+    dims.append(((0, H + 9 * pt), (d.heel_x, H + 9 * pt), f"{_ceil_mm(d.heel_x)}mm",
                  {"ext1": (0, H), "ext2": (d.heel_x, H)}))
     # Front edge: 45-degree cut height, then the flat nose above it.
-    dims.append(((W + 8, 0), (W + 8, d.drop), f"{_ceil_mm(d.drop)}mm",
+    dims.append(((W + 20 * pt, 0), (W + 20 * pt, d.drop), f"{_ceil_mm(d.drop)}mm",
                  {"ext1": (W - d.setback, 0), "ext2": (W, d.drop), "rotate_label": True}))
-    dims.append(((W + 8, d.drop), (W + 8, d.drop + d.toe_h), _tx("{v}mm flat", v=_ceil_mm(d.toe_h)),
+    dims.append(((W + 20 * pt, d.drop), (W + 20 * pt, d.drop + d.toe_h), _tx("{v}mm flat", v=_ceil_mm(d.toe_h)),
                  {"ext1": (W, d.drop), "ext2": (W, d.drop + d.toe_h), "rotate_label": True}))
     # Bottom edge: where the 45-degree cut starts, from the front corner.
-    dims.append(((W - d.setback, -8), (W, -8), f"{_ceil_mm(d.setback)}mm",
+    dims.append(((W - d.setback, -15 * pt), (W, -15 * pt), f"{_ceil_mm(d.setback)}mm",
                  {"ext1": (W - d.setback, 0), "ext2": (W, 0)}))
     labels.append(((W - d.setback / 2 - 6, d.drop / 2 + 6), "45°"))
     return dims, labels
 
 
 def write_pdf(path: Path, inputs: HeadFinInputs, d: HeadFinDerived, *, font_dir: Optional[Path] = None) -> None:
-    """One-page Letter carpenter reference: the slat (rotated 90 degrees to use
-    the page height) and the fin, at one shared scale, plus input/derived boxes."""
+    """One-page Letter carpenter reference. The slat stands on end and fills the
+    page height; the fin, at the same scale, fills the column to its right, with
+    the input/derived boxes under it."""
     if canvas is None:
         raise RuntimeError("ReportLab is not installed. Install with: pip install reportlab")
     title_font, body_font, symbol_font = _register_fonts(font_dir)
@@ -422,13 +427,29 @@ def write_pdf(path: Path, inputs: HeadFinInputs, d: HeadFinDerived, *, font_dir:
 
     draw_left, draw_right = margin, page_w - margin
     draw_top = title_y - 44
-    draw_bottom = 40
     diagram_top = draw_top - 34     # room for the fin's top-edge dimension under the part titles
-    avail_h = diagram_top - draw_bottom - 26
-    col_left_pad, col_right_pad, col_gap = 40, 34, 16
+    box_bottom = 30                 # clear of the licence line
+    slat_bottom = 56                # room for the slat's width dimension
+    dim_size, overall_size = 7, 8
+    # Room for dimensions (points): left and right of each part, and under the fin.
+    slat_pad_l, slat_pad_r = 68, 54
+    fin_pad_l, fin_pad_r, fin_pad_b = 28, 46, 50
+    box_gap, box_title, box_body, box_leading = 10, 10, 8.5, 12
+    box_h = 5 + box_title + 11 + 5 * box_leading + 10
 
-    slat_dims, slat_labels = _slat_annotations(inputs, d, _tx)
-    fin_dims, fin_labels = _fin_annotations(inputs, d, _tx)
+    # One scale for both parts: the slat fills the page height, unless the fin
+    # above its boxes (side by side at worst) or the page width runs out first.
+    scale = min(
+        (diagram_top - slat_bottom) / d.slat_length,
+        (diagram_top - fin_pad_b - box_h - box_bottom) / d.fin_total_height,
+        (draw_right - draw_left - slat_pad_l - slat_pad_r - fin_pad_l - fin_pad_r)
+        / (d.slat_width + d.fin_width),
+    )
+    # A long slat shrinks the fin's slots: keep "24mm deep" inside them.
+    dim_size = min(dim_size, dim_size * d.joint_meet_x * scale / 40)
+
+    slat_dims, slat_labels = _slat_annotations(inputs, d, 1 / scale, _tx)
+    fin_dims, fin_labels = _fin_annotations(inputs, d, 1 / scale, _tx)
     notch = _slat_notch(d)
     parts_raw = [
         {
@@ -474,30 +495,29 @@ def write_pdf(path: Path, inputs: HeadFinInputs, d: HeadFinDerived, *, font_dir:
         }
 
     parts = [prepare(p) for p in parts_raw]
-    box_w = 190
-    scale = min(avail_h / p["eff_h"] for p in parts)
-    fixed = len(parts) * (col_left_pad + col_right_pad) + len(parts) * col_gap + box_w
-    if sum(p["eff_w"] for p in parts) * scale + fixed > draw_right - draw_left:
-        scale = (draw_right - draw_left - fixed) / sum(p["eff_w"] for p in parts)
+    # The fin is centred, with its dimensions, in the column beside the slat.
+    col_x = draw_left + slat_pad_l + d.slat_width * scale + slat_pad_r
+    col_w = draw_right - col_x
+    fin_x = col_x + fin_pad_l + (col_w - fin_pad_l - fin_pad_r - d.fin_width * scale) / 2
 
-    cursor = draw_left
-    for part in parts:
-        ox = cursor + col_left_pad
+    for part, ox, overall_x, overall_y in (
+        (parts[0], draw_left + slat_pad_l, -54, -16),
+        (parts[1], fin_x, -12, -32),
+    ):
         oy = diagram_top - part["eff_h"] * scale
-        c.setFont(title_font, 9)
+        c.setFont(title_font, 11)
         c.setFillColor(colors.HexColor("#222222"))
         c.drawString(ox, draw_top - 10, part["name"])
-        _draw_edges(c, part["edges"], ox, oy, scale, stroke_color=colors.HexColor("#333333"), line_width=0.8)
         for wall in part["notches"]:
             _draw_open_path(c, wall, ox, oy, scale, stroke_color=colors.HexColor("#999999"), line_width=0.5)
         for cx, cy, dia in part["circles"]:
             c.setStrokeColor(colors.HexColor("#999999"))
             c.setLineWidth(0.5)
             c.circle(ox + cx * scale, oy + cy * scale, (dia / 2) * scale, stroke=1, fill=0)
-        _draw_dimension_line(c, ox, oy - 16, ox + part["eff_w"] * scale, oy - 16,
-                             f"{_ceil_mm(part['eff_w'])}mm", font=body_font, size=6.5, offset=-15)
-        _draw_dimension_line(c, ox - 10, oy, ox - 10, oy + part["eff_h"] * scale,
-                             f"{_ceil_mm(part['eff_h'])}mm", font=body_font, size=6.5, label_side="left")
+        _draw_dimension_line(c, ox, oy + overall_y, ox + part["eff_w"] * scale, oy + overall_y,
+                             f"{_ceil_mm(part['eff_w'])}mm", font=body_font, size=overall_size, offset=-16)
+        _draw_dimension_line(c, ox + overall_x, oy, ox + overall_x, oy + part["eff_h"] * scale,
+                             f"{_ceil_mm(part['eff_h'])}mm", font=body_font, size=overall_size, offset=-4, rotate_label=True)
         for p1, p2, text, kwargs in part["dims"]:
             line_kwargs = {**kwargs}
             for key in ("ext1", "ext2"):
@@ -505,12 +525,13 @@ def write_pdf(path: Path, inputs: HeadFinInputs, d: HeadFinDerived, *, font_dir:
                     ex, ey = line_kwargs[key]
                     line_kwargs[key] = (ox + ex * scale, oy + ey * scale)
             _draw_dimension_line(c, ox + p1[0] * scale, oy + p1[1] * scale, ox + p2[0] * scale, oy + p2[1] * scale,
-                                 text, font=body_font, size=5.5, **line_kwargs)
+                                 text, font=body_font, size=dim_size, **line_kwargs)
+        # After the dimensions: their grey witness lines run along some cut edges.
+        _draw_edges(c, part["edges"], ox, oy, scale, stroke_color=colors.HexColor("#333333"), line_width=0.8)
         for p, text in part["labels"]:
-            c.setFont(symbol_font if ("⌀" in text or "°" in text) else body_font, 5.5)
+            c.setFont(symbol_font if ("⌀" in text or "°" in text) else body_font, dim_size)
             c.setFillColor(colors.HexColor("#333333"))
             c.drawCentredString(ox + p[0] * scale, oy + p[1] * scale - 2, text)
-        cursor += part["eff_w"] * scale + col_left_pad + col_right_pad + col_gap
 
     input_lines = [
         _tx("Wood thickness: {v}mm", v=_ceil_mm(inputs.wood_thickness)),
@@ -528,12 +549,18 @@ def write_pdf(path: Path, inputs: HeadFinInputs, d: HeadFinDerived, *, font_dir:
         _tx("Clamp hole from slat front: {v}mm", v=_ceil_mm(d.slat_hole_from_front)),
         _tx("Collar lock from slat front: {v}mm", v=_ceil_mm(d.slat_lock_hole_from_front)),
     ]
-    box_h, box_gap = 92, 10
-    box_x = draw_right - box_w
-    _rounded_rect_text(c, box_x, draw_bottom + box_h + box_gap, box_w, box_h, _tx("Input variables"),
-                       input_lines, title_font, body_font)
-    _rounded_rect_text(c, box_x, draw_bottom, box_w, box_h, _tx("Derived dimensions"),
-                       derived_lines, title_font, body_font)
+    # Boxes under the fin: stacked when there's height for both, else side by side.
+    room = diagram_top - d.fin_total_height * scale - fin_pad_b - box_bottom
+    if room >= 2 * box_h + box_gap:
+        box_w, inputs_xy, derived_xy = col_w, (col_x, box_bottom + box_h + box_gap), (col_x, box_bottom)
+    else:
+        box_w = (col_w - box_gap) / 2
+        inputs_xy, derived_xy = (col_x, box_bottom), (col_x + box_w + box_gap, box_bottom)
+        box_body = 7
+    for (bx, by), heading, lines in ((inputs_xy, _tx("Input variables"), input_lines),
+                                     (derived_xy, _tx("Derived dimensions"), derived_lines)):
+        _rounded_rect_text(c, bx, by, box_w, box_h, heading, lines, title_font, body_font,
+                           title_size=box_title, body_size=box_body, leading=box_leading)
 
     c.setFont(body_font, 6)
     c.setFillColor(colors.HexColor("#555555"))

@@ -659,10 +659,12 @@ def _solar_edges_with_gaps(inputs: BackFinInputs, d: BackFinDerived):
 # local (pre-rotation) coordinates: `dims` are (p1, p2, text, kwargs) fed to
 # _draw_dimension_line() (kwargs may include ext1/ext2 witness points,
 # rotate_label, label_side), `labels` are (point, text) pairs drawn as plain
-# centered text (e.g. a hole's diameter, written on the hole itself).
+# centered text (e.g. a slot's width, written on the slot itself). `pt` is mm
+# per sheet point: offsets are set in points, so they clear the text whatever
+# the sheet's scale.
 # ---------------------------------------------------------------------------
 
-def _shaft_annotations(inputs: BackFinInputs, d: BackFinDerived, _tx=_EN):
+def _shaft_annotations(inputs: BackFinInputs, d: BackFinDerived, pt: float, _tx=_EN):
     hole_x = d.shaft_hole_from_front
     lock_x = d.shaft_lock_hole_from_front
     hole_y = inputs.shaft_width / 2
@@ -673,18 +675,18 @@ def _shaft_annotations(inputs: BackFinInputs, d: BackFinDerived, _tx=_EN):
     dims = [
         # Clamp + collar-lock hole positions, measured from the shaft's front edge.
         (
-            (0, inputs.shaft_width + 14), (hole_x, inputs.shaft_width + 14),
+            (0, inputs.shaft_width + 34 * pt), (hole_x, inputs.shaft_width + 34 * pt),
             f"{_ceil_mm(hole_x)}mm",
             {"ext1": (0, inputs.shaft_width), "ext2": (hole_x, inputs.shaft_width), "rotate_label": True},
         ),
         (
-            (0, inputs.shaft_width + 6), (lock_x, inputs.shaft_width + 6),
+            (0, inputs.shaft_width + 13 * pt), (lock_x, inputs.shaft_width + 13 * pt),
             f"{_ceil_mm(lock_x)}mm",
             {"ext1": (0, inputs.shaft_width), "ext2": (lock_x, inputs.shaft_width), "rotate_label": True},
         ),
         # How far the rear half-lap notch reaches in from the back edge.
         (
-            (n_u0, -6), (d.shaft_length, -6),
+            (n_u0, -10 * pt), (d.shaft_length, -10 * pt),
             _tx("{v}mm deep", v=_ceil_mm(n_w)), {"ext1": (n_u0, 0), "ext2": (d.shaft_length, 0)},
         ),
         # Both holes are centred across the shaft's width.
@@ -694,19 +696,19 @@ def _shaft_annotations(inputs: BackFinInputs, d: BackFinDerived, _tx=_EN):
             {"ext1": (hole_x, 0), "ext2": (hole_x, hole_y)},
         ),
     ]
-    # Hole size written BESIDE each hole (not on it), with the ⌀ symbol
+    # Hole size written UNDER each hole (not on it), with the ⌀ symbol
     # (drawn in the symbol font; the body font has no ⌀ glyph).
-    side = inputs.shaft_hole_diameter / 2 + 12
+    below = inputs.shaft_hole_diameter / 2 + 9 * pt
     hole_text = f"⌀{_ceil_mm(inputs.shaft_hole_diameter)}"
     labels = [
-        ((hole_x, hole_y - side), _tx("clamp {d}", d=hole_text)),
-        ((lock_x, hole_y - side), _tx("lock {d}", d=hole_text)),
-        ((n_u0 + n_w / 2, n_v0 + n_h / 2), _tx("{v}mm wide", v=_ceil_mm(n_h))),
+        ((hole_x - below, hole_y), _tx("clamp {d}", d=hole_text)),
+        ((lock_x - below, hole_y), _tx("lock {d}", d=hole_text)),
+        ((n_u0 - 8 * pt, n_v0 + n_h / 2), _tx("{v}mm wide", v=_ceil_mm(n_h))),
     ]
     return dims, labels
 
 
-def _fin_annotations(inputs: BackFinInputs, d: BackFinDerived, _tx=_EN):
+def _fin_annotations(inputs: BackFinInputs, d: BackFinDerived, pt: float, _tx=_EN):
     upper, lower, solar = _fin_notches(inputs, d)
     dims = []
     labels = []
@@ -715,7 +717,7 @@ def _fin_annotations(inputs: BackFinInputs, d: BackFinDerived, _tx=_EN):
     # Existing callout: how deep each slot reaches into the fin.
     for nx, ny, nw, nh in (upper, lower):
         dims.append((
-            (nx, ny - 6), (nx + nw, ny - 6),
+            (nx, ny - 15 * pt), (nx + nw, ny - 15 * pt),
             _tx("{v}mm deep", v=_ceil_mm(nw)), {"ext1": (nx, ny), "ext2": (nx + nw, ny)},
         ))
         # The slot's opening (the "slot space") written on the slot itself.
@@ -726,7 +728,7 @@ def _fin_annotations(inputs: BackFinInputs, d: BackFinDerived, _tx=_EN):
     # rear (right) edge - the flat run a carpenter cuts after the angled
     # cut, not the angled cut's own length.
     dims.append((
-        (d.fin_diagonal_run, -8), (d.fin_width, -8),
+        (d.fin_diagonal_run, -15 * pt), (d.fin_width, -15 * pt),
         f"{_ceil_mm(d.fin_width - d.fin_diagonal_run)}mm",
         {"ext1": (d.fin_diagonal_run, 0), "ext2": (d.fin_width, 0)},
     ))
@@ -736,60 +738,46 @@ def _fin_annotations(inputs: BackFinInputs, d: BackFinDerived, _tx=_EN):
     # corner) down to the *top* of each slot (not its centreline - the top
     # edge is the reference a carpenter actually marks from). Two parallel
     # dimensions off the same datum rather than a chain, so no arrowheads
-    # collide. Drawn just inboard of the slot ends so the witness lines
-    # clear the overall-height dimension on the far left of the part.
-    slot_end = max(upper[0] + upper[2], lower[0] + lower[2])
+    # collide. The fin's overall (front) height is drawn outside both.
     lower_top = lower[1] + lower[3]
     upper_top = upper[1] + upper[3]
     # The top edge slopes (panel tilt), so slot heights are measured down
     # from the FRONT top corner, the edge the slots are cut in from.
     top0 = d.fin_top_front
     dims.append((
-        (-14, upper_top), (-14, top0),
+        (-14 * pt, upper_top), (-14 * pt, top0),
         f"{_ceil_mm(top0 - upper_top)}mm",
         {"ext1": (0, upper_top), "ext2": (0, top0), "rotate_label": True, "label_side": "left"},
     ))
-    # x offset kept clear of the solar slot's own "mm deep" dimension line
-    # (anchored at solar_dim_x below) - both are long vertical lines running
-    # up to fin_height, and if they land within a label-width of each other
-    # the solar slot's rotated label gets struck through by this line.
-    solar_dim_x = d.fin_width + 36  # third external dimension, clear of ruler labels
-    lower_dim_x = d.fin_width + 22  # outside the engraving column
     dims.append((
-        (-24, lower_top), (-24, top0),
+        (-36 * pt, lower_top), (-36 * pt, top0),
         f"{_ceil_mm(top0 - lower_top)}mm",
         {"ext1": (0, lower_top), "ext2": (0, top0), "rotate_label": True, "label_side": "left"},
     ))
-    # Fin top: front and rear heights (the cut follows the tilted panel).
+    # Rear height (the top follows the tilted panel). The front height is the
+    # overall dimension write_pdf() draws on the left.
     dims.append((
-        (d.fin_width + 8, 0), (d.fin_width + 8, d.fin_top_rear),
+        (d.fin_width + 20 * pt, 0), (d.fin_width + 20 * pt, d.fin_top_rear),
         f"{_ceil_mm(d.fin_top_rear)}mm",
         {"ext1": (d.fin_width, 0), "ext2": (d.fin_width, d.fin_top_rear), "rotate_label": True},
     ))
-    if d.fin_top_front > d.fin_top_rear:
-        # the front is the taller edge (rear-low panel, v7.13.0): give its
-        # height too, outside the two slot dimensions on the left
-        dims.append((
-            (-34, 0), (-34, d.fin_top_front),
-            f"{_ceil_mm(d.fin_top_front)}mm",
-            {"ext1": (0, 0), "ext2": (0, d.fin_top_front), "rotate_label": True, "label_side": "left"},
-        ))
-    labels.append(((d.fin_width / 2, _fin_top(d, d.fin_width / 2) - 8),
+    # In the wood in front of the solar slot, under the lower end of its slope.
+    labels.append(((solar[0] / 2, min(_fin_top(d, 0), _fin_top(d, solar[0])) - 12 * pt),
                    _tx("top slopes {a} deg", a=f"{SOLAR_PANEL_TILT:g}")))
 
     # --- Solar-panel-holder slot, cut in from the fin's top edge ---
     nx, ny, nw, nh = solar
-    # How far down into the fin it reaches - dimensioned on the slot's left,
-    # into solid material, to keep clear of the crowded rear corner.
+    # How far down into the fin it reaches - dimensioned outside
+    # the fin's rear height.
     dims.append((
-        (solar_dim_x, ny), (solar_dim_x, ny + nh),
+        (d.fin_width + 42 * pt, ny), (d.fin_width + 42 * pt, ny + nh),
         _tx("{v}mm deep", v=_ceil_mm(nh)),
         {"ext1": (nx, ny), "ext2": (nx, ny + nh), "rotate_label": True},
     ))
     # Where it sits along the top edge: distance in from the fin's rear
     # (right) edge.
     dims.append((
-        (nx, ny - 10), (d.fin_width, ny - 10),
+        (nx, ny - 15 * pt), (d.fin_width, ny - 15 * pt),
         _tx("{v}mm from rear", v=_ceil_mm(d.fin_width - nx)),
         {"ext1": (nx, ny), "ext2": (d.fin_width, ny)},
     ))
@@ -799,24 +787,24 @@ def _fin_annotations(inputs: BackFinInputs, d: BackFinDerived, _tx=_EN):
     return dims, labels
 
 
-def _solar_annotations(inputs: BackFinInputs, d: BackFinDerived, _tx=_EN):
+def _solar_annotations(inputs: BackFinInputs, d: BackFinDerived, pt: float, _tx=_EN):
     nx, _, nw, nh = _solar_slot(inputs, d)
     L, f = d.solar_holder_length, d.stem_half
     zt, Ht = d.solar_holder_height - d.band_h, _solar_cut_h(d)
     m = L / 2
     dims = [
         # Slot depth, up from the stem's bottom edge.
-        ((nx + nw + 4, 0), (nx + nw + 4, nh), _tx("{v}mm deep", v=_ceil_mm(nh)),
+        ((nx + nw + 8 * pt, 0), (nx + nw + 8 * pt, nh), _tx("{v}mm deep", v=_ceil_mm(nh)),
          {"ext1": (nx + nw, 0), "ext2": (nx + nw, nh), "rotate_label": True}),
         # Stem width (centred).
-        ((m - f, -7), (m + f, -7), f"{_ceil_mm(2 * f)}mm", {"ext1": (m - f, 0), "ext2": (m + f, 0)}),
-        # Band depth under the panel, down from the top.
-        ((m + f + 14, zt), (m + f + 14, Ht), f"{_ceil_mm(Ht - zt)}mm", {"rotate_label": True}),
+        ((m - f, -14 * pt), (m + f, -14 * pt), f"{_ceil_mm(2 * f)}mm", {"ext1": (m - f, 0), "ext2": (m + f, 0)}),
+        # Band depth under the panel, down from the top (clear of the slot).
+        ((m, zt), (m, Ht), f"{_ceil_mm(Ht - zt)}mm", {"rotate_label": True}),
         # 45-degree band-end cut, along the band underside.
-        ((L - d.end_cut, zt - 6), (L, zt - 6), f"{_ceil_mm(d.end_cut)}mm",
+        ((L - d.end_cut, zt - 12 * pt), (L, zt - 12 * pt), f"{_ceil_mm(d.end_cut)}mm",
          {"ext1": (L - d.end_cut, zt), "ext2": (L, zt)}),
     ]
-    labels = [((nx + nw / 2, min(nh, 14) / 2), _tx("{v}mm wide", v=_ceil_mm(nw)))]
+    labels = [((nx + nw / 2, nh / 2), _tx("{v}mm wide", v=_ceil_mm(nw)))]
     hidden = [((hx, y0), (hx, y1)) for hx, y0, y1 in _solar_pilots(d)]
     return dims, labels, hidden, _solar_notes(d, _tx)
 
@@ -844,15 +832,15 @@ def _draw_solar_side_view(c, inputs: BackFinInputs, d: BackFinDerived, x0: float
     ys = [on_plane(u, v)[1] for u in (-stub, stub) for v in (lift, lift + pt)] + [0.0]
     w_mm, h_mm = max(xs) - min(xs), max(ys) - min(ys)
 
-    title_h, below_h = 22, 52                        # title above; dims + caption below
-    s = min((col_w - 90) / w_mm, (top_y - bottom_y - title_h - below_h) / h_mm, 3.0)
+    title_h, below_h = 30, 56                        # title above; dims + caption below
+    s = min((col_w - 90) / w_mm, (top_y - bottom_y - title_h - below_h) / h_mm, 4.0)
     ox = x0 + col_w / 2 - (min(xs) + w_mm / 2) * s   # x = 0 is the board centre
     oy = top_y - title_h - max(ys) * s
 
     def P(p):
         return ox + p[0] * s, oy + p[1] * s
 
-    c.setFont(title_font, 9)
+    c.setFont(title_font, 11)
     c.setFillColor(colors.HexColor("#222222"))
     c.drawString(x0 + 4, top_y - 10, _tx("Solar Panel Holder - side view"))
 
@@ -901,7 +889,7 @@ def _draw_solar_side_view(c, inputs: BackFinInputs, d: BackFinDerived, x0: float
         c.arc(fx - r, fy - r, fx + r, fy + r, 180 - SOLAR_PANEL_TILT, SOLAR_PANEL_TILT)
     else:
         c.arc(fx - r, fy - r, fx + r, fy + r, 0, SOLAR_PANEL_TILT)
-    c.setFont(body_font, 6.5)
+    c.setFont(body_font, 8)
     c.setFillColor(colors.HexColor("#333333"))
     if rear_low:
         c.drawString(fx + 14, fy - 10, f"{SOLAR_PANEL_TILT:g}°")
@@ -913,21 +901,21 @@ def _draw_solar_side_view(c, inputs: BackFinInputs, d: BackFinDerived, x0: float
     x_l, x_r = P((-t / 2, 0))[0], P((t / 2, 0))[0]
     y0 = P((0, 0))[1]
     yl, yr = P((-t / 2, hf))[1], P((t / 2, hr))[1]
-    _draw_dimension_line(c, x_l - 10, y0, x_l - 10, yl, f"{_ceil_mm(hf)}mm", font=body_font, size=5.5,
+    _draw_dimension_line(c, x_l - 10, y0, x_l - 10, yl, f"{_ceil_mm(hf)}mm", font=body_font, size=7,
                          label_side="left", ext1=(x_l, y0), ext2=(x_l, yl))
-    _draw_dimension_line(c, x_r + 10, y0, x_r + 10, yr, f"{_ceil_mm(hr)}mm", font=body_font, size=5.5,
+    _draw_dimension_line(c, x_r + 10, y0, x_r + 10, yr, f"{_ceil_mm(hr)}mm", font=body_font, size=7,
                          ext1=(x_r, y0), ext2=(x_r, yr))
     y_lo, y_hi = min(yl, yr), max(yl, yr)
     if rear_low:
-        _draw_dimension_line(c, x_l - 30, y_lo, x_l - 30, y_hi, f"{rise:.1f}mm", font=body_font, size=5.5,
+        _draw_dimension_line(c, x_l - 30, y_lo, x_l - 30, y_hi, f"{rise:.1f}mm", font=body_font, size=7,
                              label_side="left", ext1=(x_r, y_lo), ext2=(x_l, y_hi))
     else:
-        _draw_dimension_line(c, x_r + 30, y_lo, x_r + 30, y_hi, f"{rise:.1f}mm", font=body_font, size=5.5,
+        _draw_dimension_line(c, x_r + 30, y_lo, x_r + 30, y_hi, f"{rise:.1f}mm", font=body_font, size=7,
                              ext1=(x_l, y_lo), ext2=(x_r, y_hi))
     # Board thickness.
-    _draw_dimension_line(c, x_l, y0 - 10, x_r, y0 - 10, f"{_ceil_mm(t)}mm", font=body_font, size=5.5, offset=-12,
+    _draw_dimension_line(c, x_l, y0 - 10, x_r, y0 - 10, f"{_ceil_mm(t)}mm", font=body_font, size=7, offset=-15,
                          ext1=(x_l, y0), ext2=(x_r, y0))
-    c.setFont(body_font, 5.5)
+    c.setFont(body_font, 7)
     c.setFillColor(colors.HexColor("#555555"))
     c.drawRightString(x_l - 14, y0 + 3, _tx("front"))
     c.drawString(x_r + 14, y0 + 3, _tx("rear"))
@@ -938,18 +926,19 @@ def _draw_solar_side_view(c, inputs: BackFinInputs, d: BackFinDerived, x0: float
     for line in (_tx("Top surface cut at {a} deg so the panel sits flat on it,", a=f"{SOLAR_PANEL_TILT:g}"),
                  (_tx("low on the rear face, away from the body. Pilots run square to it.") if rear_low
                   else _tx("low on the front (body) face. Pilots run square to it."))):
+        c.setFont(body_font, min(7.5, 7.5 * (col_w - 4) / c.stringWidth(line, body_font, 7.5)))
         c.drawString(x0 + 4, cy, line)
-        cy -= 6.5
+        cy -= 10
 
 
 def write_pdf(path: Path, inputs: BackFinInputs, d: BackFinDerived, *, font_dir: Optional[Path] = None) -> None:
-    """One-page Letter portrait carpenter reference for the fin's 5 parts.
+    """Two-page Letter portrait carpenter reference.
 
-    The Bottle Holder Shaft and Solar Panel Holder are long, thin parts, so
-    they're rotated 90 degrees for this reference drawing (their SVG/DXF
-    exports are unrotated) to make use of the page's full vertical space.
-    All three parts share one scale so they stay size-comparable to each
-    other. Text is localised through generator/pdf_i18n.py (en/id/tr).
+    Page 1: the Bottle Holder Shaft (turned on end) and the Rear Fin side by
+    side at one shared scale, the taller filling the page height. Page 2: the
+    Solar Panel Holder and its side view, each at its own scale, over
+    the input/derived boxes. All three parts at full height don't fit across
+    one page. Text is localised through generator/pdf_i18n.py (en/id/tr).
     """
     if canvas is None:
         raise RuntimeError("ReportLab is not installed. Install with: pip install reportlab")
@@ -965,40 +954,48 @@ def write_pdf(path: Path, inputs: BackFinInputs, d: BackFinDerived, *, font_dir:
 
     margin = 28
     title_y = page_h - 34
-    c.setFont(title_font, 20)
-    c.setFillColor(colors.HexColor("#111111"))
-    c.drawString(margin, title_y, _tx("Flatpack Back Fin v{version}", version=DESIGN_VERSION))
-    c.setFont(body_font, 9)
-    c.setFillColor(colors.HexColor("#555555"))
-    c.drawString(margin, title_y - 16, _tx("Reference sheet only - the SVG/DXF exports are the 1:1 cut files."))
-
-    # Drawing area: 3 columns sharing the page's full width, each part
-    # scaled identically (see the shared `scale` computed below) so the
-    # parts stay size-comparable to each other. Diagrams hang from a
-    # shared top line rather than a shared baseline, since the smallest
-    # part (the solar panel holder, rightmost) then leaves open space at
-    # the bottom of its own column for the input/derived-dimension boxes.
-    # No ruler on the reference sheet (the engraving stays in the SVG/DXF/SCAD
-    # exports); it only cluttered the fin drawing.
-
-    draw_left = margin
-    draw_right = page_w - margin
+    draw_left, draw_right = margin, page_w - margin
     draw_top = title_y - 44
-    draw_bottom = 40
     diagram_top = draw_top - 20
-    dim_line_reserve = 26  # room below each shape for its width dimension line
-    avail_h = diagram_top - draw_bottom - dim_line_reserve
+    overall_size = 8
 
-    # Column padding: fixed space reserved to the left of each drawing (for
-    # its vertical dimension line + label) and a small gap to the right,
-    # before the next column starts.
-    col_left_pad = 40
-    col_right_pad = 34  # room for fin dimensions outside the ruler column
-    col_gap = 16
+    def page_frame(subtitle):
+        c.setFont(title_font, 20)
+        c.setFillColor(colors.HexColor("#111111"))
+        c.drawString(margin, title_y, _tx("Flatpack Back Fin v{version}", version=DESIGN_VERSION))
+        c.setFont(body_font, 9)
+        c.setFillColor(colors.HexColor("#555555"))
+        c.drawString(margin, title_y - 16, subtitle)
+        c.setFont(body_font, 6)
+        c.drawString(margin, 16, _tx("CERN-OHL-S-2.0. Design version {version}. https://hopeturtles.org/turtles/generate", version=DESIGN_VERSION))
 
-    shaft_dims, shaft_labels = _shaft_annotations(inputs, d, _tx)
-    fin_dims, fin_labels = _fin_annotations(inputs, d, _tx)
-    solar_dims, solar_labels, solar_hidden, solar_notes = _solar_annotations(inputs, d, _tx)
+    # Page 1 scale: the shaft or the fin fills the page height, unless the two
+    # are too wide together. Pads (points) hold each part's dimensions.
+    # No ruler on the sheet; the engraving stays in the SVG/DXF/SCAD exports.
+    shaft_pad_l, shaft_pad_r, fin_pad_l, fin_pad_r = 68, 60, 76, 48
+    scale = min(
+        (diagram_top - 56) / d.shaft_length,        # 56 / 70: width dimensions over the licence line
+        (diagram_top - 70) / d.fin_height,
+        (draw_right - draw_left - shaft_pad_l - shaft_pad_r - fin_pad_l - fin_pad_r)
+        / (inputs.shaft_width + d.fin_width),
+    )
+    dim_size = min(7, 7 * inputs.wood_thickness * scale / 21)     # "12mm" fits in a slot
+
+    # Page 2 scale: the solar holder fills the left column above its notes and the boxes.
+    box_title, box_body, box_leading, box_bottom = 10, 8, 11, 30
+    box_h = 5 + box_title + 11 + 7 * box_leading + 8
+    solar_col_w, solar_pad_l, solar_pad_r = 300, 30, 52
+    notes_size, notes_leading = 7.5, 11
+    notes_h = len(_solar_notes(d, _tx)) * notes_leading
+    body_bottom = box_bottom + box_h + 16
+    solar_scale = min(
+        (diagram_top - body_bottom - notes_h - 42) / d.solar_holder_length,
+        (solar_col_w - solar_pad_l - solar_pad_r) / _solar_cut_h(d),
+    )
+
+    shaft_dims, shaft_labels = _shaft_annotations(inputs, d, 1 / scale, _tx)
+    fin_dims, fin_labels = _fin_annotations(inputs, d, 1 / scale, _tx)
+    solar_dims, solar_labels, solar_hidden, solar_notes = _solar_annotations(inputs, d, 1 / solar_scale, _tx)
 
     parts_raw = [
         {
@@ -1075,119 +1072,74 @@ def write_pdf(path: Path, inputs: BackFinInputs, d: BackFinDerived, *, font_dir:
 
     parts = [prepare(p) for p in parts_raw]
 
-    # Columns: a part flagged "stack" shares the previous part's column and
-    # hangs below it (the two solar holders, v7.3.0). The input/derived boxes
-    # sit in the fin's column, under the fin, which leaves room for both.
-    columns: List[List[dict]] = []
-    for part in parts:
-        if part.get("stack") and columns:
-            columns[-1].append(part)
-        else:
-            columns.append([part])
-    stack_gap = 34          # below one part's width dimension, above the next title
-    notes_h = 7 * 6.5       # room for a stacked part's notes lines
+    def draw_part(part, ox, sc, size, overall_x, overall_y):
+        oy = diagram_top - part["eff_h"] * sc
+        c.setFont(title_font, 11)
+        c.setFillColor(colors.HexColor("#222222"))
+        c.drawString(ox, draw_top - 10, part["name"])
+        for wall in part["notches"]:
+            _draw_open_path(c, wall, ox, oy, sc, stroke_color=colors.HexColor("#999999"), line_width=0.5)
+        for cx, cy, dia in part["circles"]:
+            c.setStrokeColor(colors.HexColor("#999999"))
+            c.setLineWidth(0.5)
+            c.circle(ox + cx * sc, oy + cy * sc, (dia / 2) * sc, stroke=1, fill=0)
+        # Hidden (edge-drilled) holes: dashed.
+        c.setStrokeColor(colors.HexColor("#777777"))
+        c.setLineWidth(0.5)
+        c.setDash(2, 1.5)
+        for (x1, y1), (x2, y2) in part["hidden"]:
+            c.line(ox + x1 * sc, oy + y1 * sc, ox + x2 * sc, oy + y2 * sc)
+        c.setDash()
 
-    def col_h_needed(col, sc):
-        h = sum(p["eff_h"] for p in col) * sc
-        h += (len(col) - 1) * (stack_gap + dim_line_reserve + 20)
-        h += sum(len(p.get("notes", [])) for p in col) * 6.5
-        return h
+        # Overall width (label below its line) and height.
+        _draw_dimension_line(c, ox, oy + overall_y, ox + part["eff_w"] * sc, oy + overall_y,
+                             f"{_ceil_mm(part['eff_w'])}mm", font=body_font, size=overall_size, offset=-16)
+        _draw_dimension_line(c, ox + overall_x, oy, ox + overall_x, oy + part["eff_h"] * sc,
+                             f"{_ceil_mm(part['eff_h'])}mm", font=body_font, size=overall_size, offset=-4,
+                             rotate_label=True)
+        # Slot/cut/hole callouts - see the _*_annotations() helpers.
+        for p1, p2, text, kwargs in part["dims"]:
+            line_kwargs = {**kwargs}
+            for key in ("ext1", "ext2"):
+                if key in line_kwargs:
+                    ex, ey = line_kwargs[key]
+                    line_kwargs[key] = (ox + ex * sc, oy + ey * sc)
+            x1, y1, x2, y2 = (ox + p1[0] * sc, oy + p1[1] * sc, ox + p2[0] * sc, oy + p2[1] * sc)
+            fit = size
+            if abs(x2 - x1) > abs(y2 - y1):         # keep a horizontal label within its own line
+                fit = min(size, size * (abs(x2 - x1) - 3) / c.stringWidth(text, body_font, size))
+            _draw_dimension_line(c, x1, y1, x2, y2, text, font=body_font, size=fit, **line_kwargs)
+        # After the dimensions: their grey witness lines run along some cut edges.
+        _draw_edges(c, part["edges"], ox, oy, sc, stroke_color=colors.HexColor("#333333"), line_width=0.8)
+        for p, text in part["labels"]:
+            c.setFont(symbol_font if "⌀" in text else body_font, size)
+            c.setFillColor(colors.HexColor("#333333"))
+            c.drawCentredString(ox + p[0] * sc, oy + p[1] * sc - 2, text)
+        return oy
 
-    # Scale: the tallest column fills the available height (the shaft, in
-    # practice); a proportional-shrink fallback guards page width.
-    scale = min(
-        (avail_h - (col_h_needed(col, 0))) / sum(p["eff_h"] for p in col)
-        for col in columns
-    )
-    n_cols = len(columns)
-    fixed_overhead = n_cols * (col_left_pad + col_right_pad) + (n_cols - 1) * col_gap
-    avail_total_w = draw_right - draw_left
-    if sum(max(p["eff_w"] for p in col) for col in columns) * scale + fixed_overhead > avail_total_w:
-        scale = (avail_total_w - fixed_overhead) / sum(max(p["eff_w"] for p in col) for col in columns)
+    shaft_part, fin_part, solar_part = parts
 
-    fin_col = None
-    solar_col = None
-    cursor = draw_left
-    for col in columns:
-        cx0 = cursor
-        ox = cx0 + col_left_pad
-        col_w = max(p["eff_w"] for p in col) * scale + col_left_pad + col_right_pad
-        top = draw_top
-        for part in col:
-            oy = top - 20 - part["eff_h"] * scale
+    # --- Page 1: shaft and fin; spare width goes between and around the fin ---
+    page_frame(_tx("Reference sheet only - the SVG/DXF exports are the 1:1 cut files."))
+    col_x = draw_left + shaft_pad_l + inputs.shaft_width * scale + shaft_pad_r
+    spare = draw_right - col_x - fin_pad_l - d.fin_width * scale - fin_pad_r
+    draw_part(shaft_part, draw_left + shaft_pad_l, scale, dim_size, -54, -16)
+    draw_part(fin_part, col_x + fin_pad_l + spare / 2, scale, dim_size, -58, -32)
+    c.showPage()
 
-            c.setFont(title_font, 9)
-            c.setFillColor(colors.HexColor("#222222"))
-            c.drawString(ox, top - 10, part["name"])
-
-            _draw_edges(c, part["edges"], ox, oy, scale, stroke_color=colors.HexColor("#333333"), line_width=0.8)
-
-            for wall in part["notches"]:
-                _draw_open_path(c, wall, ox, oy, scale, stroke_color=colors.HexColor("#999999"), line_width=0.5)
-            for cx, cy, dia in part["circles"]:
-                r = (dia / 2) * scale
-                c.setStrokeColor(colors.HexColor("#999999"))
-                c.setLineWidth(0.5)
-                c.circle(ox + cx * scale, oy + cy * scale, r, stroke=1, fill=0)
-            # Hidden (edge-drilled) holes: dashed.
-            if part.get("hidden"):
-                c.setStrokeColor(colors.HexColor("#777777"))
-                c.setLineWidth(0.5)
-                c.setDash(2, 1.5)
-                for (x1, y1), (x2, y2) in part["hidden"]:
-                    c.line(ox + x1 * scale, oy + y1 * scale, ox + x2 * scale, oy + y2 * scale)
-                c.setDash()
-
-            # Overall width: label BELOW its line (offset), so it can't collide
-            # with a part's own bottom-edge callout just above (e.g. the fin's
-            # flat-run dimension).
-            _draw_dimension_line(
-                c, ox, oy - 16, ox + part["eff_w"] * scale, oy - 16,
-                f"{_ceil_mm(part['eff_w'])}mm", font=body_font, size=6.5, offset=-15,
-            )
-            _draw_dimension_line(
-                c, ox - 10, oy, ox - 10, oy + part["eff_h"] * scale,
-                f"{_ceil_mm(part['eff_h'])}mm", font=body_font, size=6.5, label_side="left",
-            )
-
-            # Slot/cut/hole callouts - see the _*_annotations() helpers.
-            for p1, p2, text, kwargs in part["dims"]:
-                line_kwargs = {**kwargs}
-                if "ext1" in line_kwargs:
-                    ex, ey = line_kwargs["ext1"]
-                    line_kwargs["ext1"] = (ox + ex * scale, oy + ey * scale)
-                if "ext2" in line_kwargs:
-                    ex, ey = line_kwargs["ext2"]
-                    line_kwargs["ext2"] = (ox + ex * scale, oy + ey * scale)
-                _draw_dimension_line(
-                    c, ox + p1[0] * scale, oy + p1[1] * scale, ox + p2[0] * scale, oy + p2[1] * scale,
-                    text, font=body_font, size=5.5, **line_kwargs,
-                )
-            for p, text in part["labels"]:
-                c.setFont(symbol_font if "⌀" in text else body_font, 5.5)
-                c.setFillColor(colors.HexColor("#333333"))
-                c.drawCentredString(ox + p[0] * scale, oy + p[1] * scale - 2, text)
-
-            ny = oy - dim_line_reserve - 14
-            for line in part.get("notes", []):
-                c.setFont(symbol_font if "⌀" in line else body_font, 5.5)
-                c.setFillColor(colors.HexColor("#333333"))
-                c.drawString(cx0 + 4, ny, line)
-                ny -= 6.5
-
-            if part["name"] == _tx("Rear Fin"):
-                fin_col = (cx0, col_w, oy)
-            if part["name"] == _tx("Solar Panel Holder"):
-                solar_col = (cx0, col_w, ny)
-            top = (ny if part.get("notes") else oy - dim_line_reserve) - stack_gap + 20
-
-        cursor += col_w + col_gap
-
-    # Side view of the solar panel holder (its 15-degree top cut), in the
-    # free space under its face view and notes.
-    if solar_col is not None:
-        sx0, scol_w, s_top = solar_col
-        _draw_solar_side_view(c, inputs, d, sx0, scol_w, s_top - 14, draw_bottom, title_font, body_font, _tx)
+    # --- Page 2: solar holder, its side view, and the boxes ---
+    page_frame(_tx("Page 2 - not to the same scale as page 1."))
+    solar_oy = draw_part(solar_part, draw_left + solar_pad_l, solar_scale, 7, -12, -16)
+    ny = solar_oy - 46
+    for line in solar_part["notes"]:
+        font = symbol_font if "⌀" in line else body_font
+        c.setFont(font, min(notes_size, notes_size * solar_col_w / c.stringWidth(line, font, notes_size)))
+        c.setFillColor(colors.HexColor("#333333"))
+        c.drawString(draw_left, ny, line)
+        ny -= notes_leading
+    side_x = draw_left + solar_col_w + 16
+    _draw_solar_side_view(c, inputs, d, side_x, draw_right - side_x, draw_top, body_bottom,
+                          title_font, body_font, _tx)
 
     input_lines = [
         _tx("Wood thickness: {v}mm", v=_ceil_mm(inputs.wood_thickness)),
@@ -1208,22 +1160,11 @@ def write_pdf(path: Path, inputs: BackFinInputs, d: BackFinDerived, *, font_dir:
         _tx("Collar lock from front: {v}mm", v=_ceil_mm(d.shaft_lock_hole_from_front)),
         _tx("Fin top: {a} -> {b}mm (panel tilt {t} deg)", a=_ceil_mm(d.fin_top_front), b=_ceil_mm(d.fin_top_rear), t=f"{SOLAR_PANEL_TILT:g}"),
     ]
-    # Boxes under the rear fin, in its column; stacked if there is height,
-    # otherwise side by side.
-    box_gap = 8
-    fx0, fcol_w, fin_oy = fin_col
-    room = fin_oy - 40 - draw_bottom
-    box_w = fcol_w - 8
-    box_h = min(92, (room - box_gap) / 2)
-    box_x = fx0 + 4
-    derived_box_y = draw_bottom
-    input_box_y = derived_box_y + box_h + box_gap
-    _rounded_rect_text(c, box_x, input_box_y, box_w, box_h, _tx("Input variables"), input_lines, title_font, body_font)
-    _rounded_rect_text(c, box_x, derived_box_y, box_w, box_h, _tx("Derived dimensions"), derived_lines, title_font, body_font)
-
-    c.setFont(body_font, 6)
-    c.setFillColor(colors.HexColor("#555555"))
-    c.drawString(margin, 16, _tx("CERN-OHL-S-2.0. Design version {version}. https://hopeturtles.org/turtles/generate", version=DESIGN_VERSION))
+    box_w = (draw_right - draw_left - 12) / 2
+    for bx, heading, lines in ((draw_left, _tx("Input variables"), input_lines),
+                               (draw_left + box_w + 12, _tx("Derived dimensions"), derived_lines)):
+        _rounded_rect_text(c, bx, box_bottom, box_w, box_h, heading, lines, title_font, body_font,
+                           title_size=box_title, body_size=box_body, leading=box_leading)
 
     c.showPage()
     c.save()

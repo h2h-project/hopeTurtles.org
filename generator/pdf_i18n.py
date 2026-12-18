@@ -43,6 +43,10 @@ STRINGS: Dict[str, Dict[str, str]] = {
         "id": "Hanya lembar referensi - file SVG/DXF adalah file potong skala 1:1.",
         "tr": "Yalnızca referans sayfası - SVG/DXF dosyaları 1:1 kesim dosyalarıdır.",
     },
+    "Page 2 - not to the same scale as page 1.": {
+        "id": "Halaman 2 - skalanya tidak sama dengan halaman 1.",
+        "tr": "Sayfa 2 - ölçeği 1. sayfayla aynı değildir.",
+    },
     "Reference sheet only - the SVG/DXF exports are the 1:1 cut files. Experimental: not yet sea-tested.": {
         "id": "Hanya lembar referensi - file SVG/DXF adalah file potong skala 1:1. Eksperimental: belum diuji di laut.",
         "tr": "Yalnızca referans sayfası - SVG/DXF dosyaları 1:1 kesim dosyalarıdır. Deneysel: henüz denizde denenmedi.",
