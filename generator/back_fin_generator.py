@@ -122,19 +122,24 @@ def lock_from_clamp(p: dict[str, float]) -> float:
     return collar_lock_from_clamp(port_length_mm(p.get("taper_height"), DEFAULT_PORT_ALLOWANCE_MM), p["wood_thickness"])
 
 
+def eco_slat_depth(p: dict[str, float]) -> float:
+    """turtle_body p_eco_slat_depth(): how far shafts / head slats run in from
+    the John's outer end, port length + t (94 at defaults)."""
+    return port_length_mm(p.get("taper_height"), DEFAULT_PORT_ALLOWANCE_MM) + p["wood_thickness"]
+
+
+def shaft_reach(p: dict[str, float]) -> float:
+    """turtle_body p_rear_shaft_reach(): bottle base -> front end (298 at defaults)."""
+    return p["bottle_height"] - p["cap_height"] - port_height(p) + eco_slat_depth(p)
+
+
 def default_shaft_hole_from_front(p: dict[str, float]) -> float:
-    """TB-07: turtle_body's p_rear_shaft_hole_from_front(), simplified.
-
-    p_rear_shaft_hole_from_front() = p_rear_shaft_len() - shaft_rear_x
-        - screw_side_offset - bottle_h + cap_h + port_height, and (v5.3.0)
-        p_rear_shaft_len() = bottle_h + (2/3)*(fin_board_w - 2*t) - cap_h
-        + shaft_rear_x, so shaft_rear_x, bottle_h and cap_h all cancel and
-        (port_height = bottle_diameter + port_fit_mm, the Ecojoiner's) this
-        reduces to the same value as before the shafts were lengthened:
-    """
-    t = p["wood_thickness"]
-    return (2 / 3) * (p["fin_board_width"] - 2 * t) - SCREW_SIDE_OFFSET + port_height(p)
-
+    """turtle_body p_rear_shaft_hole_from_front(): the shaft ends
+    p_eco_slat_depth() inside the port and the John's clamp hole is
+    SCREW_SIDE_OFFSET in from its end, so this is the difference (77 at
+    defaults). It follows the port LENGTH; v8.8.0, the old rule did not and
+    ran the shafts into the Ecojoiner's crossing boards."""
+    return eco_slat_depth(p) - SCREW_SIDE_OFFSET
 
 
 def finite_number(value: str) -> float:
@@ -177,8 +182,7 @@ def dimensions(p: dict[str, float]) -> dict[str, float]:
     t = p["wood_thickness"]
     width = p["fin_board_width"]  # one board wide (turtle_body v5.7.0)
     rear = width-2*t
-    # + rear (the fin overlap): turtle_body v5.3.0 p_rear_shaft_len()
-    length = p["bottle_height"]+(2/3)*(p["fin_board_width"]-2*t)-p["cap_height"]+rear
+    length = shaft_reach(p) + rear                # p_rear_shaft_len() (v8.8.0)
     upper = 3*p["bottle_diameter"]-3*t            # rf_upper_shaft_z0(), unchanged by v7.8.0
     holder_h = solar_holder_height(p)
     holder_z0 = upper + t                         # rf_solar_holder_z0(): on the upper shaft's top face (v8.6.0)

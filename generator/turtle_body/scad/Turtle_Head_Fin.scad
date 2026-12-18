@@ -1,7 +1,7 @@
 // ==========================================================================
 //  GENERATED FILE -- DO NOT EDIT.
 //  Produced by build/build.py from components/Turtle_Head_Fin.scad
-//  Turtle Body version 8.6.0
+//  Turtle Body version 8.8.0
 //  Edit lib/ and src/ instead, then run: python3 build/build.py
 // ==========================================================================
 /*
@@ -144,6 +144,13 @@ function p_plug_gland_d()     = 15.5;     // PG9 hole (thread 15.2); its nut mus
 function p_plug_usbc_d()      = 12.2;     // USB-C port hole: the size the user test-fitted on "6. ctrl-cap" (v8.5.9; was 11)
 function p_plug_usbc_nut_d()  = 22;       // round recess outside for the USB-C connector's nut / flange
 function p_plug_usbc_floor()  = 3;        // floor left there for the connector to clamp
+// v8.6.2 (user): tray for the GY-273 compass on the pocket floor, beside the
+// neck bore, away from the servo, axle and encoder magnet. Listed board sizes
+// run 18 x 13 to 19 x 16, so the tray is loose and uses no screws; measure yours.
+function p_plug_compass_x()      = 19.2;  // inside, across the board gap
+function p_plug_compass_y()      = 16.2;  // inside, outward from the bore
+function p_plug_compass_rail_h() = 3;     // board underside above the floor (solder joints)
+function p_plug_compass_fence_h() = 6;    // corner fences above the floor
 function p_plug_mouth_wall() = 2;         // neck + cap are a hollow tube (v8.5.1); 0 = solid
 function p_plug_mouth_floor() = 3;        // the cap's end face, with the solar gland hole (v8.5.7); 0 = open end
 // v8.5.10 (user): the disk's port side slopes all the way from the neck to the
@@ -151,7 +158,13 @@ function p_plug_mouth_floor() = 3;        // the cap's end face, with the solar 
 // The slope takes 4.5 mm off the rim, hence a 6.5 disk (5 left only 0.5 mm
 // under the pipe end).
 function p_plug_flat_r()    = p_bottle_neck_d() / 2;   // 14: the slope starts at the neck
-function p_plug_disk_t()    = 6.5;
+// v8.7.0 (user): 25 mm under the circuit boards (was 18), to keep the compass
+// further from them. The boards hang from the cap and the pipe stays 10 in, so
+// the disk is thicker by p_plug_pocket_drop() and the pocket sinks into it; the
+// floor under the pocket stays p_plug_floor_t().
+function p_plug_floor_t()     = 6.5;
+function p_plug_pocket_drop() = 7;
+function p_plug_disk_t()    = p_plug_floor_t() + p_plug_pocket_drop();   // 13.5
 function p_plug_slope_rise() = 4.5;  // neck to rim; the angle follows, ~9.2 deg
 function p_plug_min_rim()   = 1.5;   // least disk left at the rim, under the pipe end
 
@@ -366,9 +379,12 @@ function p_plug_seal_groove_z()     = 8;    // control plug's ONE groove, centre
                                             // (mid straight insert: 17 - 1 chamfer = 16)
 function p_cap_seal_groove_root_d() = p_ctrl_pipe_id()
                                     - 2 * p_cap_seal_oring_cs() * (1 - p_cap_seal_squeeze()); // 76.5
-function p_cap_seal_groove_depth()  = (p_insert_shaft_d() - p_cap_seal_groove_root_d()) / 2;  // 1.5 (plug, Ø79.5)
+function p_cap_seal_groove_depth()  = (p_insert_shaft_d() - p_cap_seal_groove_root_d()) / 2;  // 1.5 (shared; the plug has its own)
+// v8.6.1 (user): the printed plug's groove, root Ø76.1. A 74 x 3 ring gets
+// ~18 % squeeze and ~2.8 % stretch (25 % / 3.4 % at the 1.5 depth before).
+function p_plug_seal_groove_depth() = 1.7;
 // v8.2.2 (user): the printed master cap's grooves are cut deeper than the shared
-// root: root Ø75.7, squeeze ~11.7 %, stretch ~2.3 %. The plug and the wooden
+// root: root Ø75.7, squeeze ~11.7 %, stretch ~2.3 %. The wooden
 // parts keep p_cap_seal_groove_root_d() (25 % squeeze).
 function p_cap_master_groove_extra_depth() = 0.4;
 function p_cap_master_seal_groove_depth() = (p_cap_master_insert_d() - p_cap_seal_groove_root_d()) / 2
@@ -614,7 +630,7 @@ function p_sail_connector_gap()  = p_ptfe_washer_t() + p_flange_t();   // 4: cap
 function p_ctrl_cap_face_above_eco() =
     p_plug_disk_t() + p_ctrl_pipe_len() + p_cap_master_roof_t()
     + (p_plug_neck_h() + p_bottle_collar_h() + p_bottle_cap_h())
-    - p_bottle_cap_h() - p_port_height();                                  // 191
+    - p_bottle_cap_h() - p_port_height();                                  // 198
 // 45 deg corner braces (rail top -> sail batten outer face), one per side
 function p_sail_brace_leg()      = 30;    // corner -> the brace's INNER edge, along rail / batten
 function p_sail_brace_w()        = 22;    // across the brace, in the sail plane
@@ -654,10 +670,15 @@ function p_solar_panel_t() = 2;      // real panel, independent of wood thicknes
 // "rear tab", 108 mm -- wider than the 93 mm board it is cut from), so the
 // overlap is board width - 2t: 84 -> 69, shaft 418 -> 403, half-lap 42 -> 34.5.
 function p_rear_shaft_rear_x() = p_fin_board_w() - 2 * p_wood_t();             // 69
-function p_rear_shaft_len() = p_bottle_h()
-                            + (2/3) * (p_fin_board_w() - 2 * p_wood_t())
-                            - p_bottle_cap_h()
-                            + p_rear_shaft_rear_x();                            // 403 (418 v5.3.0-v5.6.0)
+// v8.8.0 (user): the rear shafts, head slats and ballast core slats all end
+// p_eco_slat_depth() inside the port, against the core's crossing boards. The old
+// shaft formula ran (2/3)(board - 2t) + ... past the clamp hole whatever the
+// port length, 37 mm INTO those boards at defaults (44 at a 55 mm taper).
+function p_eco_slat_depth() = p_port_length() + p_wood_t();                    // 94 from the John's outer end
+// bottle base (seated one port height deep) -> slat front end
+function p_rear_shaft_reach() = p_bottle_h() - p_bottle_cap_h() - p_port_height()
+                              + p_eco_slat_depth();                            // 298 (335.3 before v8.8.0)
+function p_rear_shaft_len() = p_rear_shaft_reach() + p_rear_shaft_rear_x();     // 369 (406.3 before v8.8.0)
 function p_rear_half_lap_engagement() = p_rear_shaft_rear_x() / 2;  // 34.5 green/yellow interlock depth
 // v5.4.0: the green shaft is as wide as the Ecojoiner John it bolts flush
 // against (John height = port height - 2 x stock), so their edges and M5 pair
@@ -752,10 +773,10 @@ function p_head_fin_toe_h()   = 3 * p_wood_t();                          // 36: 
 function p_head_fin_drop()    = 3 * p_wood_t();                          // 36
 function p_head_fin_forefoot_setback() = p_head_fin_drop();             // 36: = drop -> 45 deg cut (v6.3.3; was 18)
 function p_head_half_lap_engagement() = p_head_slat_overlap() / 2;       // 24
-function p_head_slat_reach()  = p_rear_shaft_len() - p_rear_shaft_rear_x();   // 334: bottle base -> slat front
-function p_head_slat_len()    = p_head_slat_reach() + p_head_slat_overlap();  // 382
+function p_head_slat_reach()  = p_rear_shaft_reach();   // 298: bottle base -> slat front
+function p_head_slat_len()    = p_head_slat_reach() + p_head_slat_overlap();  // 346
 function p_head_slat_width()  = p_rear_shaft_width();                    // 60 == John height
-function p_head_slat_hole_from_front() = p_rear_shaft_hole_from_front(); // 113: same reach -> same John pair
+function p_head_slat_hole_from_front() = p_rear_shaft_hole_from_front(); // 77: same reach -> same John holes
 
 // ---- ballast attachment (CLAUDE.md s12) ---------------------
 function p_ballast_core_w()   = p_port_height() - 2 * p_wood_t();               // 60 == John height
@@ -967,10 +988,10 @@ function hf_leading_x(z)   = hf_heel_x()
       * (hf_fin_height() / 2 - z) / (hf_fin_height() - hf_toe_h());
 function hf_overlap()      = p_head_slat_overlap();   // 48
 function hf_joint_meet_x() = hf_overlap() / 2;        // 24
-function hf_slat_length()  = p_head_slat_len();       // 382
+function hf_slat_length()  = p_head_slat_len();       // 346
 function hf_slat_width()   = p_head_slat_width();     // 60
 function hf_slat_rear_x()  = hf_overlap();
-function hf_slat_front_x() = hf_slat_rear_x() - hf_slat_length();   // -334
+function hf_slat_front_x() = hf_slat_rear_x() - hf_slat_length();   // -298
 // The slats sit flush against the port's Little Johns, so they follow the
 // PORT height (== bottle diameter here; the HopeTurtles.org generator adds
 // the builder's fit offset to it, v6.3.5).

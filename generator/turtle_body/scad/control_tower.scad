@@ -1,7 +1,7 @@
 // ==========================================================================
 //  GENERATED FILE -- DO NOT EDIT.
 //  Produced by build/build.py from components/control_tower.scad
-//  Turtle Body version 8.6.0
+//  Turtle Body version 8.8.0
 //  Edit lib/ and src/ instead, then run: python3 build/build.py
 // ==========================================================================
 /*
@@ -185,6 +185,13 @@ function p_plug_gland_d()     = 15.5;     // PG9 hole (thread 15.2); its nut mus
 function p_plug_usbc_d()      = 12.2;     // USB-C port hole: the size the user test-fitted on "6. ctrl-cap" (v8.5.9; was 11)
 function p_plug_usbc_nut_d()  = 22;       // round recess outside for the USB-C connector's nut / flange
 function p_plug_usbc_floor()  = 3;        // floor left there for the connector to clamp
+// v8.6.2 (user): tray for the GY-273 compass on the pocket floor, beside the
+// neck bore, away from the servo, axle and encoder magnet. Listed board sizes
+// run 18 x 13 to 19 x 16, so the tray is loose and uses no screws; measure yours.
+function p_plug_compass_x()      = 19.2;  // inside, across the board gap
+function p_plug_compass_y()      = 16.2;  // inside, outward from the bore
+function p_plug_compass_rail_h() = 3;     // board underside above the floor (solder joints)
+function p_plug_compass_fence_h() = 6;    // corner fences above the floor
 function p_plug_mouth_wall() = 2;         // neck + cap are a hollow tube (v8.5.1); 0 = solid
 function p_plug_mouth_floor() = 3;        // the cap's end face, with the solar gland hole (v8.5.7); 0 = open end
 // v8.5.10 (user): the disk's port side slopes all the way from the neck to the
@@ -192,7 +199,13 @@ function p_plug_mouth_floor() = 3;        // the cap's end face, with the solar 
 // The slope takes 4.5 mm off the rim, hence a 6.5 disk (5 left only 0.5 mm
 // under the pipe end).
 function p_plug_flat_r()    = p_bottle_neck_d() / 2;   // 14: the slope starts at the neck
-function p_plug_disk_t()    = 6.5;
+// v8.7.0 (user): 25 mm under the circuit boards (was 18), to keep the compass
+// further from them. The boards hang from the cap and the pipe stays 10 in, so
+// the disk is thicker by p_plug_pocket_drop() and the pocket sinks into it; the
+// floor under the pocket stays p_plug_floor_t().
+function p_plug_floor_t()     = 6.5;
+function p_plug_pocket_drop() = 7;
+function p_plug_disk_t()    = p_plug_floor_t() + p_plug_pocket_drop();   // 13.5
 function p_plug_slope_rise() = 4.5;  // neck to rim; the angle follows, ~9.2 deg
 function p_plug_min_rim()   = 1.5;   // least disk left at the rim, under the pipe end
 
@@ -407,9 +420,12 @@ function p_plug_seal_groove_z()     = 8;    // control plug's ONE groove, centre
                                             // (mid straight insert: 17 - 1 chamfer = 16)
 function p_cap_seal_groove_root_d() = p_ctrl_pipe_id()
                                     - 2 * p_cap_seal_oring_cs() * (1 - p_cap_seal_squeeze()); // 76.5
-function p_cap_seal_groove_depth()  = (p_insert_shaft_d() - p_cap_seal_groove_root_d()) / 2;  // 1.5 (plug, Ø79.5)
+function p_cap_seal_groove_depth()  = (p_insert_shaft_d() - p_cap_seal_groove_root_d()) / 2;  // 1.5 (shared; the plug has its own)
+// v8.6.1 (user): the printed plug's groove, root Ø76.1. A 74 x 3 ring gets
+// ~18 % squeeze and ~2.8 % stretch (25 % / 3.4 % at the 1.5 depth before).
+function p_plug_seal_groove_depth() = 1.7;
 // v8.2.2 (user): the printed master cap's grooves are cut deeper than the shared
-// root: root Ø75.7, squeeze ~11.7 %, stretch ~2.3 %. The plug and the wooden
+// root: root Ø75.7, squeeze ~11.7 %, stretch ~2.3 %. The wooden
 // parts keep p_cap_seal_groove_root_d() (25 % squeeze).
 function p_cap_master_groove_extra_depth() = 0.4;
 function p_cap_master_seal_groove_depth() = (p_cap_master_insert_d() - p_cap_seal_groove_root_d()) / 2
@@ -655,7 +671,7 @@ function p_sail_connector_gap()  = p_ptfe_washer_t() + p_flange_t();   // 4: cap
 function p_ctrl_cap_face_above_eco() =
     p_plug_disk_t() + p_ctrl_pipe_len() + p_cap_master_roof_t()
     + (p_plug_neck_h() + p_bottle_collar_h() + p_bottle_cap_h())
-    - p_bottle_cap_h() - p_port_height();                                  // 191
+    - p_bottle_cap_h() - p_port_height();                                  // 198
 // 45 deg corner braces (rail top -> sail batten outer face), one per side
 function p_sail_brace_leg()      = 30;    // corner -> the brace's INNER edge, along rail / batten
 function p_sail_brace_w()        = 22;    // across the brace, in the sail plane
@@ -695,10 +711,15 @@ function p_solar_panel_t() = 2;      // real panel, independent of wood thicknes
 // "rear tab", 108 mm -- wider than the 93 mm board it is cut from), so the
 // overlap is board width - 2t: 84 -> 69, shaft 418 -> 403, half-lap 42 -> 34.5.
 function p_rear_shaft_rear_x() = p_fin_board_w() - 2 * p_wood_t();             // 69
-function p_rear_shaft_len() = p_bottle_h()
-                            + (2/3) * (p_fin_board_w() - 2 * p_wood_t())
-                            - p_bottle_cap_h()
-                            + p_rear_shaft_rear_x();                            // 403 (418 v5.3.0-v5.6.0)
+// v8.8.0 (user): the rear shafts, head slats and ballast core slats all end
+// p_eco_slat_depth() inside the port, against the core's crossing boards. The old
+// shaft formula ran (2/3)(board - 2t) + ... past the clamp hole whatever the
+// port length, 37 mm INTO those boards at defaults (44 at a 55 mm taper).
+function p_eco_slat_depth() = p_port_length() + p_wood_t();                    // 94 from the John's outer end
+// bottle base (seated one port height deep) -> slat front end
+function p_rear_shaft_reach() = p_bottle_h() - p_bottle_cap_h() - p_port_height()
+                              + p_eco_slat_depth();                            // 298 (335.3 before v8.8.0)
+function p_rear_shaft_len() = p_rear_shaft_reach() + p_rear_shaft_rear_x();     // 369 (406.3 before v8.8.0)
 function p_rear_half_lap_engagement() = p_rear_shaft_rear_x() / 2;  // 34.5 green/yellow interlock depth
 // v5.4.0: the green shaft is as wide as the Ecojoiner John it bolts flush
 // against (John height = port height - 2 x stock), so their edges and M5 pair
@@ -793,10 +814,10 @@ function p_head_fin_toe_h()   = 3 * p_wood_t();                          // 36: 
 function p_head_fin_drop()    = 3 * p_wood_t();                          // 36
 function p_head_fin_forefoot_setback() = p_head_fin_drop();             // 36: = drop -> 45 deg cut (v6.3.3; was 18)
 function p_head_half_lap_engagement() = p_head_slat_overlap() / 2;       // 24
-function p_head_slat_reach()  = p_rear_shaft_len() - p_rear_shaft_rear_x();   // 334: bottle base -> slat front
-function p_head_slat_len()    = p_head_slat_reach() + p_head_slat_overlap();  // 382
+function p_head_slat_reach()  = p_rear_shaft_reach();   // 298: bottle base -> slat front
+function p_head_slat_len()    = p_head_slat_reach() + p_head_slat_overlap();  // 346
 function p_head_slat_width()  = p_rear_shaft_width();                    // 60 == John height
-function p_head_slat_hole_from_front() = p_rear_shaft_hole_from_front(); // 113: same reach -> same John pair
+function p_head_slat_hole_from_front() = p_rear_shaft_hole_from_front(); // 77: same reach -> same John holes
 
 // ---- ballast attachment (CLAUDE.md s12) ---------------------
 function p_ballast_core_w()   = p_port_height() - 2 * p_wood_t();               // 60 == John height
@@ -2367,7 +2388,7 @@ module ct_wood_spacer(len = ct_wood_spacer_len(), h = ct_wood_spacer_h(),
 //  cap clears its Ø31 hole by the same, and the neck is p_plug_neck_h() (7,
 //  a bottle's is 5) so the M5 collar-lock screws clear the disk.
 //  v8.5.10: the disk's port side slopes from the neck to the rim, 4.5 up toward
-//  the pipe (~9.2 deg), to guide the lock screws onto the neck; disk 6.5 thick, 2.0 at the rim.
+//  the pipe (~9.2 deg), to guide the lock screws onto the neck; disk 6.5 thick, 2.0 at the rim (13.5 / 9.0 since v8.7.0).
 //  v8.5.1: the neck and mouth cap are hollow, 2 mm walls, open at the cap end.
 //  v8.5.2: a pocket between the boards, down to the disk, 5 mm outside wall.
 //  v8.5.3: that pocket opens into the neck's bore; the cap's end is closed by a
@@ -2377,6 +2398,9 @@ module ct_wood_spacer(len = ct_wood_spacer_len(), h = ct_wood_spacer_h(),
 //  v8.5.5: the smaller cheek block is hollow the same way.
 //  v8.5.7: the cap's end face takes a PG9 gland for the solar wire; the
 //  USB-C hole is in the larger hollow's floor, with a nut recess outside.
+//  v8.6.2: a tray for the GY-273 compass on the pocket floor, +Y of the bore.
+//  v8.7.0: 25 mm from the boards' bottom edges to the pocket floor (was 18):
+//  the disk is 13.5 thick and the pocket and both hollows sink 7 into it.
 //  The bought Ø85 pipe above the disk still does not fit an unfiled port.
 //
 //  Also home to the ct_* layout functions the plug height comes from;
@@ -2448,6 +2472,7 @@ function ct_mouth_len() = p_plug_neck_h() + p_bottle_collar_h() + p_bottle_cap_h
 // runs through it all.
 module control_plug(disk_od       = p_plug_disk_d(),   // 83.6: clears the port (v8.4.0; was the pipe OD)
                     roof_t        = p_plug_disk_t(),
+                    floor_t       = p_plug_floor_t(),   // left under the pocket and hollows (v8.7.0)
                     insert_len    = p_cap_insert_len(),
                     insert_od     = p_insert_shaft_d(),
                     insert_wall_t = p_cap_insert_wall_t(),
@@ -2460,7 +2485,7 @@ module control_plug(disk_od       = p_plug_disk_d(),   // 83.6: clears the port 
                     band_z1       = p_plug_seal_groove_z(),
                     band_z2       = p_plug_seal_groove_z(),   // unused with band_count 1
                     band_w        = p_cap_seal_groove_w(),
-                    band_depth    = p_cap_seal_groove_depth(),
+                    band_depth    = p_plug_seal_groove_depth(),   // 1.7 (v8.6.1)
                     band_chamfer  = p_cap_seal_groove_chamfer(),
                     usbc_hole_d   = p_plug_usbc_d(),
                     usbc_at_x     = undef,  // undef: under the board gap (board_x)
@@ -2490,6 +2515,7 @@ module control_plug(disk_od       = p_plug_disk_d(),   // 83.6: clears the port 
                     usbc_floor   = p_plug_usbc_floor(),
                     flat_r        = p_plug_flat_r(),   // the slope starts here: at the neck (v8.5.10)
                     slope_rise    = p_plug_slope_rise(),   // and climbs this much toward the pipe at the rim (0 = flat)
+                    compass       = true,   // GY-273 tray on the pocket floor (v8.6.2)
                     fn            = undef) {
     nn = fn == undef ? p_fn_plastic() : fn;
     top_z = roof_t + insert_len;
@@ -2544,7 +2570,8 @@ module control_plug(disk_od       = p_plug_disk_d(),   // 83.6: clears the port 
     if (pocket) {
         assert(pocket_wall - band_depth >= 2,
                "control_plug: less than 2 mm of wall between the pocket and the O-ring groove.");
-        assert(roof_t - max(0, pocket_r - flat_r) * tan(slope) >= 2.9,
+        assert(floor_t > 0 && floor_t <= roof_t, "control_plug: the pocket floor must lie inside the disk.");
+        assert(floor_t - max(0, pocket_r - flat_r) * tan(slope) >= 2.9,
                "control_plug: less than 2.9 mm of floor between the pocket and the sloped face.");
         assert(pocket_r > abs(board_x) + board_gap / 2, "control_plug: the pocket wall is too thick for the board gap.");
     }
@@ -2557,7 +2584,7 @@ module control_plug(disk_od       = p_plug_disk_d(),   // 83.6: clears the port 
         assert(usbc_hole_d < block_x + pocket_r - 2, "control_plug: the USB-C hole does not fit the hollow's floor.");
         assert(usbc_nut_d > usbc_hole_d && -usbc_side_x - usbc_nut_d / 2 >= neck_d / 2,
                "control_plug: the USB-C nut recess cuts into the neck.");
-        assert(usbc_floor > 0 && usbc_floor <= roof_t, "control_plug: bad USB-C floor thickness.");
+        assert(usbc_floor > 0 && usbc_floor <= floor_t, "control_plug: bad USB-C floor thickness.");
         echo(str("PLUG: USB-C hole Ø", usbc_hole_d, " at X ", usbc_side_x, ", hollow ", block_x + pocket_r,
                  " wide there; Ø", usbc_nut_d, " nut recess outside leaves a ", usbc_floor, " mm floor."));
     }
@@ -2615,30 +2642,30 @@ module control_plug(disk_od       = p_plug_disk_d(),   // 83.6: clears the port 
         }
         if (pocket)
             intersection() {
-                translate([board_x - board_gap / 2, -insert_od / 2, roof_t])
-                    cube([board_gap, insert_od, insert_len + e]);
-                translate([0, 0, roof_t - e])
-                    cylinder(h = insert_len + 3 * e, r = pocket_r, $fn = nn);
+                translate([board_x - board_gap / 2, -insert_od / 2, floor_t])
+                    cube([board_gap, insert_od, top_z - floor_t + e]);
+                translate([0, 0, floor_t - e])
+                    cylinder(h = top_z - floor_t + 3 * e, r = pocket_r, $fn = nn);
             }
         // the larger (-X) cheek block, hollow from its top down to the disk,
         // pocket_wall thick outside and toward the board (v8.5.4)
         if (block)
             intersection() {
-                translate([-insert_od / 2, -insert_od / 2, roof_t])
-                    cube([block_x + insert_od / 2, insert_od, insert_len + cheek_h + e]);
-                translate([0, 0, roof_t - e])
-                    cylinder(h = insert_len + cheek_h + 3 * e, r = pocket_r, $fn = nn);
+                translate([-insert_od / 2, -insert_od / 2, floor_t])
+                    cube([block_x + insert_od / 2, insert_od, top_z - floor_t + cheek_h + e]);
+                translate([0, 0, floor_t - e])
+                    cylinder(h = top_z - floor_t + cheek_h + 3 * e, r = pocket_r, $fn = nn);
             }
         if (block_p)   // and the smaller (+X) block the same way
             intersection() {
-                translate([block_xp, -insert_od / 2, roof_t])
-                    cube([insert_od / 2 - block_xp, insert_od, insert_len + cheek_h + e]);
-                translate([0, 0, roof_t - e])
-                    cylinder(h = insert_len + cheek_h + 3 * e, r = pocket_r, $fn = nn);
+                translate([block_xp, -insert_od / 2, floor_t])
+                    cube([insert_od / 2 - block_xp, insert_od, top_z - floor_t + cheek_h + e]);
+                translate([0, 0, floor_t - e])
+                    cylinder(h = top_z - floor_t + cheek_h + 3 * e, r = pocket_r, $fn = nn);
             }
         if (usbc_side) {   // through hole + flat nut recess from the port side
-            translate([usbc_side_x, 0, -e]) cylinder(h = roof_t + 1, d = usbc_hole_d, $fn = nn);
-            translate([usbc_side_x, 0, -e]) cylinder(h = roof_t - usbc_floor + e, d = usbc_nut_d, $fn = nn);
+            translate([usbc_side_x, 0, -e]) cylinder(h = floor_t + 1, d = usbc_hole_d, $fn = nn);
+            translate([usbc_side_x, 0, -e]) cylinder(h = floor_t - usbc_floor + e, d = usbc_nut_d, $fn = nn);
         }
         // hollow neck + cap: the neck's bore runs on past the ring by one wall,
         // then widens at 45 deg to the cap's (self-supporting cap end down)
@@ -2678,6 +2705,12 @@ module control_plug(disk_od       = p_plug_disk_d(),   // 83.6: clears the port 
                     cube([slot_depth + e, slot_w, cheek_h + e]);
             }
     }
+    if (compass && pocket)
+        plug_compass_tray(board_x, board_gap, floor_t, pocket_r,
+                          through ? neck_d / 2 - mouth_wall : end_hole_d / 2, top_z - floor_t);
+    if (pocket)
+        echo(str("PLUG: ", top_z - floor_t + ct_board_plug_gap(), " mm from the boards' bottom edges to the pocket floor; ",
+                 floor_t, " mm of disk below it."));
     if (cheeks)
         echo(str("PLUG: board cheeks ", cheek_h, " mm above the insert top (", cheek_h - ct_board_plug_gap(),
                  " above the board bottoms), inner faces at X ", cheek_xn, " / ", cheek_xp,
@@ -2690,6 +2723,34 @@ module control_plug(disk_od       = p_plug_disk_d(),   // 83.6: clears the port 
     echo(str("PLUG: ", through ? "PG9 gland" : "USB-C", " hole Ø", end_hole_d, " at X ", usbc_x, " through ",
              through ? mouth_floor : (mouth && !hollow ? mouth_h : 0) + (pocket ? roof_t : top_z),
              " mm of plug; neck / cap ", hollow ? str("hollow, ", mouth_wall, " mm wall, end face ", mouth_floor, " mm.") : "solid."));
+}
+
+// GY-273 tray (v8.6.2): two rails that carry the board's short ends, and four
+// corner fences. Open in the middle of every side for the header and wires.
+// Stands on the pocket floor, so it prints without support of its own.
+module plug_compass_tray(board_x, board_gap, floor_z, pocket_r, bore_r, depth,
+                         tx = p_plug_compass_x(), ty = p_plug_compass_y(),
+                         rail_h = p_plug_compass_rail_h(), fence_h = p_plug_compass_fence_h()) {
+    e = p_eps(); rail_w = 2.5; leg = 4; ft = 1.2;
+    y0 = bore_r + 0.2 + ft;              // tray inside, next to the bore
+    side = (board_gap - tx) / 2;         // the side fences join the pocket walls
+    assert(side >= 1, "compass tray: too wide for the gap between the boards.");
+    assert(norm([abs(board_x) + tx / 2, y0 + ty]) <= pocket_r,
+           "compass tray: its outer corner runs into the pocket wall.");
+    assert(fence_h + 5 <= depth, "compass tray: no room left for the wires under the board spacer.");
+    intersection() {
+        translate([0, 0, floor_z - e]) cylinder(r = pocket_r + e, h = fence_h + 2 * e, $fn = 96);
+        translate([board_x, y0, floor_z - e])
+            for (s = [-1, 1]) scale([s, 1, 1]) {
+                translate([tx / 2 - rail_w, -ft, 0]) cube([rail_w + side + e, ty + 2 * ft, rail_h + e]);
+                for (y = [-ft, ty + ft - leg])                       // side legs
+                    translate([tx / 2, y, 0]) cube([side + e, leg, fence_h + e]);
+                for (y = [-ft, ty])                                  // end legs
+                    translate([tx / 2 - leg, y, 0]) cube([leg + side + e, ft, fence_h + e]);
+            }
+    }
+    echo(str("PLUG: GY-273 tray ", tx, " x ", ty, " inside, centre X ", board_x, " Y ", y0 + ty / 2,
+             ", board ", rail_h, " above the floor, ", depth - rail_h, " mm to the insert top."));
 }
 
 // The plug as it belongs in a given tower (insert height derived from
@@ -2707,6 +2768,7 @@ module control_tower_plug(pipe_od     = p_ctrl_pipe_od(),
                               neck_h      = p_plug_neck_h(),
                               mouth_cap_d = p_plug_cap_d(),
                               disk_t      = p_plug_disk_t(),
+                              floor_t     = p_plug_floor_t(),
                               flat_r      = p_plug_flat_r(),
                               slope_rise  = p_plug_slope_rise(),
                               mouth_wall  = p_plug_mouth_wall(),
@@ -2715,10 +2777,12 @@ module control_tower_plug(pipe_od     = p_ctrl_pipe_od(),
                               gland_d     = p_plug_gland_d(),
                               usbc_hole_d = p_plug_usbc_d(),
                               usbc_nut_d = p_plug_usbc_nut_d(),
-                              usbc_floor = p_plug_usbc_floor()) {
+                              usbc_floor = p_plug_usbc_floor(),
+                              compass    = true) {
     color(ct_color_plug())
         control_plug(disk_od    = min(pipe_od, disk_d),
                      roof_t     = disk_t,
+                     floor_t    = floor_t,
                      flat_r     = flat_r,
                      slope_rise = slope_rise,
                      mouth_wall = mouth_wall,
@@ -2740,6 +2804,7 @@ module control_tower_plug(pipe_od     = p_ctrl_pipe_od(),
                      board_m3_y  = board_w / 2 - ct_board_m3_inset(),
                      cheek_h     = ct_board_plug_gap() + cheek_rise,
                      cheek_clear = cheek_clear,
+                     compass     = compass,
                      fn          = fn);
 }
 // [bundle] end   <bottom_plug.scad>

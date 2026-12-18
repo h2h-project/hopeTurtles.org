@@ -35,6 +35,8 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE.parent / "assembly_drawings"))
 from render import read_stl, view_matrix, rasterise, dilate  # noqa: E402
+sys.path.insert(0, str(HERE.parent))
+from turtle_view import SAIL_TURN, card_view  # noqa: E402
 
 BUNDLES = ROOT / "generator" / "turtle_body" / "scad"
 OUT_DIR = ROOT / "public" / "images" / "ecojoiners"
@@ -48,26 +50,28 @@ LIGHT /= np.linalg.norm(LIGHT)
 # name -> (bundle, {group: OpenSCAD body}, (azimuth, elevation)). The "wood"
 # group is split into boards and grain-hatched; an optional "fabric" group
 # (the sails) is drawn as a light woven mesh in the same coordinates.
+# The view is the banner turtle's (tools/turtle_view.py) plus the turn each part
+# gets when it is fitted to the turtle (turtle_body src/Full_Turtle.scad).
 COMPONENTS = {
     "ecojoiner": (
         "Turtle_Core_Ecojoiner.scad",
-        {"wood": "eco_ecojoiner_only(colored = false);"},
-        (-35, 28),
+        {"wood": "rotate([-90, 0, 0]) eco_ecojoiner_only(colored = false);"},   # as full_turtle_scene()
+        card_view(),
     ),
     "ballast_fin": (
         "Turtle_Bottom_Ballast_Fin.scad",
         {"wood": "local_ballast_assembly(colored = false);"},
-        (-120, 30),
+        card_view(90),   # ballast_port_spin
     ),
     "rear_fin": (
         "Turtle_Rear_Fin.scad",
         {"wood": "rear_fin_assembly(colored = false);"},
-        (-35, 25),
+        card_view(),
     ),
     "head_fin": (
         "Turtle_Head_Fin.scad",
         {"wood": "head_fin_assembly(colored = false);"},
-        (140, 30),
+        card_view(180),   # on the opposite port to the rear fin
     ),
     "sail_frame": (
         "Turtle_Sail_Apparatus.scad",
@@ -78,13 +82,13 @@ COMPONENTS = {
             "printed": 'translate([0, 0, sf_rail_z0()]) hugger();',
             "fabric": 'sail_frame(part = "sails");',
         },
-        (-38, 22),
+        card_view(90 + SAIL_TURN),
     ),
     # The cut sails alone, for the "Sail Cutout" card.
     "sail_cutout": (
         "Turtle_Sail_Apparatus.scad",
         {"fabric": 'sail_frame(part = "sails");'},
-        (-30, 18),
+        card_view(90 + SAIL_TURN),
     ),
 }
 

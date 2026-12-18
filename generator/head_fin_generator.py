@@ -25,6 +25,7 @@ from back_fin_generator import (
     default_shaft_hole_from_front,
     lock_from_clamp,
     port_height,
+    shaft_reach,
 )
 from common import DEFAULT_TAPER_HEIGHT_MM
 
@@ -70,7 +71,7 @@ def dimensions(p: dict) -> dict:
     # p_head_slat_reach() = rear shaft length - rear overlap: the slats reach
     # exactly as far into the Ecojoiner as the rear shafts, so their M5 pair
     # lands on the same John holes (p_head_slat_hole_from_front()).
-    reach = p["bottle_height"] + (2 / 3) * (width - 2 * t) - p["cap_height"]
+    reach = shaft_reach(p)              # p_rear_shaft_reach() (v8.8.0)
     return dict(
         fin_width=width,
         fin_height=h,                       # body, above the drop

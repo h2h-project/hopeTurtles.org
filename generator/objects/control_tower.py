@@ -155,7 +155,7 @@ def _plug_errors(inputs: ControlTowerInputs) -> List[str]:
     pocket_r = p["p_insert_shaft_d"] / 2 - p["p_plug_pocket_wall"]
     errors: List[str] = []
     off = "or switch the bottom plug off."
-    floor = (p["p_plug_disk_t"] - (pocket_r - neck_r) * p["p_plug_slope_rise"] / (disk_r - neck_r)
+    floor = (p["p_plug_floor_t"] - (pocket_r - neck_r) * p["p_plug_slope_rise"] / (disk_r - neck_r)
              if disk_r > neck_r else 0.0)
     if floor < 2.9:
         errors.append("The printed bottom plug does not fit this bottle: the bottle (about 83mm or wider) "

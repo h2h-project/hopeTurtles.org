@@ -15,6 +15,7 @@ white and the alpha is solved from the difference. Needs openscad, numpy, Pillow
 """
 import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -22,6 +23,9 @@ import numpy as np
 from PIL import Image
 
 REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "tools"))
+from turtle_view import CAMERA_AZIMUTH, CAMERA_TILT, SAIL_TURN  # noqa: E402
+
 TURTLE_BODY = Path(os.environ.get("TURTLE_BODY_DIR") or Path.home() / "PycharmProjects" / "turtle_body")
 SCAD = TURTLE_BODY / "Full_Turtle_v1.2.scad"
 OUT_DIR = REPO / "public" / "images"
@@ -61,10 +65,18 @@ NATURAL = [
     color([0.08, 0.14, 0.34])"""),
 ]
 
-# output name -> (camera, colour patches)
+# OpenSCAD's light comes from one side of the camera and leaves the banner's near
+# faces almost black. So the banner is rendered as a mirror image of a mirrored
+# turtle: same picture, lit from the other side.
+BANNER = [
+    ("\nsail_rotation_angle = 0;", f"\nsail_rotation_angle = {SAIL_TURN};"),
+    ('\nif (assembly_view == "full_turtle") {', '\nmirror([1, 0, 0]) if (assembly_view == "full_turtle") {'),
+]
+
+# output name -> (camera, SCAD patches, flip the finished picture left-right)
 PICTURES = {
-    "turtle-banner-cutout.webp": ("0,0,0,62,0,35,2000", []),
-    "turtle-natural-cutout.webp": ("0,0,0,62,0,215,2000", NATURAL),
+    "turtle-banner-cutout.webp": (f"0,0,0,{CAMERA_TILT},0,{-CAMERA_AZIMUTH},2000", BANNER, True),
+    "turtle-natural-cutout.webp": ("0,0,0,62,0,215,2000", NATURAL, False),
 }
 
 
@@ -88,7 +100,7 @@ def shoot(scad: Path, camera: str, scheme: str, tmp: str) -> np.ndarray:
     return np.asarray(Image.open(png).convert("RGB")).astype(np.float32)
 
 
-def render(name: str, camera: str, patches: list) -> None:
+def render(name: str, camera: str, patches: list, flip: bool) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         scad = Path(tmp) / "turtle.scad"
         scad.write_text(patched(patches), encoding="utf-8")
@@ -108,13 +120,14 @@ def render(name: str, camera: str, patches: list) -> None:
     a = shrink(alpha)
     rgb = np.dstack([shrink(premultiplied[..., i]) for i in range(3)]) / np.maximum(a, 1e-3)[..., None]
     out = np.dstack([rgb, a * 255]).round().clip(0, 255).astype(np.uint8)
+    if flip:
+        out = out[:, ::-1].copy()
     Image.fromarray(out, "RGBA").save(OUT_DIR / name, quality=88, method=6)
     print(f"wrote public/images/{name} {size[0]}x{size[1]}")
 
 
 if __name__ == "__main__":
-    import sys
     wanted = sys.argv[1:] or list(PICTURES)    # e.g. turtle-banner-cutout.webp
     for picture in wanted:
-        view, colours = PICTURES[picture]
-        render(picture, view, colours)
+        view, patches, flip = PICTURES[picture]
+        render(picture, view, patches, flip)
