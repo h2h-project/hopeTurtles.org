@@ -81,7 +81,8 @@ SCREW_SIDE_OFFSET = SCREW_SIDE_OFFSET_MM  # 17; was 25 until turtle_body v4.2.0
 # solar holder is gone. The panel is centred on the crossbar and tilted so
 # rain runs off; since v7.13.0 its REAR edge is lowest, so it faces away from
 # the sails that shaded it. All from turtle_body lib/params.scad:
-SOLAR_HOLDER_DROP = 10.0        # p_solar_holder_h() = p_fin_board_w() - 10
+SOLAR_HOLDER_DROP = 10.0        # p_solar_holder_h() = p_fin_board_w() - 10 - t (v8.6.0: stands on the upper shaft)
+SLOT_REAR_WOOD_T = 2.0          # p_solar_slot_rear_wood() = 2t of fin behind the solar slot (t before v8.6.0)
 SOLAR_PANEL_TILT = 15.0         # p_solar_panel_tilt(), degrees from horizontal
 SOLAR_PANEL_TILT_DIR = -1       # p_solar_panel_tilt_dir(): -1 rear edge lowest (v7.13.0), +1 front edge lowest
 # Signed slope angle, positive rising toward the rear (+X): turtle_body rf_panel_tilt().
@@ -95,8 +96,8 @@ CORNER_R_T = 0.5                # p_solar_holder_corner_r() = t/2: inside-corner
 
 
 def solar_holder_height(p: dict[str, float]) -> float:
-    """turtle_body p_solar_holder_h(): one board less 10 mm."""
-    return p["fin_board_width"] - SOLAR_HOLDER_DROP
+    """turtle_body p_solar_holder_h(): one board less 10 mm less t (73 at defaults)."""
+    return p["fin_board_width"] - SOLAR_HOLDER_DROP - p["wood_thickness"]
 
 
 def panel_screw_len(p: dict[str, float]) -> float:
@@ -180,8 +181,10 @@ def dimensions(p: dict[str, float]) -> dict[str, float]:
     length = p["bottle_height"]+(2/3)*(p["fin_board_width"]-2*t)-p["cap_height"]+rear
     upper = 3*p["bottle_diameter"]-3*t            # rf_upper_shaft_z0(), unchanged by v7.8.0
     holder_h = solar_holder_height(p)
-    pivot = upper + holder_h                      # rf_fin_height(): panel plane over the crossbar centre
-    cx = rear + t/2                               # rf_panel_cx()
+    holder_z0 = upper + t                         # rf_solar_holder_z0(): on the upper shaft's top face (v8.6.0)
+    pivot = holder_z0 + holder_h                  # rf_fin_height(): panel plane over the crossbar centre
+    notch_x0 = width - SLOT_REAR_WOOD_T*t - t     # rf_solar_notch_x0(), independent of the shafts' rear end
+    cx = notch_x0 + t/2                           # rf_panel_cx()
     slope = math.tan(math.radians(SOLAR_PANEL_SLOPE))
     clear = p.get("solar_slot_clearance", 0.2)
     pilot = panel_screw_len(p) - p["solar_panel_thickness"] + 2   # rf_panel_pilot_depth()
@@ -197,7 +200,10 @@ def dimensions(p: dict[str, float]) -> dict[str, float]:
                 fin_top_rear=pivot + (width - cx)*slope,     # rf_fin_top_rear()
                 fin_height=pivot + max((0 - cx)*slope, (width - cx)*slope),  # overall: the taller edge
                 solar_holder_height=holder_h,
-                solar_slot_depth=holder_h/2,
+                solar_holder_z0=holder_z0,
+                solar_notch_x0=notch_x0,
+                # rf_solar_slot_depth(): half the holder, ending >= t/2 below the band
+                solar_slot_depth=min(holder_h/2, holder_h - BAND_H_T*t - t/2),
                 band_h=BAND_H_T*t,
                 stem_half=(t+clear)/2 + STEM_MARGIN_T*t,     # rf_solar_stem_half()
                 end_cut=END_CUT_T*t,
@@ -233,7 +239,7 @@ def validate(p: dict[str, float]) -> None:
         (c<min(t,p["bottle_diameter"]), "Half-lap clearance is too large"),
         (d["lower_shaft_z0"]-c/2>=2*p["bottle_diameter"]/3, "Lower joint hits diagonal fin edge"),
         (d["fin_width"]>2*p["bottle_diameter"]/3, "Fin diagonal consumes bottom edge"),
-        (s<t and d["shaft_rear_x"]>s/2, "Solar clearance consumes fin material"),
+        (s<t and d["solar_notch_x0"]>s/2 and d["solar_slot_depth"]>0, "Solar clearance consumes fin material"),
         (d["solar_holder_height"]-d["band_h"]>d["solar_slot_depth"]
          and 2*d["stem_half"]<p["solar_panel_width"], "Solar crossbar T: slot must end below the band"),
         (d["end_cut"]+d["corner_r"]<p["solar_panel_width"]/2-d["stem_half"], "Band arm too short for its end cut and radius"),

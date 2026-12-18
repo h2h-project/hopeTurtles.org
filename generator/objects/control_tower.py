@@ -142,6 +142,36 @@ def parse_inputs_from_dict(data: Dict[str, object]) -> ControlTowerInputs:
     )
 
 
+def _plug_errors(inputs: ControlTowerInputs) -> List[str]:
+    """Bottle sizes the printed plug cannot be made for. Mirrors the asserts in
+    turtle_body lib/bottom_plug.scad control_plug() (v8.5.10), so the builder
+    gets a message here instead of a .scad that refuses to render. Values come
+    from the vendored params.json; only the board stack is repeated."""
+    p = json.loads((STL_DIR.parent / "params.json").read_text(encoding="utf-8"))
+    p = p.get("params", p)
+    neck_r = (inputs.cap_diameter - NECK_UNDER_CAP_MM) / 2
+    plug_cap_d = inputs.cap_diameter - 2 * p["p_plug_port_clearance"]
+    disk_r = min(p["p_ctrl_pipe_od"], inputs.bottle_diameter - 2 * p["p_plug_port_clearance"]) / 2
+    pocket_r = p["p_insert_shaft_d"] / 2 - p["p_plug_pocket_wall"]
+    errors: List[str] = []
+    off = "or switch the bottom plug off."
+    floor = (p["p_plug_disk_t"] - (pocket_r - neck_r) * p["p_plug_slope_rise"] / (disk_r - neck_r)
+             if disk_r > neck_r else 0.0)
+    if floor < 2.9:
+        errors.append("The printed bottom plug does not fit this bottle: the bottle (about 83mm or wider) "
+                      f"or its cap (about 27mm or wider) is too small. Use a larger bottle {off}")
+    # USB-C nut recess, in the middle of the hollow outside the -X board:
+    # ct_board_x() - gap/2 - ct_board_t() (5) - ct_cheek_clearance() (0.5) - wall
+    block_x = p["p_cap_tab_side_offset"] - p["p_cap_tab_width"] / 2 - 5.0 - 0.5 - p["p_plug_pocket_wall"]
+    if (pocket_r - block_x) / 2 - p["p_plug_usbc_nut_d"] / 2 < neck_r:
+        errors.append(f"The printed bottom plug needs a bottle cap of 31mm or less: use another bottle {off}")
+    if inputs.collar_diameter <= plug_cap_d:
+        errors.append(f"The printed bottom plug needs a collar wider than the cap: check the collar {off}")
+    if inputs.cap_height - p["p_plug_mouth_floor"] <= 2 * p["p_plug_mouth_wall"] + (plug_cap_d / 2 - neck_r):
+        errors.append(f"The printed bottom plug needs a cap at least 9mm tall: use another bottle {off}")
+    return errors
+
+
 def validate_inputs(inputs: ControlTowerInputs) -> List[str]:
     errors: List[str] = []
 
@@ -175,6 +205,8 @@ def validate_inputs(inputs: ControlTowerInputs) -> List[str]:
         errors.append(f"Unsupported format(s) for the control tower: {', '.join(bad_formats)}.")
     if not inputs.formats:
         errors.append("Choose at least one file format.")
+    if "plug" in inputs.components:
+        errors += _plug_errors(inputs)
     return errors
 
 

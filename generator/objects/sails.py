@@ -121,9 +121,9 @@ HALF_TAB = 20.0                       # p_sail_half_tab()
 PIPE_OD = 85.0                        # p_ctrl_pipe_od()
 PIPE_LEN = 254.0                      # p_ctrl_pipe_len()
 CAP_MASTER_LIP = 4.0                  # p_cap_master_lip()
-CAP_MASTER_ROOF_T = 7.0               # p_cap_master_roof_t()
-PLUG_ROOF_T = 5.0                     # p_cap_roof_t()
-BOTTLE_NECK_H = 5.0                   # p_bottle_neck_h()
+CAP_MASTER_ROOF_T = 6.5               # p_cap_master_roof_t()
+PLUG_DISK_T = 6.5                     # p_plug_disk_t() (v8.5.0; was p_cap_roof_t() 5)
+PLUG_NECK_H = 7.0                     # p_plug_neck_h() (v8.4.0; was p_bottle_neck_h() 5)
 BOTTLE_COLLAR_H = 1.0                 # p_bottle_collar_h()
 # axle hardware under the connector
 PTFE_WASHER_T = 1.0                   # p_ptfe_washer_t()
@@ -284,10 +284,10 @@ def derive_dimensions(inputs: SailsInputs) -> SailsDerived:
     bd = inputs.bottle_diameter
 
     # ---- the control tower sets the frame's height -------------------------
-    # p_ctrl_cap_face_above_eco() = plug roof + pipe + cap roof + (neck + ring
+    # p_ctrl_cap_face_above_eco() = plug disk + pipe + cap roof + (neck + ring
     # + cap) - cap h - p_port_height(); the plug's mouth sits where a bottle's
     # would, and p_port_height() = p_bottle_d().
-    cap_above_eco = PLUG_ROOF_T + PIPE_LEN + CAP_MASTER_ROOF_T + BOTTLE_NECK_H + BOTTLE_COLLAR_H - bd
+    cap_above_eco = PLUG_DISK_T + PIPE_LEN + CAP_MASTER_ROOF_T + PLUG_NECK_H + BOTTLE_COLLAR_H - bd
 
     # ---- radii (lib/params.scad sail-frame block) --------------------------
     cap_disk_d = PIPE_OD + 2 * CAP_MASTER_LIP                                  # p_cap_master_disk_d()
@@ -309,9 +309,9 @@ def derive_dimensions(inputs: SailsInputs) -> SailsDerived:
     conn_z0 = PTFE_WASHER_T + FLANGE_T                                         # 4
     half_z0 = conn_z0 - t                                                      # -8
     batten_top = half_z0 + 2 * t + BATTEN_TOP_MARGIN                           # 31
-    rail_z0 = -cap_above_eco + HUGGER_ECO_CLEARANCE + HUGGER_H                 # -165
-    batten_z0 = rail_z0 - HUGGER_H                                             # -185
-    batten_h = batten_top - batten_z0                                          # 216
+    rail_z0 = -cap_above_eco + HUGGER_ECO_CLEARANCE + HUGGER_H                 # -168
+    batten_z0 = rail_z0 - HUGGER_H                                             # -188
+    batten_h = batten_top - batten_z0                                          # 219
     hug_bl_z = -HUGGER_H / 2                                                   # hug_bl_z(): mid-band (v8.1.0)
 
     # ---- braces ------------------------------------------------------------

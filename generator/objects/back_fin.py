@@ -234,8 +234,8 @@ def derive_dimensions(inputs: BackFinInputs) -> BackFinDerived:
     solar_holder_length = inputs.solar_panel_width
     solar_holder_height = bf["solar_holder_height"]
     solar_slot_depth = bf["solar_slot_depth"]
-    fin_solar_notch_x0 = fin_width - 2 * t
-    shaft_rear_x = fin_solar_notch_x0
+    fin_solar_notch_x0 = bf["solar_notch_x0"]   # rf_solar_notch_x0(): 2t of fin behind it (v8.6.0)
+    shaft_rear_x = bf["shaft_rear_x"]           # p_rear_shaft_rear_x(), no longer the slot's front
     shaft_front_x = shaft_rear_x - shaft_length
     joint_slot_depth = joint_meet_x = shaft_rear_x / 2
     joint_slot_opening = t + inputs.half_lap_clearance
@@ -244,7 +244,7 @@ def derive_dimensions(inputs: BackFinInputs) -> BackFinDerived:
     # diameter + the form's "Adjust connection" offset), matching the Little
     # Johns they sit against -- see back_fin_generator.TUNING["port_fit_mm"].
     lower_shaft_z0 = upper_shaft_z0 - (inputs.bottle_diameter + inputs.port_fit_mm) - t
-    solar_meet_z = upper_shaft_z0 + solar_slot_depth
+    solar_meet_z = bf["solar_holder_z0"] + solar_slot_depth   # rf_solar_meet_z()
     solar_slot_width = t + inputs.solar_slot_clearance
 
     # Rear-edge notch on the bottle holder shaft, in shaft-local coordinates
@@ -348,7 +348,7 @@ def validate_inputs(inputs: BackFinInputs) -> List[str]:
         (c < min(t, inputs.bottle_diameter), "Joinery clearance is too large for this wood thickness."),
         (d.lower_shaft_z0 - c / 2 >= d.fin_diagonal_rise, "The lower shaft joint would land on the fin's diagonal edge - try a larger bottle diameter or board width."),
         (d.fin_width > d.fin_diagonal_run, "Board width is too small for the fin's diagonal edge."),
-        (s < t and d.shaft_rear_x > s / 2, "Solar slot clearance leaves too little fin material."),
+        (s < t and d.fin_solar_notch_x0 > s / 2 and d.solar_slot_depth > 0, "Solar slot clearance leaves too little fin material."),
         (d.solar_holder_height - d.band_h > d.solar_slot_depth and 2 * d.stem_half < d.solar_holder_length,
          "Board width is too small for the solar panel holder's T shape."),
         (d.end_cut + d.corner_r < d.solar_holder_length / 2 - d.stem_half,

@@ -1,7 +1,7 @@
 // ==========================================================================
 //  GENERATED FILE -- DO NOT EDIT.
 //  Produced by build/build.py from components/Control_Board.scad
-//  Turtle Body version 8.2.0
+//  Turtle Body version 8.6.0
 //  Edit lib/ and src/ instead, then run: python3 build/build.py
 // ==========================================================================
 /*
@@ -146,6 +146,36 @@ function p_ctrl_pipe_od()  = 85;
 function p_ctrl_pipe_id()  = 81;
 function p_ctrl_pipe_len() = 254;   // 10 in cut length; the cap and plug disks add to it
 
+// ---- printed bottom plug vs the Ecojoiner port (v8.4.0, lib/bottom_plug.scad) ----
+// Two of the port's four inner faces stand p_port_height() (84) apart, so the
+// plug disk is turned under that, not to the pipe OD (85, which cut into them).
+// The neck is longer than a bottle's 5: the collar-lock M5 sits
+// p_eco_lock_x() (77) deep, rounded up toward a bottle's sloping dome, but the
+// plug has a flat disk there -- it needs >= 6.5 to clear the Ø5 shank.
+function p_plug_port_clearance() = 0.2;   // per side
+function p_plug_disk_d()  = min(p_ctrl_pipe_od(), p_port_height() - 2 * p_plug_port_clearance());  // 83.6
+function p_plug_cap_d()   = p_bottle_cap_d() - 2 * p_plug_port_clearance();   // 30.6 in the Long John's Ø31 hole
+function p_plug_neck_h()  = 7;
+function p_plug_pocket_wall() = 4;        // insert wall left round the pocket between the boards (v8.5.2); 0 = no pocket
+// v8.5.7: the solar wire (Ø3.5) leaves through a gland in the cap's end face
+// (v8.5.8: PG9, so the cable's 8 mm plug passes uncut; the thin cable is built
+// up to 5-6 mm with adhesive-lined heat shrink where the gland grips); the USB-C port sits in the floor of the larger hollow (they
+// were the other way round in v8.5.6)
+function p_plug_gland_d()     = 15.5;     // PG9 hole (thread 15.2); its nut must pass the Ø24 neck bore
+function p_plug_usbc_d()      = 12.2;     // USB-C port hole: the size the user test-fitted on "6. ctrl-cap" (v8.5.9; was 11)
+function p_plug_usbc_nut_d()  = 22;       // round recess outside for the USB-C connector's nut / flange
+function p_plug_usbc_floor()  = 3;        // floor left there for the connector to clamp
+function p_plug_mouth_wall() = 2;         // neck + cap are a hollow tube (v8.5.1); 0 = solid
+function p_plug_mouth_floor() = 3;        // the cap's end face, with the solar gland hole (v8.5.7); 0 = open end
+// v8.5.10 (user): the disk's port side slopes all the way from the neck to the
+// rim (flat to r 25 then 15 deg in v8.5.x), keeping the 4.5 rise, so a lock screw that comes in high is guided down to the neck.
+// The slope takes 4.5 mm off the rim, hence a 6.5 disk (5 left only 0.5 mm
+// under the pipe end).
+function p_plug_flat_r()    = p_bottle_neck_d() / 2;   // 14: the slope starts at the neck
+function p_plug_disk_t()    = 6.5;
+function p_plug_slope_rise() = 4.5;  // neck to rim; the angle follows, ~9.2 deg
+function p_plug_min_rim()   = 1.5;   // least disk left at the rim, under the pipe end
+
 // the cap / plug insert that enters the pipe (was the cut bottle's socket
 // until v7.1.0 -- 81 at the Ø84 bottle, 79 at Ø82)
 // v7.14.2 (user): cap and plug both Ø79.5 (0.75 mm radial clearance; was 1 -> 79)
@@ -283,11 +313,11 @@ function p_cap_bearing_len() = p_cap_roof_t() + p_cap_boss_depth();           //
 // master control cap disk and roof (turtle v1.2, v8.0.0; from the cage-less
 // sandbox). The PTFE washer and the flange coupling ride on the disk's outer
 // face, so the disk only needs a grip lip past the pipe; the roof is thicker
-// to hold the shaft O-ring gland. The PLUG keeps p_cap_roof_t() (5).
+// to hold the shaft O-ring gland. The plug's disk is p_plug_disk_t().
 function p_cap_master_lip()       = 4;    // disk overhang past the pipe OD (grip to pull it)
 function p_cap_master_disk_d()    = p_ctrl_pipe_od() + 2 * p_cap_master_lip();   // 93
-function p_cap_master_roof_t()    = 7;    // 5 before v8.0.0
-function p_cap_master_oring_gland_from_face() = p_cap_master_roof_t() / 2;       // 3.5: centred in the roof
+function p_cap_master_roof_t()    = 6.5;  // 7 before v8.3.0, 5 before v8.0.0
+function p_cap_master_oring_gland_from_face() = p_cap_master_roof_t() / 2;       // 3.25: centred in the roof
 
 // master control cap -- the side tabs ("legs"), buttons, USB-C hole and
 // band groove of the production cap (src/components/Control_Tower_Cap.scad),
@@ -312,10 +342,11 @@ function p_cap_tab_wire_exit()    = 15;
 // v7.14.1 (user): the master cap's insert grows to Ø79.5 (0.75 mm radial
 // clearance to the Ø81 pipe bore; since v7.14.2 the plug matches it -- both
 // are p_insert_shaft_d())
-// and its cavity is Ø72.5, so the wall is 3.5 and >= 2 mm under the O-ring grooves.
+// and its cavity was Ø72.5 (wall 3.5, 2 mm under the O-ring grooves).
+// v8.2.2 (user): cavity Ø72.4 (wall 3.55) and grooves 0.4 deeper, 1.65 mm under them.
 function p_cap_master_insert_d()  = p_insert_shaft_d();  // 79.5
-function p_cap_master_cavity_d()  = 72.5; // 73 in v7.14.0 (the old cap), 71 before
-function p_cap_master_wall_t()    = (p_cap_master_insert_d() - p_cap_master_cavity_d()) / 2;  // 3.5
+function p_cap_master_cavity_d()  = 72.4; // 72.5 before v8.2.2, 73 in v7.14.0 (the old cap), 71 before
+function p_cap_master_wall_t()    = (p_cap_master_insert_d() - p_cap_master_cavity_d()) / 2;  // 3.55
 function p_cap_leg_style()        = "channel"; // "channel" (old cap) | "solid" (v7.1.0-v7.13.1)
 function p_cap_leg_inner_r()      = 28.25; // the legs' flat inner face, from the axis
 function p_cap_leg_groove_d()     = 17;    // open wire groove down each leg's inner face,
@@ -357,8 +388,16 @@ function p_plug_seal_groove_z()     = 8;    // control plug's ONE groove, centre
 function p_cap_seal_groove_root_d() = p_ctrl_pipe_id()
                                     - 2 * p_cap_seal_oring_cs() * (1 - p_cap_seal_squeeze()); // 76.5
 function p_cap_seal_groove_depth()  = (p_insert_shaft_d() - p_cap_seal_groove_root_d()) / 2;  // 1.5 (plug, Ø79.5)
-function p_cap_master_seal_groove_depth() = (p_cap_master_insert_d() - p_cap_seal_groove_root_d()) / 2;  // 1.5 (master cap, Ø79.5)
-function p_cap_master_groove_min_wall() = 2;  // insert wall left under each O-ring groove (user minimum)
+// v8.2.2 (user): the printed master cap's grooves are cut deeper than the shared
+// root: root Ø75.7, squeeze ~11.7 %, stretch ~2.3 %. The plug and the wooden
+// parts keep p_cap_seal_groove_root_d() (25 % squeeze).
+function p_cap_master_groove_extra_depth() = 0.4;
+function p_cap_master_seal_groove_depth() = (p_cap_master_insert_d() - p_cap_seal_groove_root_d()) / 2
+                                          + p_cap_master_groove_extra_depth();  // 1.9 (master cap, Ø79.5)
+// v8.3.0 (user): groove 2, nearest the lip, is back at the shared Ø76.5 root so
+// one cap tests two rings: 72 x 3 in groove 1, 73 x 2.65 in groove 2.
+function p_cap_master_seal_groove2_depth() = (p_cap_master_insert_d() - p_cap_seal_groove_root_d()) / 2;  // 1.5
+function p_cap_master_groove_min_wall() = 1.65; // insert wall left under each O-ring groove (2 before v8.2.2)
 function p_cap_seal_oring_stretch() = p_cap_seal_groove_root_d() / p_cap_seal_oring_id() - 1; // 0.034
 
 // buttons (through both cap and cage)
@@ -594,9 +633,9 @@ function p_sail_connector_gap()  = p_ptfe_washer_t() + p_flange_t();   // 4: cap
 // master cap roof. The frame's low end (rails, Hugger, batten bottoms) is
 // set from this; src/Full_Turtle.scad asserts it against its own placement.
 function p_ctrl_cap_face_above_eco() =
-    p_cap_roof_t() + p_ctrl_pipe_len() + p_cap_master_roof_t()
-    + (p_bottle_neck_h() + p_bottle_collar_h() + p_bottle_cap_h())
-    - p_bottle_cap_h() - p_port_height();                                  // 188
+    p_plug_disk_t() + p_ctrl_pipe_len() + p_cap_master_roof_t()
+    + (p_plug_neck_h() + p_bottle_collar_h() + p_bottle_cap_h())
+    - p_bottle_cap_h() - p_port_height();                                  // 191
 // 45 deg corner braces (rail top -> sail batten outer face), one per side
 function p_sail_brace_leg()      = 30;    // corner -> the brace's INNER edge, along rail / batten
 function p_sail_brace_w()        = 22;    // across the brace, in the sail plane
@@ -670,7 +709,13 @@ function p_rear_shaft_hole_from_front() =
 // slat and its windage are unverified.
 // v7.10.3: 10 mm less than the board width (user: fin + T 1 cm lower); the
 // panel and the fin top drop 10, the shafts do not move.
-function p_solar_holder_h()        = p_fin_board_w() - 10;                // 85
+// v8.6.0: the crossbar moved forward over the rear end of the upper green
+// shaft, so its bottom edge now rests on that shaft's TOP face: one stock
+// thickness shorter (85 -> 73). Panel height unchanged.
+function p_solar_holder_h()        = p_fin_board_w() - 10 - p_wood_t();   // 73
+// v8.6.0: yellow-fin wood left behind the crossbar's slot (nominal; less half
+// the slot clearance). Was t = 12, a thin tab that could snap off (user, 2026-12-18).
+function p_solar_slot_rear_wood()  = 2 * p_wood_t();                      // 24
 function p_solar_panel_hole_inset() = 5;    // panel hole centre in from the long edge (measured)
 function p_solar_m3_pilot_d()      = p_sail_m3_pilot_d();     // 2.8 in the crossbar's top edge
 // M3 length: panel + 3/4 t of bite, rounded UP to 4 mm (12 at defaults).
@@ -902,7 +947,7 @@ module ct_board_pair(gap = ct_board_gap(), w = ct_board_w(), h = ct_board_h(),
 //
 //  Frame = the board-pair frame: thickness along X centred on X = 0,
 //  length along Y centred, Z = 0 at the board bottoms (rounded edge), up.
-//  Not built, fitted or tested; not yet in the slat inventory.
+//  Not built, fitted or tested. Slat inventory code: CT-BS (v8.2.1).
 //  Definitions only -- no top-level geometry.
 // ==========================================================================
 

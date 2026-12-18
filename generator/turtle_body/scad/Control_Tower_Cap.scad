@@ -1,7 +1,7 @@
 // ==========================================================================
 //  GENERATED FILE -- DO NOT EDIT.
 //  Produced by build/build.py from components/Control_Tower_Cap.scad
-//  Turtle Body version 8.2.0
+//  Turtle Body version 8.6.0
 //  Edit lib/ and src/ instead, then run: python3 build/build.py
 // ==========================================================================
 /*
@@ -58,11 +58,11 @@
 
 /* [Cap body] */
 disk_diameter       = 93;  // p_cap_master_disk_d(): pipe OD 85 + 2 x 4 lip (v8.0.0; 102 with the cage)
-top_disk_thickness  = 7;   // p_cap_master_roof_t(): roof / disk thickness (v8.0.0; was 5)
+top_disk_thickness  = 6.5; // p_cap_master_roof_t(): roof / disk thickness (v8.3.0; 7 in v8.0.0, 5 before)
 centre_boss_depth   = 0;   // extra projection of the boss into the hollow cap; 0 = no boss, flat inside (v6.5.1; was 1.5)
 centre_boss_diameter = 18;
 insert_diameter     = 79.5; // p_cap_master_insert_d(): 0.75 mm radial clearance to the Ø81 pipe (v7.14.1; was 79)
-cup_wall_thickness  = 3.5; // Ø79.5 insert -> Ø72.5 cavity (v7.14.1; 3 / Ø73 in v7.14.0, 4 / Ø71 before)
+cup_wall_thickness  = 3.55; // Ø79.5 insert -> Ø72.4 cavity (v8.2.2; 3.5 / Ø72.5 in v7.14.1, 3 / Ø73 in v7.14.0, 4 / Ø71 before)
 insert_total_h      = 35;
 entry_chamfer_h     = 0;   // 0 since v7.5.1: a lip chamfer left a step where the legs meet the body (was 1)
 entry_chamfer_delta = 0;   // (was 1)
@@ -82,21 +82,22 @@ button_axis_offset = 6; // slides BOTH button centres off the etched axle line, 
 oring_gland_enable = true;
 oring_gland_od = 7.7;       // groove root diameter (p_cap_oring_gland_od(): 8 OD ring - 2 x 0.15 squeeze; 8.5 before v8.0.0)
 oring_gland_width = 2.0;    // groove axial width (p_cap_oring_gland_w(); 2.6 before v8.0.0)
-oring_gland_from_face = 3.5; // groove centre below the outer face: mid-roof (p_cap_master_oring_gland_from_face())
+oring_gland_from_face = 3.25; // groove centre below the outer face: mid-roof (p_cap_master_oring_gland_from_face())
 
 /* [Pipe seal O-ring grooves] */
 // Two grooves for bought-in O-rings, 74 ID x 3 CS (80 OD), NBR/EPDM 70A
 // (v7.4.0, turtle v1.1 -- replaced the single 10 mm wide silicone band
-// groove). Root Ø76.5 = pipe bore 81 - 2 x 3 x (1 - 25 % squeeze, v7.14.1;
-// was 20 % -> Ø76.2); in the Ø79.5 insert that is 1.5 mm deep, leaving 2 mm
-// of wall over the Ø72.5 cavity. Defaults mirror p_cap_seal_*() in
+// groove). 1.9 mm deep in the Ø79.5 insert (v8.2.2; 1.5 before): root Ø75.7,
+// ~11.7 % squeeze in the Ø81 pipe bore, leaving 1.65 mm of wall over the
+// Ø72.4 cavity. Defaults mirror p_cap_master_*() and p_cap_seal_*() in
 // lib/params.scad -- change both together. Not built or tested.
 band_channels_enable = true;
 band_count = 2;
 band_center_z_local = 12;   // groove 1 centre, from the insert shoulder
 band_center_z2_local = 25;  // groove 2 centre, from the insert shoulder
 band_channel_w = 4;         // groove axial width (~1.33 x the 3 mm CS)
-band_channel_depth = 1.5;   // groove radial depth -> root Ø76.5 in the Ø79.5 insert (25 % squeeze, v7.14.1; was 1.4 / Ø76.2)
+band_channel_depth = 1.9;   // groove 1 (disk side): radial depth -> root Ø75.7 in the Ø79.5 insert (~11.7 % squeeze, v8.2.2; was 1.5 / Ø76.5)
+band_channel_depth2 = 1.5;  // groove 2 (lip side): root Ø76.5, for a 73 x 2.65 ring (v8.3.0); groove 1 suits 72 x 3
 band_channel_chamfer = 0.4; // 45-deg break on both outer groove edges (p_cap_seal_groove_chamfer())
 
 /* [Side tabs] */
@@ -127,7 +128,7 @@ tab_side_offset = 6;    // both tabs slide this far sideways, same real-world di
 // centred on the SHORT arc between them (perpendicular to button_axis,
 // same side as button_axis_offset above) -- so it sits clear of the side
 // tabs, which run along button_axis.
-usbc_hole_enable   = true;
+usbc_hole_enable   = false; // no USB-C hole in the cap since v8.3.0 (the plug keeps its own)
 usbc_hole_diameter = 11;
 
 /* [Reference etch line] */
@@ -274,6 +275,36 @@ function p_ctrl_pipe_od()  = 85;
 function p_ctrl_pipe_id()  = 81;
 function p_ctrl_pipe_len() = 254;   // 10 in cut length; the cap and plug disks add to it
 
+// ---- printed bottom plug vs the Ecojoiner port (v8.4.0, lib/bottom_plug.scad) ----
+// Two of the port's four inner faces stand p_port_height() (84) apart, so the
+// plug disk is turned under that, not to the pipe OD (85, which cut into them).
+// The neck is longer than a bottle's 5: the collar-lock M5 sits
+// p_eco_lock_x() (77) deep, rounded up toward a bottle's sloping dome, but the
+// plug has a flat disk there -- it needs >= 6.5 to clear the Ø5 shank.
+function p_plug_port_clearance() = 0.2;   // per side
+function p_plug_disk_d()  = min(p_ctrl_pipe_od(), p_port_height() - 2 * p_plug_port_clearance());  // 83.6
+function p_plug_cap_d()   = p_bottle_cap_d() - 2 * p_plug_port_clearance();   // 30.6 in the Long John's Ø31 hole
+function p_plug_neck_h()  = 7;
+function p_plug_pocket_wall() = 4;        // insert wall left round the pocket between the boards (v8.5.2); 0 = no pocket
+// v8.5.7: the solar wire (Ø3.5) leaves through a gland in the cap's end face
+// (v8.5.8: PG9, so the cable's 8 mm plug passes uncut; the thin cable is built
+// up to 5-6 mm with adhesive-lined heat shrink where the gland grips); the USB-C port sits in the floor of the larger hollow (they
+// were the other way round in v8.5.6)
+function p_plug_gland_d()     = 15.5;     // PG9 hole (thread 15.2); its nut must pass the Ø24 neck bore
+function p_plug_usbc_d()      = 12.2;     // USB-C port hole: the size the user test-fitted on "6. ctrl-cap" (v8.5.9; was 11)
+function p_plug_usbc_nut_d()  = 22;       // round recess outside for the USB-C connector's nut / flange
+function p_plug_usbc_floor()  = 3;        // floor left there for the connector to clamp
+function p_plug_mouth_wall() = 2;         // neck + cap are a hollow tube (v8.5.1); 0 = solid
+function p_plug_mouth_floor() = 3;        // the cap's end face, with the solar gland hole (v8.5.7); 0 = open end
+// v8.5.10 (user): the disk's port side slopes all the way from the neck to the
+// rim (flat to r 25 then 15 deg in v8.5.x), keeping the 4.5 rise, so a lock screw that comes in high is guided down to the neck.
+// The slope takes 4.5 mm off the rim, hence a 6.5 disk (5 left only 0.5 mm
+// under the pipe end).
+function p_plug_flat_r()    = p_bottle_neck_d() / 2;   // 14: the slope starts at the neck
+function p_plug_disk_t()    = 6.5;
+function p_plug_slope_rise() = 4.5;  // neck to rim; the angle follows, ~9.2 deg
+function p_plug_min_rim()   = 1.5;   // least disk left at the rim, under the pipe end
+
 // the cap / plug insert that enters the pipe (was the cut bottle's socket
 // until v7.1.0 -- 81 at the Ø84 bottle, 79 at Ø82)
 // v7.14.2 (user): cap and plug both Ø79.5 (0.75 mm radial clearance; was 1 -> 79)
@@ -411,11 +442,11 @@ function p_cap_bearing_len() = p_cap_roof_t() + p_cap_boss_depth();           //
 // master control cap disk and roof (turtle v1.2, v8.0.0; from the cage-less
 // sandbox). The PTFE washer and the flange coupling ride on the disk's outer
 // face, so the disk only needs a grip lip past the pipe; the roof is thicker
-// to hold the shaft O-ring gland. The PLUG keeps p_cap_roof_t() (5).
+// to hold the shaft O-ring gland. The plug's disk is p_plug_disk_t().
 function p_cap_master_lip()       = 4;    // disk overhang past the pipe OD (grip to pull it)
 function p_cap_master_disk_d()    = p_ctrl_pipe_od() + 2 * p_cap_master_lip();   // 93
-function p_cap_master_roof_t()    = 7;    // 5 before v8.0.0
-function p_cap_master_oring_gland_from_face() = p_cap_master_roof_t() / 2;       // 3.5: centred in the roof
+function p_cap_master_roof_t()    = 6.5;  // 7 before v8.3.0, 5 before v8.0.0
+function p_cap_master_oring_gland_from_face() = p_cap_master_roof_t() / 2;       // 3.25: centred in the roof
 
 // master control cap -- the side tabs ("legs"), buttons, USB-C hole and
 // band groove of the production cap (src/components/Control_Tower_Cap.scad),
@@ -440,10 +471,11 @@ function p_cap_tab_wire_exit()    = 15;
 // v7.14.1 (user): the master cap's insert grows to Ø79.5 (0.75 mm radial
 // clearance to the Ø81 pipe bore; since v7.14.2 the plug matches it -- both
 // are p_insert_shaft_d())
-// and its cavity is Ø72.5, so the wall is 3.5 and >= 2 mm under the O-ring grooves.
+// and its cavity was Ø72.5 (wall 3.5, 2 mm under the O-ring grooves).
+// v8.2.2 (user): cavity Ø72.4 (wall 3.55) and grooves 0.4 deeper, 1.65 mm under them.
 function p_cap_master_insert_d()  = p_insert_shaft_d();  // 79.5
-function p_cap_master_cavity_d()  = 72.5; // 73 in v7.14.0 (the old cap), 71 before
-function p_cap_master_wall_t()    = (p_cap_master_insert_d() - p_cap_master_cavity_d()) / 2;  // 3.5
+function p_cap_master_cavity_d()  = 72.4; // 72.5 before v8.2.2, 73 in v7.14.0 (the old cap), 71 before
+function p_cap_master_wall_t()    = (p_cap_master_insert_d() - p_cap_master_cavity_d()) / 2;  // 3.55
 function p_cap_leg_style()        = "channel"; // "channel" (old cap) | "solid" (v7.1.0-v7.13.1)
 function p_cap_leg_inner_r()      = 28.25; // the legs' flat inner face, from the axis
 function p_cap_leg_groove_d()     = 17;    // open wire groove down each leg's inner face,
@@ -485,8 +517,16 @@ function p_plug_seal_groove_z()     = 8;    // control plug's ONE groove, centre
 function p_cap_seal_groove_root_d() = p_ctrl_pipe_id()
                                     - 2 * p_cap_seal_oring_cs() * (1 - p_cap_seal_squeeze()); // 76.5
 function p_cap_seal_groove_depth()  = (p_insert_shaft_d() - p_cap_seal_groove_root_d()) / 2;  // 1.5 (plug, Ø79.5)
-function p_cap_master_seal_groove_depth() = (p_cap_master_insert_d() - p_cap_seal_groove_root_d()) / 2;  // 1.5 (master cap, Ø79.5)
-function p_cap_master_groove_min_wall() = 2;  // insert wall left under each O-ring groove (user minimum)
+// v8.2.2 (user): the printed master cap's grooves are cut deeper than the shared
+// root: root Ø75.7, squeeze ~11.7 %, stretch ~2.3 %. The plug and the wooden
+// parts keep p_cap_seal_groove_root_d() (25 % squeeze).
+function p_cap_master_groove_extra_depth() = 0.4;
+function p_cap_master_seal_groove_depth() = (p_cap_master_insert_d() - p_cap_seal_groove_root_d()) / 2
+                                          + p_cap_master_groove_extra_depth();  // 1.9 (master cap, Ø79.5)
+// v8.3.0 (user): groove 2, nearest the lip, is back at the shared Ø76.5 root so
+// one cap tests two rings: 72 x 3 in groove 1, 73 x 2.65 in groove 2.
+function p_cap_master_seal_groove2_depth() = (p_cap_master_insert_d() - p_cap_seal_groove_root_d()) / 2;  // 1.5
+function p_cap_master_groove_min_wall() = 1.65; // insert wall left under each O-ring groove (2 before v8.2.2)
 function p_cap_seal_oring_stretch() = p_cap_seal_groove_root_d() / p_cap_seal_oring_id() - 1; // 0.034
 
 // buttons (through both cap and cage)
@@ -722,9 +762,9 @@ function p_sail_connector_gap()  = p_ptfe_washer_t() + p_flange_t();   // 4: cap
 // master cap roof. The frame's low end (rails, Hugger, batten bottoms) is
 // set from this; src/Full_Turtle.scad asserts it against its own placement.
 function p_ctrl_cap_face_above_eco() =
-    p_cap_roof_t() + p_ctrl_pipe_len() + p_cap_master_roof_t()
-    + (p_bottle_neck_h() + p_bottle_collar_h() + p_bottle_cap_h())
-    - p_bottle_cap_h() - p_port_height();                                  // 188
+    p_plug_disk_t() + p_ctrl_pipe_len() + p_cap_master_roof_t()
+    + (p_plug_neck_h() + p_bottle_collar_h() + p_bottle_cap_h())
+    - p_bottle_cap_h() - p_port_height();                                  // 191
 // 45 deg corner braces (rail top -> sail batten outer face), one per side
 function p_sail_brace_leg()      = 30;    // corner -> the brace's INNER edge, along rail / batten
 function p_sail_brace_w()        = 22;    // across the brace, in the sail plane
@@ -798,7 +838,13 @@ function p_rear_shaft_hole_from_front() =
 // slat and its windage are unverified.
 // v7.10.3: 10 mm less than the board width (user: fin + T 1 cm lower); the
 // panel and the fin top drop 10, the shafts do not move.
-function p_solar_holder_h()        = p_fin_board_w() - 10;                // 85
+// v8.6.0: the crossbar moved forward over the rear end of the upper green
+// shaft, so its bottom edge now rests on that shaft's TOP face: one stock
+// thickness shorter (85 -> 73). Panel height unchanged.
+function p_solar_holder_h()        = p_fin_board_w() - 10 - p_wood_t();   // 73
+// v8.6.0: yellow-fin wood left behind the crossbar's slot (nominal; less half
+// the slot clearance). Was t = 12, a thin tab that could snap off (user, 2026-12-18).
+function p_solar_slot_rear_wood()  = 2 * p_wood_t();                      // 24
 function p_solar_panel_hole_inset() = 5;    // panel hole centre in from the long edge (measured)
 function p_solar_m3_pilot_d()      = p_sail_m3_pilot_d();     // 2.8 in the crossbar's top edge
 // M3 length: panel + 3/4 t of bite, rounded UP to 4 mm (12 at defaults).
@@ -954,7 +1000,7 @@ function cap_taper_od_at(z_local, top_od, bot_od, insert_len) =
 module cap_plug_outer(disk_od, roof_t, insert_len, insert_od,
                       chamfer_h, chamfer_delta,
                       band_enable, band_count, band_z1, band_z2,
-                      band_w, band_depth, band_chamfer = 0) {
+                      band_w, band_depth, band_chamfer = 0, band_depth2 = undef) {
     top_od = insert_od;
     bot_od = insert_od;
     straight_h = insert_len - chamfer_h;
@@ -978,7 +1024,7 @@ module cap_plug_outer(disk_od, roof_t, insert_len, insert_od,
     // of that size, so an O-ring rolled on / pushed past is not nicked. The
     // chamfer is skipped on an edge that sits flush with the shoulder or the
     // insert end. Built as one rotate_extrude profile.
-    module one_groove(center_z) {
+    module one_groove(center_z, depth = band_depth) {
         z0 = clamp(center_z - band_w / 2, 0, insert_len);
         z1 = clamp(center_z + band_w / 2, 0, insert_len);
         r0 = cap_taper_od_at(z0, top_od, bot_od, insert_len) / 2;   // insert surface radius
@@ -989,17 +1035,17 @@ module cap_plug_outer(disk_od, roof_t, insert_len, insert_od,
         if (z1 > z0)
             translate([0, 0, roof_t])
                 rotate_extrude()
-                    polygon([[max(0.05, r0 - band_depth), z0], [r0 - c0, z0],
+                    polygon([[max(0.05, r0 - depth), z0], [r0 - c0, z0],
                              [r0 + e, z0 - c0 - e],
                              [r1 + e, z1 + c1 + e],
-                             [r1 - c1, z1], [max(0.05, r1 - band_depth), z1]]);
+                             [r1 - c1, z1], [max(0.05, r1 - depth), z1]]);
     }
 
     difference() {
         base_body();
         if (band_enable) {
             if (band_count >= 1) one_groove(band_z1);
-            if (band_count >= 2) one_groove(band_z2);
+            if (band_count >= 2) one_groove(band_z2, is_undef(band_depth2) ? band_depth : band_depth2);
         }
     }
 }
@@ -1364,6 +1410,7 @@ module control_cap(disk_od       = p_cap_disk_d(),
                    band_z2       = p_seal_groove2_from_shoulder(),
                    band_w        = p_seal_groove_axial_h(),
                    band_depth    = p_seal_groove_radial_depth(),
+                   band_depth2   = undef,  // groove 2's own depth; undef = band_depth (v8.3.0)
                    band_chamfer  = 0,      // 45-deg break on the groove's outer edges (v7.7.1)
                    oring_gland   = true,   // rotary seal on the axle round section
                    oring_gland_od = p_cap_oring_gland_od(),
@@ -1416,6 +1463,8 @@ module control_cap(disk_od       = p_cap_disk_d(),
     assert(disk_od > insert_od && insert_od > 2 * insert_wall_t);
     assert(roof_t > 0 && insert_len > chamfer_h && chamfer_h >= 0);
     assert(insert_wall_t > band_depth && band_depth >= 0);
+    assert(is_undef(band_depth2) || (insert_wall_t > band_depth2 && band_depth2 > band_chamfer),
+           "control_cap: groove 2 depth must be between the edge chamfer and the wall thickness.");
     assert(band_chamfer >= 0 && band_chamfer < band_depth,
            "control_cap: the groove edge chamfer must be smaller than the groove depth.");
     assert(band_w > 0 && bc >= 0 && bc <= 2);
@@ -1504,7 +1553,7 @@ module control_cap(disk_od       = p_cap_disk_d(),
                 cap_plug_outer(disk_od, roof_t, insert_len, insert_od,
                                chamfer_h, chamfer_delta,
                                band_enable, bc, band_z1, band_z2, band_w, band_depth,
-                               band_chamfer);
+                               band_chamfer, band_depth2);
                 cap_cavity_cut(roof_t, insert_len, insert_od, insert_wall_t,
                                chamfer_h, chamfer_delta);
             }
@@ -1603,12 +1652,12 @@ module control_cap(disk_od       = p_cap_disk_d(),
 // turtle (control tower top end) and anything else that needs "the"
 // cap. Same local frame as control_cap(): outer face on Z = 0, insert +Z.
 module control_cap_master(disk_od          = p_cap_master_disk_d(),   // 93 (v8.0.0; was 102)
-                          roof_t           = p_cap_master_roof_t(),   // 7  (v8.0.0; was 5)
+                          roof_t           = p_cap_master_roof_t(),   // 6.5 (v8.3.0; was 7)
                           boss_d           = p_cap_boss_d(),
                           boss_depth       = p_cap_boss_depth(),
                           insert_len       = p_cap_insert_len(),
                           insert_od        = p_cap_master_insert_d(),  // 79.5 = p_insert_shaft_d() (v7.14.2)
-                          insert_wall_t    = p_cap_master_wall_t(),    // 3.5: Ø72.5 cavity (v7.14.1)
+                          insert_wall_t    = p_cap_master_wall_t(),    // 3.55: Ø72.4 cavity (v8.2.2)
                           // no entry chamfer on the master cap (v7.5.1): the legs'
                           // lip extension is clipped at the full insert wall, so a
                           // narrowed lip left a step / gash all round where the
@@ -1625,7 +1674,8 @@ module control_cap_master(disk_od          = p_cap_master_disk_d(),   // 93 (v8.
                           band_z1          = p_cap_seal_groove1_z(),
                           band_z2          = p_cap_seal_groove2_z(),
                           band_w           = p_cap_seal_groove_w(),
-                          band_depth       = p_cap_master_seal_groove_depth(),  // 1.5 -> root Ø76.5
+                          band_depth       = p_cap_master_seal_groove_depth(),  // groove 1 (disk side): 1.9 -> root Ø75.7 (v8.2.2)
+                          band_depth2      = p_cap_master_seal_groove2_depth(), // groove 2 (lip side): 1.5 -> root Ø76.5 (v8.3.0)
                           band_chamfer     = p_cap_seal_groove_chamfer(),
                           oring_gland      = true,
                           oring_gland_od   = p_cap_oring_gland_od(),
@@ -1649,7 +1699,7 @@ module control_cap_master(disk_od          = p_cap_master_disk_d(),   // 93 (v8.
                           etch_line        = true,
                           etch_line_w      = 0.6,
                           etch_line_d      = 0.2,
-                          usbc_hole        = true,
+                          usbc_hole        = false, // removed in v8.3.0 (user); the plug keeps its own
                           usbc_hole_d      = p_cap_usbc_d(),
                           fn               = undef) {
     // on-axis component of the button position, so the TRUE radius stays
@@ -1680,16 +1730,19 @@ module control_cap_master(disk_od          = p_cap_master_disk_d(),   // 93 (v8.
                  band_count >= 2 ? str(" and ", band_z2) : "", " mm below the shoulder; squeeze ",
                  seal_squeeze * 100, " % in the Ø", p_ctrl_pipe_id(), " bore, ID stretch ",
                  seal_stretch * 100, " %."));
+        if (band_count >= 2 && band_depth2 != band_depth)
+            echo(str("CAP: groove 2 (lip side) has its own depth, ", band_depth2, " mm -> root Ø",
+                     insert_od - 2 * band_depth2, "; the figures above are groove 1's."));
     }
 
     // v7.14.0: the cavity leaves (root Ø - cavity Ø) / 2 of wall under each O-ring groove
-    groove_wall = (seal_root_d - (insert_od - 2 * insert_wall_t)) / 2;
+    groove_wall = insert_wall_t - (band_count >= 2 ? max(band_depth, band_depth2) : band_depth);   // the thinner one
     if (band_enable && band_count > 0) {
         assert(groove_wall >= p_cap_master_groove_min_wall() - 1e-6,
                str("control_cap_master: only ", groove_wall, " mm of wall under the O-ring grooves -- keep >= ",
                    p_cap_master_groove_min_wall(), "."));
-        echo(str("CAP: NOTE -- ", groove_wall, " mm of insert wall under each O-ring groove (Ø",
-                 insert_od - 2 * insert_wall_t, " cavity, groove root Ø", seal_root_d, ")."));
+        echo(str("CAP: NOTE -- ", groove_wall, " mm of insert wall under the deepest O-ring groove (Ø",
+                 insert_od - 2 * insert_wall_t, " cavity)."));
     }
 
     control_cap(disk_od = disk_od, roof_t = roof_t,
@@ -1702,7 +1755,8 @@ module control_cap_master(disk_od          = p_cap_master_disk_d(),   // 93 (v8.
                 button_radius = axis_r, button_offset = button_offset,
                 band_enable = band_enable, band_count = band_count,
                 band_z1 = band_z1, band_z2 = band_z2,
-                band_w = band_w, band_depth = band_depth, band_chamfer = band_chamfer,
+                band_w = band_w, band_depth = band_depth, band_depth2 = band_depth2,
+                band_chamfer = band_chamfer,
                 oring_gland = oring_gland, oring_gland_od = oring_gland_od,
                 oring_gland_w = oring_gland_w, oring_gland_z = oring_gland_z,
                 side_tabs = side_tabs, tab_width_p = tab_width,
@@ -1740,6 +1794,7 @@ control_cap_master(disk_od         = disk_diameter,
                    band_z2         = band_center_z2_local,
                    band_w          = band_channel_w,
                    band_depth      = band_channel_depth,
+                   band_depth2     = band_channel_depth2,
                    band_chamfer    = band_channel_chamfer,
                    oring_gland     = oring_gland_enable,
                    oring_gland_od  = oring_gland_od,
