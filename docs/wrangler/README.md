@@ -3,7 +3,7 @@
 The Wrangler engineering docs live in the **turtleOS** repo, next to the
 firmware and the Bluetooth contract they define:
 
-- `turtleOS/docs/wrangler/` (on this machine: `~/PycharmProjects/turtleOS/docs/wrangler/`)
+- `turtleOS/docs/wrangler/` (on this machine: `~/Repositories/PycharmProjects/turtleOS/docs/wrangler/`)
 - https://github.com/h2h-project/turtleOS/tree/main/docs/wrangler
 
 | File | What |

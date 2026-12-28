@@ -1,10 +1,10 @@
 // Ecojoiner assembly steps for the /turtles/build "Assemble Your Ecojoiner"
-// panel. Geometry comes from the vendored turtle_body bundle — nothing here
+// panel. Geometry comes from the vendored turtle_sim bundle — nothing here
 // re-derives a dimension. render.py calls this once per (step, grp) pair:
 //   step 1..5   which assembly stage to draw
 //   grp         "wood" | "master" | "key" | "hw" — exported as separate
 //               meshes so the renderer can ink each kind differently
-use <../../generator/turtle_body/scad/Turtle_Core_Ecojoiner.scad>
+use <../../generator/turtle_sim/scad/Turtle_Core_Ecojoiner.scad>
 
 step = 5;
 grp = "wood";
@@ -37,7 +37,7 @@ module flipped_long(target_x, dz = 0)
             long_john();
 
 // Bottle hardware on one standing Little/Master John — same placement as
-// eco_standing_little_john() (turtle_body v7.0.0): at each end a centred clamp
+// eco_standing_little_john() (turtle_sim v7.0.0): at each end a centred clamp
 // screw with its acorn, and a centred bare collar-lock screw further in.
 module john_clamps(target_y, inside_sign)
     if (grp == "hw") {
@@ -90,7 +90,7 @@ module layout() {
     kw = eco_final_key_width();
     for (i = [1 : 4]) translate([0, -i * (kw + gap) - 30, 0]) final_key();
     // Hardware beside them, three rows of 12: clamp screws, acorn nuts, and
-    // the longer collar-lock screws (turtle_body v7.0.0)
+    // the longer collar-lock screws (turtle_sim v7.0.0)
     if (grp == "hw")
         for (i = [0 : 11]) {
             x = eco_final_key_length() + 70 + i * 22;

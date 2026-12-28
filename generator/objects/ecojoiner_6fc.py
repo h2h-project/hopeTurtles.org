@@ -1,15 +1,15 @@
 """Six-panel Flatpack Ecojoiner (6FC) object: the original/default design.
 
-Params rebased 2026-09-08 on ../turtle_body/lib/ecojoiner.scad (cap 31 / collar 34 /
-port 82). turtle_body v5.0.0 replaced the 12 Pressers + single M6 bolt per John end with
-M5 bite holes (Ø5.2, the cap screw threads into the wood, no nut). turtle_body v7.0.0:
+Params rebased 2026-09-08 on ../turtle_sim/lib/ecojoiner.scad (cap 31 / collar 34 /
+port 82). turtle_sim v5.0.0 replaced the 12 Pressers + single M6 bolt per John end with
+M5 bite holes (Ø5.2, the cap screw threads into the wood, no nut). turtle_sim v7.0.0:
 each Little/Master John end has TWO CENTRED holes -- a clamp screw (M5x25 at defaults)
 with a black acorn nut bearing on the bottle, and a bare collar-lock screw (M5x55) on the
 bottle's neck whose shank stops the support ring, so the bottle cannot be pulled out.
 Hardware, not cut parts. The **Master John** (one of the six cross-slats,
 cut with deeper top slots so it can be fitted last into the almost-closed frame) is a
 real assembly feature this generator has always carried; the v1.7.1 sync briefly
-flattened it away, and turtle_body v1.8.1 lifted the rule upstream
+flattened it away, and turtle_sim v1.8.1 lifted the rule upstream
 (eco_master_slot_depth). See generator/SYNC_LOG.md.
 """
 from __future__ import annotations
@@ -57,7 +57,7 @@ PART_QUANTITIES = {
     "Final Key": 4,
 }
 
-# Bottle hardware (bought, not cut). turtle_body v7.0.0: per Little/Master
+# Bottle hardware (bought, not cut). turtle_sim v7.0.0: per Little/Master
 # John port end, ONE centred clamp screw + acorn nut and ONE centred bare
 # collar-lock screw, each biting into its 5.2 mm hole (no nut)
 # -> 6 Johns x 2 ends = 12 of each. Lengths are derived per build
@@ -66,9 +66,9 @@ CLAMP_HARDWARE_SETS = 12
 LOCK_HARDWARE_SETS = 12
 
 # Hardware dimensions drawn on the PDF's clamp-hardware panel. Mirror
-# turtle_body lib/params.scad p_m5_*() (ISO 4762 socket cap screw / DIN 1587
+# turtle_sim lib/params.scad p_m5_*() (ISO 4762 socket cap screw / DIN 1587
 # acorn nut nominals); check_params_sync.py asserts them. HW_SOCKET_AF is
-# drawing-only (turtle_body models the head as a plain cylinder).
+# drawing-only (turtle_sim models the head as a plain cylinder).
 HW_BOLT_D = 5.0        # p_m5_bolt_d()
 HW_BOLT_LEN = 25.0     # p_m5_bolt_len() -- clamp screw at the defaults; the sheet uses derived.clamp_bolt_len
 HW_LOCK_BOLT_LEN = 55.0  # p_eco_lock_bolt_len() -- collar lock at the defaults; the sheet uses derived.lock_bolt_len
@@ -187,7 +187,7 @@ PDF_STRINGS: Dict[str, Dict[str, str]] = {
         "id": "Final Key: {length} x {width}mm",
         "tr": "Final Key: {length} x {width}mm",
     },
-    # Presser strings, retired with the Presser in turtle_body v5.0.0. Kept
+    # Presser strings, retired with the Presser in turtle_sim v5.0.0. Kept
     # commented out in case the Presser comes back (see the commented
     # Presser section in write_pdf()).
     # "presser_dim": {
@@ -358,13 +358,13 @@ class EcojoinerInputs:
     (or looser) port_height.
     """
 
-    slat_thickness: float = 12.0        # turtle_body p_wood_t()
-    cap_diameter: float = 31.0          # turtle_body p_bottle_cap_d()
-    collar_diameter: float = 34.0       # turtle_body p_collar_d()
-    taper_height: Optional[float] = 62.0  # turtle_body p_top_dome_h() (form's "top tapper")
+    slat_thickness: float = 12.0        # turtle_sim p_wood_t()
+    cap_diameter: float = 31.0          # turtle_sim p_bottle_cap_d()
+    collar_diameter: float = 34.0       # turtle_sim p_collar_d()
+    taper_height: Optional[float] = 62.0  # turtle_sim p_top_dome_h() (form's "top tapper")
     port_length: Optional[float] = None
-    port_allowance: float = DEFAULT_PORT_ALLOWANCE_MM  # turtle_body p_port_allowance()
-    port_height: float = 84.0  # bottle body diameter -- turtle_body p_bottle_d() / p_port_height()
+    port_allowance: float = DEFAULT_PORT_ALLOWANCE_MM  # turtle_sim p_port_allowance()
+    port_height: float = 84.0  # bottle body diameter -- turtle_sim p_bottle_d() / p_port_height()
     # "Adjust connection" slider offset (Panel 5), in mm. Already folded into
     # port_height by parse_inputs_from_dict() / generate_exports.main(); kept
     # separately only so the PDF can report the measured bottle diameter and
@@ -372,7 +372,7 @@ class EcojoinerInputs:
     port_fit_mm: float = 0.0
     bottle_volume_l: float = 1.5
     bottle_brand: str = "generic"
-    screw_diameter: float = 5.2  # M5 bite hole -- turtle_body p_m5_hole_d() (5.5 clearance in v5.0.0, 6.4 M6 before)
+    screw_diameter: float = 5.2  # M5 bite hole -- turtle_sim p_m5_hole_d() (5.5 clearance in v5.0.0, 6.4 M6 before)
     screw_label: str = "M5 bite hole (diameter 5.2mm)"
     fit_clearance: float = 0.20
     # The form's "Max board width". None = not given, no fit check.
@@ -402,10 +402,10 @@ class EcojoinerDerived:
     little_center_span: float
     screw_side_offset: float
     screw_y_center: float
-    # turtle_body v7.0.0: centred collar-lock hole, this far from each John end
+    # turtle_sim v7.0.0: centred collar-lock hole, this far from each John end
     # (p_eco_lock_x()); the clamp hole stays at screw_side_offset.
     lock_x: float
-    # turtle_body v7.12.0 p_eco_lock_slot_clear(): lock centre -> near edge of
+    # turtle_sim v7.12.0 p_eco_lock_slot_clear(): lock centre -> near edge of
     # the Little/Master John's top slot (ceil(t + 2 + 2.6) = 17 at t 12, rounded up on purpose).
     lock_slot_clear: float
     # Derived screw lengths (shank under the head) for this build.
@@ -514,7 +514,7 @@ def validate_inputs(inputs: EcojoinerInputs) -> List[str]:
             errors.append("Collar hole is too large for the calculated John slat height.")
         if inputs.screw_diameter >= john_height:
             errors.append("M5 hole is too large for the calculated John slat height.")
-        # turtle_body v7.0.0 collar lock: the lock screw (M5, 5mm) must fit the
+        # turtle_sim v7.0.0 collar lock: the lock screw (M5, 5mm) must fit the
         # neck gap between the top dome and the support ring, and the ring must
         # be wider than the neck or there is nothing for the lock to catch.
         if inputs.collar_diameter - (inputs.cap_diameter - NECK_UNDER_CAP_MM) <= 2 * LOCK_TIP_GAP_MM:
@@ -577,7 +577,7 @@ def derive_dimensions(inputs: EcojoinerInputs) -> EcojoinerDerived:
     little_end_span = port_length + slat
     little_center_span = port_height
 
-    # turtle_body v7.0.0: two CENTRED M5 bite holes per John end (was a pair
+    # turtle_sim v7.0.0: two CENTRED M5 bite holes per John end (was a pair
     # at +-p_eco_screw_pair_offset()). Clamp at p_screw_side_offset() (17);
     # collar lock at p_eco_lock_x() = little_end_span - p_eco_lock_slot_clear()
     # (ceil(t + 2 collar + 2.6 half M5 hole), all rounded up -- v7.12.0), where the
@@ -596,7 +596,7 @@ def derive_dimensions(inputs: EcojoinerInputs) -> EcojoinerDerived:
     final_key_length = port_height + 4 * slat
     final_key_width = 2 * slat
 
-    # Presser retired in turtle_body v5.0.0 (replaced by the M5 clamp
+    # Presser retired in turtle_sim v5.0.0 (replaced by the M5 clamp
     # hardware). Kept for reference if it ever returns:
     # # Presser: remnant from cap hole, allowing about 1mm saw/kerf loss.
     # # For a 31mm cap hole, this gives the familiar 30mm Presser.
@@ -937,7 +937,7 @@ little_end_span = port_length + slat_thickness;
 little_center_span = port_height;
 screw_side_offset = 17;
 screw_y_center = john_height / 2;
-// turtle_body v7.12.0 collar lock (p_eco_lock_x()): lock centre -> Little John
+// turtle_sim v7.12.0 collar lock (p_eco_lock_x()): lock centre -> Little John
 // slot edge = ceil(t + collar (rounded up to 2) + half the M5 hole) = 17 at t 12.
 // Rounded up on purpose: slightly high toward the cap is fine, the bottle's
 // slope guides it.
@@ -976,7 +976,7 @@ module center_hole(diameter) {{
   translate([john_length / 2, john_height / 2]) circle(d=diameter);
 }}
 
-// turtle_body v7.0.0: at each end a centred clamp hole + a centred collar-lock hole.
+// turtle_sim v7.0.0: at each end a centred clamp hole + a centred collar-lock hole.
 module screw_holes_2d() {{
   for (x = [screw_side_offset, lock_x, john_length - lock_x, john_length - screw_side_offset])
     translate([x, screw_y_center]) circle(d=screw_diameter, $fn=16);
@@ -1127,7 +1127,7 @@ def write_pdf(path: Path, inputs: EcojoinerInputs, d: EcojoinerDerived, *, font_
         T(lang, "std_slot_depth_line", value=_ceil_mm(d.standard_slot_depth)),
         T(lang, "master_slot_depth_line", value=_ceil_mm(d.master_slot_depth)),
         T(lang, "final_key_dim", length=_ceil_mm(d.final_key_length), width=_ceil_mm(d.final_key_width)),
-        # T(lang, "presser_dim", value=_ceil_mm(d.presser_diameter)),  # Presser retired (turtle_body v5.0.0)
+        # T(lang, "presser_dim", value=_ceil_mm(d.presser_diameter)),  # Presser retired (turtle_sim v5.0.0)
     ]
 
     thickness_box_y = (box_y - 8) + 76 + thickness_box_gap
@@ -1231,7 +1231,7 @@ def write_pdf(path: Path, inputs: EcojoinerInputs, d: EcojoinerDerived, *, font_
         c.setFont(symbol_font, 9)
         c.drawCentredString(x + sx(d.john_length / 2), y + sx(d.john_height / 2) - 3, f"⌀{_ceil_mm(hole_diam)}")
 
-        # turtle_body v7.0.0: two centred M5 bite holes per end -- clamp at
+        # turtle_sim v7.0.0: two centred M5 bite holes per end -- clamp at
         # the end, collar lock further in. Labels sit just above each hole.
         if include_screw_holes:
             for hx, hy in d.screw_holes:
@@ -1309,7 +1309,7 @@ def write_pdf(path: Path, inputs: EcojoinerInputs, d: EcojoinerDerived, *, font_
                 ext1=(x_end - sx(d.lock_x), y), ext2=(x_end, y),
             )
             # Lock hole centre -> near edge of the adjacent slot
-            # (p_eco_lock_slot_clear(), turtle_body v7.12.0), below the hole.
+            # (p_eco_lock_slot_clear(), turtle_sim v7.12.0), below the hole.
             # Already a whole mm by rule (ceil), so print it as is.
             lock_pt = x + sx(d.lock_x)
             hole_cy = y + sx(d.screw_y_center)
@@ -1383,7 +1383,7 @@ def write_pdf(path: Path, inputs: EcojoinerInputs, d: EcojoinerDerived, *, font_
     )
 
     # ------------------------------------------------------------------
-    # PRESSER SECTION -- retired in turtle_body v5.0.0, when the 12 cut
+    # PRESSER SECTION -- retired in turtle_sim v5.0.0, when the 12 cut
     # Pressers were replaced by the M5 bottle-clamp hardware drawn below.
     # Kept commented out in case it is needed again. Re-enabling it also
     # needs the presser_diameter / presser_thickness /
@@ -1454,7 +1454,7 @@ def write_pdf(path: Path, inputs: EcojoinerInputs, d: EcojoinerDerived, *, font_
     # )
 
     # ------------------------------------------------------------------
-    # BOTTLE CLAMP + COLLAR-LOCK BOLTS (turtle_body v7.0.0) -- in the space
+    # BOTTLE CLAMP + COLLAR-LOCK BOLTS (turtle_sim v7.0.0) -- in the space
     # the Presser section used. Bought, not cut: per Little/Master John end
     # one clamp screw + acorn nut and one bare collar-lock screw (12 + 12 +
     # 12 acorns). Drawn to one shared scale (hw_s points per mm, shrunk so

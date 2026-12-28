@@ -47,26 +47,26 @@ except Exception:  # pragma: no cover - useful in backend deployments
     ezdxf = None
 
 
-def _turtle_body_version() -> str:
-    """The turtle_body release the vendored snapshot was synced from
-    (generator/turtle_body/params.json, written by sync_from_turtle_body.py).
+def _turtle_sim_version() -> str:
+    """The turtle_sim release the vendored snapshot was synced from
+    (generator/turtle_sim/params.json, written by sync_from_turtle_sim.py).
     Every export -- PDF, SVG, DXF, SCAD and the JSON manifest -- is stamped
     with it, so a sheet's version always names the master SCAD it was drawn
     from. No separate generator-side design versions."""
     try:
-        params = Path(__file__).resolve().parent / "turtle_body" / "params.json"
+        params = Path(__file__).resolve().parent / "turtle_sim" / "params.json"
         return str(json.loads(params.read_text(encoding="utf-8"))["version"])
     except Exception:  # pragma: no cover - a missing snapshot must not break generation
         return "unknown"
 
 
-DESIGN_VERSION = _turtle_body_version()
+DESIGN_VERSION = _turtle_sim_version()
 LICENSE_ID = "CERN-OHL-S-2.0"
 DEFAULT_PORT_ALLOWANCE_MM = 20.0
-DEFAULT_TAPER_HEIGHT_MM = 62.0     # turtle_body p_top_dome_h()
+DEFAULT_TAPER_HEIGHT_MM = 62.0     # turtle_sim p_top_dome_h()
 
 # ---------------------------------------------------------------------------
-# Ecojoiner bottle clamp + collar lock (turtle_body v7.0.0, lib/params.scad).
+# Ecojoiner bottle clamp + collar lock (turtle_sim v7.0.0, lib/params.scad).
 # Every Little/Master John port end -- and every board bolted through it (rear
 # shafts, ballast core slats, head slats) -- carries two CENTRED M5 bite holes:
 #   clamp: SCREW_SIDE_OFFSET from the John's outer end; M5 cap screw + acorn
@@ -77,7 +77,7 @@ DEFAULT_TAPER_HEIGHT_MM = 62.0     # turtle_body p_top_dome_h()
 # The ring rests on the crossing Little John's outer face, exactly one port
 # length in from the John end, so the lock position follows the PORT LENGTH
 # (taper height + allowance) -- not the port height or the fit offset.
-# turtle_body v7.12.0: the lock is set from the Little John's top slot --
+# turtle_sim v7.12.0: the lock is set from the Little John's top slot --
 # lock centre -> near slot edge = t + 2 (collar, rounded up) + 2.6 (half the
 # M5 bite hole), and that total rounded UP to a whole mm (16.6 -> 17) as a
 # rule. Every step is rounded UP on purpose: the screw may sit
@@ -99,7 +99,7 @@ M5_STOCK_LENGTHS_MM = (16, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 9
 
 def port_length_mm(taper_height: Optional[float] = None,
                    port_allowance: float = DEFAULT_PORT_ALLOWANCE_MM) -> float:
-    """turtle_body p_port_length() = p_top_dome_h() + p_port_allowance() (82)."""
+    """turtle_sim p_port_length() = p_top_dome_h() + p_port_allowance() (82)."""
     th = DEFAULT_TAPER_HEIGHT_MM if taper_height is None else taper_height
     return th + port_allowance
 
@@ -135,7 +135,7 @@ def m5_stock_length(min_len: float) -> float:
 def clamp_bolt_length(wood_t: float, port_gap: float) -> float:
     """Clamp screw: the acorn (run fully on) touches the bottle across the
     port gap, and through a fin/ballast slat the bare tip must reach the slat
-    face (2t). turtle_body p_m5_bolt_len() = 25 at the defaults."""
+    face (2t). turtle_sim p_m5_bolt_len() = 25 at the defaults."""
     acorn_tip = port_gap - M5_ACORN_H_MM + M5_ACORN_THREAD_MM
     return m5_stock_length(max(wood_t + acorn_tip, 2 * wood_t))
 
@@ -143,7 +143,7 @@ def clamp_bolt_length(wood_t: float, port_gap: float) -> float:
 def collar_lock_bolt_length(wood_t: float, port_gap: float,
                             bottle_d: float, cap_d: float) -> float:
     """Collar lock: through the John and across the gap to the neck, tip
-    stopped LOCK_TIP_GAP_MM short. turtle_body p_eco_lock_bolt_len() = 55
+    stopped LOCK_TIP_GAP_MM short. turtle_sim p_eco_lock_bolt_len() = 55
     at the defaults (lib keeps that as a constant + assert; this is the rule)."""
     neck_d = cap_d - NECK_UNDER_CAP_MM
     reach = port_gap + (bottle_d - neck_d) / 2
@@ -258,7 +258,7 @@ DXF_LABEL_LAYER = "LABEL"
 
 def _dxf_setup(doc) -> None:
     """Create the CUT/MARK/LABEL layers (and DASHED linetype) write_dxf() uses,
-    and stamp the turtle_body version + licence as DXF custom properties.
+    and stamp the turtle_sim version + licence as DXF custom properties.
 
     Mirrors the SVG output's `.cut` (solid, real cut geometry) and `.mark`
     (dashed, non-cutting reference such as a nut recess) CSS classes.
@@ -271,9 +271,9 @@ def _dxf_setup(doc) -> None:
         doc.layers.add(DXF_MARK_LAYER, color=8, linetype="DASHED")
     if DXF_LABEL_LAYER not in doc.layers:
         doc.layers.add(DXF_LABEL_LAYER, color=3)
-    # Same version stamp as the PDF/SVG/SCAD: the turtle_body release drawn.
-    if not doc.header.custom_vars.has_tag("TURTLE_BODY_VERSION"):
-        doc.header.custom_vars.append("TURTLE_BODY_VERSION", DESIGN_VERSION)
+    # Same version stamp as the PDF/SVG/SCAD: the turtle_sim release drawn.
+    if not doc.header.custom_vars.has_tag("TURTLE_SIM_VERSION"):
+        doc.header.custom_vars.append("TURTLE_SIM_VERSION", DESIGN_VERSION)
         doc.header.custom_vars.append("LICENSE", LICENSE_ID)
 
 

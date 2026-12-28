@@ -2,7 +2,7 @@
 """Pen-and-ink drawings of the full turtle coming together.
 
 These are the "Put It All Together" sub-steps on /turtles/build. The whole
-turtle is only modelled in the sibling turtle_body repository
+turtle is only modelled in the sibling turtle_sim repository
 (src/Full_Turtle.scad, not vendored here), so this script copies its src/ and
 lib/ into a temp folder and patches the copy so each export holds a single
 material. Every color() call becomes a filter on $grp: wood_color() and
@@ -14,8 +14,8 @@ Writes public/images/ecojoiners/assembly/together-{1..3}.webp.
 
     python3 tools/assembly_drawings/turtle_steps.py [scene ...]
 
-Needs openscad on PATH, numpy, Pillow and turtle_body (~/PycharmProjects/turtle_body,
-../turtle_body, or $TURTLE_BODY / $TURTLE_BODY_DIR).
+Needs openscad on PATH, numpy, Pillow and turtle_sim (~/Repositories/PycharmProjects/turtle_sim,
+../turtle_sim, or $TURTLE_SIM / $TURTLE_SIM_DIR).
 """
 from __future__ import annotations
 
@@ -32,18 +32,18 @@ import numpy as np
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-def _find_turtle_body() -> Path:
-    """$TURTLE_BODY / $TURTLE_BODY_DIR, else ~/PycharmProjects/turtle_body, else ../turtle_body."""
-    for env in ("TURTLE_BODY", "TURTLE_BODY_DIR"):
+def _find_turtle_sim() -> Path:
+    """$TURTLE_SIM / $TURTLE_SIM_DIR, else ~/Repositories/PycharmProjects/turtle_sim, else ../turtle_sim."""
+    for env in ("TURTLE_SIM", "TURTLE_SIM_DIR"):
         if os.environ.get(env):
             return Path(os.environ[env]).expanduser()
-    for path in (Path.home() / "PycharmProjects" / "turtle_body", ROOT.parent / "turtle_body"):
+    for path in (Path.home() / "Repositories" / "PycharmProjects" / "turtle_sim", ROOT.parent / "turtle_sim"):
         if (path / "src" / "Full_Turtle.scad").is_file():
             return path
-    return ROOT.parent / "turtle_body"
+    return ROOT.parent / "turtle_sim"
 
 
-TURTLE_BODY = _find_turtle_body()
+TURTLE_SIM = _find_turtle_sim()
 OUT_DIR = ROOT / "public" / "images" / "ecojoiners" / "assembly"
 SIZE = 1000
 
@@ -104,13 +104,13 @@ SCENE_SETUP = {
 
 def sub(text: str, old: str, new: str) -> str:
     if text.count(old) != 1:
-        raise SystemExit(f"turtle_body changed: expected one {old!r}")
+        raise SystemExit(f"turtle_sim changed: expected one {old!r}")
     return text.replace(old, new)
 
 
 def patch(tmp: Path) -> Path:
     for d in ("lib", "src"):
-        shutil.copytree(TURTLE_BODY / d, tmp / d)
+        shutil.copytree(TURTLE_SIM / d, tmp / d)
     for f in list((tmp / "lib").glob("*.scad")) + [tmp / "src" / "Full_Turtle.scad"]:
         s = f.read_text(encoding="utf-8")
         s = s.replace("color(enabled ? coded_color : neutral) children();",

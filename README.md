@@ -39,7 +39,7 @@ component under `generator/objects/`, dispatched by `generator/generate_exports.
 the form fields onto them, runs them with `execFile`, and serves the results from
 `public/ecojoiner_exports/`.
 
-The geometry is downstream of the [turtle_body](https://github.com/h2h-project/turtle_body)
+The geometry is downstream of the [turtle_sim](https://github.com/h2h-project/turtle_sim)
 repository: its `lib/params.scad` is the authoritative dimension contract, and every generator
 default or formula here must match it. See `CLAUDE.md` → "Turtle Generator" for the sync rule
 and `generator/SYNC_PLAN.md` for the current drift and the plan to close it.

@@ -1,12 +1,12 @@
 """Head Fin (front fin + two bottle-holder slats) object.
 
-Upstream: ../turtle_body/lib/head_fin.scad (turtle_body v5.8.0+, raked
+Upstream: ../turtle_sim/lib/head_fin.scad (turtle_sim v5.8.0+, raked
 profile since v6.3.4). The rear fin's counterpart on the front port: two flat
 slats above and below the front bottle bolt to the Little John M5 holes and
 half-lap into a raked vertical fin whose rear edge abuts the bottle base.
 
 Dimension rules live in generator/head_fin_generator.py (dimensions(),
-validate()); the .scad file is turtle_body's own bundle with the builder's
+validate()); the .scad file is turtle_sim's own bundle with the builder's
 dimensions written in (head_fin_generator.build_scad()). This module adds
 the JSON-manifest/job-folder contract plus SVG/DXF/PDF carpenter files, in
 the same shape as objects/back_fin.py.
@@ -103,7 +103,7 @@ class HeadFinDerived:
     slat_length: float
     slat_width: float
     slat_hole_from_front: float
-    slat_lock_hole_from_front: float   # turtle_body v7.0.0 collar lock, centred
+    slat_lock_hole_from_front: float   # turtle_sim v7.0.0 collar lock, centred
     upper_slot_y: float      # fin-local y of each slot's lower edge (y = 0 at the fin bottom)
     lower_slot_y: float
     slat_notch_u0: float     # slat-local: u = 0 at the front (Ecojoiner) end
@@ -145,7 +145,7 @@ def derive_dimensions(inputs: HeadFinInputs) -> HeadFinDerived:
     c = inputs.half_lap_clearance
     h, drop = dim["fin_height"], dim["drop"]
     # Fin-local drawing frame: x = 0 at the rear edge (against the bottle
-    # base), y = 0 at the fin's bottom; turtle_body z maps to y = z + h/2 + drop.
+    # base), y = 0 at the fin's bottom; turtle_sim z maps to y = z + h/2 + drop.
     to_y = lambda z: z + h / 2 + drop  # noqa: E731
     notch_w = dim["overlap"] - dim["joint_meet_x"] + c / 2
     return HeadFinDerived(

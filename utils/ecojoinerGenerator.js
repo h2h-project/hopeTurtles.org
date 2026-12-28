@@ -2,7 +2,7 @@
 // the Python dispatcher whose object modules (generator/objects/*.py) own all
 // geometry, validation and file writing. Node maps form fields onto each
 // object's inputs, runs the script, and hands the manifest back to the
-// frontend. Geometry itself is downstream of ../turtle_body/lib/params.scad —
+// frontend. Geometry itself is downstream of ../turtle_sim/lib/params.scad —
 // see CLAUDE.md "Turtle Generator".
 import crypto from 'crypto';
 import fs from 'fs/promises';
@@ -32,7 +32,7 @@ export const PART_QUANTITIES_BY_TYPE = {
     { key: 'little_john', part: 'Little John', quantity: 5 },
     { key: 'master_john', part: 'Master John', quantity: 1 },
     { key: 'final_key', part: 'Final Key', quantity: 4 }
-    // turtle_body v7.0.0: each Little/Master John end carries one centred M5
+    // turtle_sim v7.0.0: each Little/Master John end carries one centred M5
     // clamp screw + acorn nut and one centred bare M5 collar-lock screw
     // (hardware, not cut). The Pressers went in v5.0.0.
   ],
@@ -40,7 +40,7 @@ export const PART_QUANTITIES_BY_TYPE = {
     { key: 'rear_fin', part: 'Rear Fin', quantity: 1 },
     { key: 'bottle_holder_shaft', part: 'Bottle Holder Shaft', quantity: 2 },
     { key: 'solar_panel_holder', part: 'Solar Panel Holder', quantity: 1 }
-    // The v7.3.0 front solar holder was removed in turtle_body v7.9.0.
+    // The v7.3.0 front solar holder was removed in turtle_sim v7.9.0.
   ],
   ballast: [
     { key: 'ballast_bottom_board', part: 'Ballast Bottom Board', quantity: 1 },
@@ -49,7 +49,7 @@ export const PART_QUANTITIES_BY_TYPE = {
     { key: 'bottom_ballast_fin', part: 'Bottom Ballast Fin', quantity: 1 }
   ],
   sails: [
-    // turtle_body v8.0.0 (Turtle v1.2): cage-less frame. No non-sail battens,
+    // turtle_sim v8.0.0 (Turtle v1.2): cage-less frame. No non-sail battens,
     // C end pieces or joint strengtheners; two 45deg braces instead.
     { key: 'top_sail_bar_half', part: 'Top Sail Bar Half', quantity: 2 },
     { key: 'sail_crossbar_connector', part: 'Sail Crossbar Connector', quantity: 1 },
@@ -286,7 +286,7 @@ const mapBackFinFields = (body = {}) => {
     if (Number.isNaN(portFitMm)) errors.push('portFitMm must be a number.');
     else optional.port_fit_mm = portFitMm;
   }
-  // Top taper (turtle_body v7.0.0): sets the Ecojoiner port length, and so
+  // Top taper (turtle_sim v7.0.0): sets the Ecojoiner port length, and so
   // where the shaft's collar-lock hole sits. Optional; Python defaults to 62.
   const finTaper = toNumber(body.topTapper);
   if (finTaper !== null) {
@@ -496,7 +496,7 @@ const mapSailsFields = (body = {}) => {
   };
 };
 
-// Head Fin (turtle_body v5.8.0+; tested and kept, 2026-11-28): the front fin and its two
+// Head Fin (turtle_sim v5.8.0+; tested and kept, 2026-11-28): the front fin and its two
 // bottle-holder slats. Same bottle/board fields as the Fin Attachment minus
 // the cap diameter and solar panel - see generator/objects/head_fin.py. The
 // slats bolt against the front port's Little Johns, so like the rear fin they
@@ -535,7 +535,7 @@ const mapHeadFinFields = (body = {}) => {
     if (Number.isNaN(portFitMm)) errors.push('portFitMm must be a number.');
     else optional.port_fit_mm = portFitMm;
   }
-  // Top taper (turtle_body v7.0.0): sets where the slats' collar-lock hole sits.
+  // Top taper (turtle_sim v7.0.0): sets where the slats' collar-lock hole sits.
   const headTaper = toNumber(body.topTapper);
   if (headTaper !== null) {
     if (Number.isNaN(headTaper)) errors.push('topTapper must be a number.');
@@ -649,7 +649,7 @@ const mapSailCutoutFields = (body = {}) => {
 // set per chosen component (generator/objects/control_tower.py). Only the plug's
 // mouth and the ballast container follow the bottle; the rest is sized to the
 // PVC pipe. Height is optional (it only reaches the ballast container).
-// turtle_body v8.0.0: the Hugger replaces the retired cage.
+// turtle_sim v8.0.0: the Hugger replaces the retired cage.
 const CONTROL_TOWER_COMPONENTS = ['hugger', 'cap', 'plug', 'ballast', 'boards'];
 // STL is prebuilt for the pipe-sized parts; the generator falls back to SCAD for the rest.
 const CONTROL_TOWER_FORMATS = ['scad', 'stl'];

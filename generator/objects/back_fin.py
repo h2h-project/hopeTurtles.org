@@ -154,9 +154,9 @@ class BackFinDerived:
     shaft_notch_v0: float
     shaft_notch_height: float
     shaft_hole_from_front: float
-    # turtle_body v7.0.0: centred collar-lock hole, nearer the shaft front.
+    # turtle_sim v7.0.0: centred collar-lock hole, nearer the shaft front.
     shaft_lock_hole_from_front: float
-    # turtle_body v7.8.0-v7.10.3: the panel sits on ONE red crossbar (a T),
+    # turtle_sim v7.8.0-v7.10.3: the panel sits on ONE red crossbar (a T),
     # centred on it and tilted (rear edge low since v7.13.0); the fin top
     # follows the panel plane.
     # The v7.3.0 front solar holder is gone.
@@ -176,7 +176,7 @@ class BackFinDerived:
 
 def _shaft_holes(inputs, d) -> Tuple[Tuple[float, float], Tuple[float, float]]:
     """The two centred M5 hole centres (shaft-local u from the front, v):
-    the clamp hole and the collar-lock hole (turtle_body v7.0.0)."""
+    the clamp hole and the collar-lock hole (turtle_sim v7.0.0)."""
     c = inputs.shaft_width / 2
     return ((d.shaft_hole_from_front, c), (d.shaft_lock_hole_from_front, c))
 
@@ -215,7 +215,7 @@ def parse_inputs_from_dict(data: Dict[str, object]) -> BackFinInputs:
 
 def derive_dimensions(inputs: BackFinInputs) -> BackFinDerived:
     t = inputs.wood_thickness
-    # The rules live in back_fin_generator.dimensions() (= turtle_body
+    # The rules live in back_fin_generator.dimensions() (= turtle_sim
     # lib/rear_fin.scad rf_*()); this adds the drawing-only values.
     bf = _bf_dimensions({
         "wood_thickness": t, "fin_board_width": inputs.fin_board_width,
@@ -227,7 +227,7 @@ def derive_dimensions(inputs: BackFinInputs) -> BackFinDerived:
         "taper_height": inputs.taper_height,
         "shaft_hole_from_front": inputs.shaft_hole_from_front,
     })
-    # One board wide (turtle_body v5.7.0 rf_fin_width() = p_fin_board_w()).
+    # One board wide (turtle_sim v5.7.0 rf_fin_width() = p_fin_board_w()).
     fin_width = inputs.fin_board_width
     fin_diagonal_rise = fin_diagonal_run = 2 * inputs.bottle_diameter / 3
     shaft_length = bf["shaft_length"]
@@ -409,7 +409,7 @@ def write_scad(path: Path, inputs: BackFinInputs, d: BackFinDerived) -> None:
 
 def _fin_top(d: BackFinDerived, x: float) -> float:
     """Fin top edge height at fin-local x: it follows the tilted panel plane
-    (turtle_body v7.10.0 rf_fin_top_front() -> rf_fin_top_rear())."""
+    (turtle_sim v7.10.0 rf_fin_top_front() -> rf_fin_top_rear())."""
     return d.fin_top_front + (d.fin_top_rear - d.fin_top_front) * x / d.fin_width
 
 
@@ -453,7 +453,7 @@ def _arc(cx, cy, r, a0, a1, n=8):
 
 
 def _solar_outline(d: BackFinDerived):
-    """The red crossbar's T face (turtle_body v7.10.2/v7.10.3 solar_panel_holder()):
+    """The red crossbar's T face (turtle_sim v7.10.2/v7.10.3 solar_panel_holder()):
     band 2t under the panel, stem 2t beside each slot wall, 45-degree band-end
     cuts, r = t/2 inside corners. y = 0 at the stem bottom."""
     L, f, r, c = d.solar_holder_length, d.stem_half, d.corner_r, d.end_cut
@@ -496,7 +496,7 @@ def write_svg(path: Path, inputs: BackFinInputs, d: BackFinDerived, *, full_set:
     """Write a 1:1 SVG cutting file for the fin's 5 parts.
 
     full_set=True draws all physical quantities (Rear Fin x1, Bottle Holder
-    Shaft x2, Solar Panel Holder x1 -- the T crossbar, turtle_body v7.10.3). full_set=False draws one of each,
+    Shaft x2, Solar Panel Holder x1 -- the T crossbar, turtle_sim v7.10.3). full_set=False draws one of each,
     the shaft labeled "x2" - same convention as ecojoiner_6fc.write_svg().
     """
     margin = 10.0
@@ -812,7 +812,7 @@ def _solar_annotations(inputs: BackFinInputs, d: BackFinDerived, pt: float, _tx=
 def _draw_solar_side_view(c, inputs: BackFinInputs, d: BackFinDerived, x0: float, col_w: float,
                           top_y: float, bottom_y: float, title_font: str, body_font: str, _tx=_EN) -> None:
     """End-on (side) view of the red T crossbar: the board thickness t across,
-    its height up, and the top surface cut at the panel tilt (turtle_body
+    its height up, and the top surface cut at the panel tilt (turtle_sim
     p_solar_panel_tilt(), 15 deg) -- t * tan(tilt) lower on the low face: the
     rear face since v7.13.0 (p_solar_panel_tilt_dir()), the front before. The panel is drawn as a short stub resting on the cut, and one M3
     pilot dashed, square to the cut and crossing the board centre at

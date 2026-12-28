@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Generate the Hope Turtle head fin (front fin) as OpenSCAD.
 
-Upstream: ../turtle_body/lib/head_fin.scad + lib/params.scad (turtle_body
+Upstream: ../turtle_sim/lib/head_fin.scad + lib/params.scad (turtle_sim
 v5.8.0+; built and tested, kept since 2026-11-28). Two flat slats sit above and below the front bottle,
 bolt to the front port's Little John M5 holes (centred clamp + collar lock,
-turtle_body v7.0.0) exactly like the rear fin's green shafts, and half-lap into a raked vertical fin whose rear edge abuts the
+turtle_sim v7.0.0) exactly like the rear fin's green shafts, and half-lap into a raked vertical fin whose rear edge abuts the
 bottle base.
 
-The SCAD is turtle_body's own Turtle_Head_Fin.scad bundle (vendored by
-sync_from_turtle_body.py) with the builder's base dimensions written into its
-p_*() functions -- see turtle_body_bundle.py. This module also owns the
+The SCAD is turtle_sim's own Turtle_Head_Fin.scad bundle (vendored by
+sync_from_turtle_sim.py) with the builder's base dimensions written into its
+p_*() functions -- see turtle_sim_bundle.py. This module also owns the
 dimension rules the 2D carpenter files (objects/head_fin.py) draw from.
 
     python3 generator/head_fin_generator.py --defaults --output /tmp/head_fin.scad
@@ -20,7 +20,7 @@ import argparse
 import math
 from pathlib import Path
 
-import turtle_body_bundle as tbb
+import turtle_sim_bundle as tbb
 from back_fin_generator import (
     default_shaft_hole_from_front,
     lock_from_clamp,
@@ -32,7 +32,7 @@ from common import DEFAULT_TAPER_HEIGHT_MM
 BUNDLE = "Turtle_Head_Fin.scad"
 PARTS = ("assembly", "fin", "slat")
 
-# Form-driven inputs.              upstream (turtle_body/lib/params.scad)
+# Form-driven inputs.              upstream (turtle_sim/lib/params.scad)
 DEFAULTS = {
     "wood_thickness": 12.0,        # p_wood_t()
     "bottle_height": 305.0,        # p_bottle_h()
@@ -88,7 +88,7 @@ def dimensions(p: dict) -> dict:
         upper_slat_z0=ph / 2,
         lower_slat_z0=-ph / 2 - t,
         slat_hole_from_front=default_shaft_hole_from_front(p),
-        # turtle_body v7.0.0: centred collar-lock hole, nearer the slat front.
+        # turtle_sim v7.0.0: centred collar-lock hole, nearer the slat front.
         slat_lock_hole_from_front=default_shaft_hole_from_front(p) - lock_from_clamp(p),
         port_height=ph,
     )

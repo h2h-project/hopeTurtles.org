@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Fail if a generator's shared-input default has drifted from turtle_body.
+"""Fail if a generator's shared-input default has drifted from turtle_sim.
 
 Every generator here keeps its own copy of the handful of dimensions it shares
-with turtle_body's `lib/params.scad` -- bottle diameter, wood thickness, cap /
+with turtle_sim's `lib/params.scad` -- bottle diameter, wood thickness, cap /
 collar diameters, the M6 mounting-hole geometry, and so on. Those copies are
-what drifted between turtle_body v1.6 and v1.7 (SYNC_PLAN.md, items S-1..S-4:
+what drifted between turtle_sim v1.6 and v1.7 (SYNC_PLAN.md, items S-1..S-4:
 "cap 32 vs 31", "screw 4.5 vs 6.4", ...). This script is the alarm: it loads the
-vendored `turtle_body/params.json` snapshot and asserts each generator's default
+vendored `turtle_sim/params.json` snapshot and asserts each generator's default
 still equals the upstream `p_*()` value it mirrors.
 
 It does NOT check derived geometry -- the formulas in each `derive_dimensions()`
@@ -17,7 +17,7 @@ layer, which is the layer that silently drifts.
     generator/check_params_sync.py            # exit nonzero on any mismatch
     generator/check_params_sync.py -q         # only print on failure
 
-Run `generator/sync_from_turtle_body.py` first to refresh the snapshot.
+Run `generator/sync_from_turtle_sim.py` first to refresh the snapshot.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-PARAMS_JSON = HERE / "turtle_body" / "params.json"
+PARAMS_JSON = HERE / "turtle_sim" / "params.json"
 
 TOL = 1e-6
 
@@ -37,7 +37,7 @@ def _load_params() -> dict:
     if not PARAMS_JSON.is_file():
         raise SystemExit(
             f"check_params_sync: {PARAMS_JSON.relative_to(HERE.parent)} is missing. "
-            "Run: python3 generator/sync_from_turtle_body.py"
+            "Run: python3 generator/sync_from_turtle_sim.py"
         )
     return json.loads(PARAMS_JSON.read_text(encoding="utf-8"))
 
@@ -109,7 +109,7 @@ def _checks(p: dict) -> list[tuple[str, str, float, float]]:
          bf_ref.dimensions({**bf, **bft})["shaft_hole_from_front"]),
         # rear-fin shaft width == John height  -- p_rear_shaft_width() (60 since v5.4.0)
         ("p_rear_shaft_width", "fin default_shaft_width(DEFAULTS)", bf_ref.default_shaft_width({**bf, **bft})),
-        # solar crossbar T + tilted panel (turtle_body v7.8.0-v7.10.3)
+        # solar crossbar T + tilted panel (turtle_sim v7.8.0-v7.10.3)
         ("p_solar_m3_pilot_d", "fin SOLAR_M3_PILOT_D", bf_ref.SOLAR_M3_PILOT_D),
         ("p_solar_panel_tilt", "fin SOLAR_PANEL_TILT", bf_ref.SOLAR_PANEL_TILT),
         ("p_solar_panel_tilt_dir", "fin SOLAR_PANEL_TILT_DIR", bf_ref.SOLAR_PANEL_TILT_DIR),
@@ -135,7 +135,7 @@ def _checks(p: dict) -> list[tuple[str, str, float, float]]:
         ("p_m5_acorn_h", "6fc HW_ACORN_H", eco.HW_ACORN_H),
         ("p_m5_acorn_h", "common.M5_ACORN_H_MM", common.M5_ACORN_H_MM),
         ("p_m5_acorn_thread_depth", "common.M5_ACORN_THREAD_MM", common.M5_ACORN_THREAD_MM),
-        # Collar lock (turtle_body v7.0.0)  -- p_eco_lock_*(); replaces the
+        # Collar lock (turtle_sim v7.0.0)  -- p_eco_lock_*(); replaces the
         # p_eco_screw_pair_offset() rows (that value now feeds only the pressor).
         ("p_eco_lock_bolt_len", "6fc HW_LOCK_BOLT_LEN", eco.HW_LOCK_BOLT_LEN),
         ("p_eco_lock_bolt_len", "6fc derive_dimensions().lock_bolt_len", eco_derived.lock_bolt_len),
@@ -167,7 +167,7 @@ def _checks(p: dict) -> list[tuple[str, str, float, float]]:
         ("p_top_dome_h", "common.DEFAULT_TAPER_HEIGHT_MM", common.DEFAULT_TAPER_HEIGHT_MM),
         ("p_top_dome_h", "sails SailsInputs.top_dome_height", sail_in.top_dome_height),
         ("p_bottom_dome_h", "sails SailsInputs.bottom_dome_height", sail_in.bottom_dome_height),
-        # sail frame, turtle_body v8.0.0 (Turtle v1.2, cage-less)  -- p_sail_*(), p_hugger_*(), p_flange_*()
+        # sail frame, turtle_sim v8.0.0 (Turtle v1.2, cage-less)  -- p_sail_*(), p_hugger_*(), p_flange_*()
         ("p_side_batten_radial_t", "sails derive_dimensions().batten_thickness", sail_d.batten_thickness),
         ("p_top_crossbar_w", "sails TOP_BAR_WIDTH", sails.TOP_BAR_WIDTH),
         ("p_side_batten_w", "sails BATTEN_WIDTH", sails.BATTEN_WIDTH),
@@ -269,7 +269,7 @@ def main(argv=None) -> int:
     width = max(len(r[0]) for r in rows)
 
     if not args.quiet or mismatches:
-        print(f"turtle_body {p.get('version', '?')}  --  {len(rows)} shared-input checks\n")
+        print(f"turtle_sim {p.get('version', '?')}  --  {len(rows)} shared-input checks\n")
         for param, where, up, gen in rows:
             ok = abs(up - gen) <= _tol(up) and up == up
             mark = "ok  " if ok else "DRIFT"
@@ -278,13 +278,13 @@ def main(argv=None) -> int:
 
     if mismatches:
         print(
-            f"\n{len(mismatches)} value(s) drifted from turtle_body {p.get('version', '?')}. "
+            f"\n{len(mismatches)} value(s) drifted from turtle_sim {p.get('version', '?')}. "
             "Update the generator default (cite the p_*() name) or, if the generator's "
             "rule is the one lib should adopt, lift it upstream -- see SYNC_PLAN.md."
         )
         return 1
     if not args.quiet:
-        print(f"\nall {len(rows)} shared inputs match turtle_body {p.get('version', '?')}.")
+        print(f"\nall {len(rows)} shared inputs match turtle_sim {p.get('version', '?')}.")
     return 0
 
 

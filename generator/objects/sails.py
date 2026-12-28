@@ -1,6 +1,6 @@
 """Sail apparatus object -- the cage-less sail frame of Turtle v1.2.
 
-turtle_body v8.0.0 (Turtle v1.2, synced 2026-12-10) retired the rotating
+turtle_sim v8.0.0 (Turtle v1.2, synced 2026-12-10) retired the rotating
 control cage. The wooden frame now rides on the axle:
 
   * a crossbar CONNECTOR on top, screwed to a bought flange coupling that
@@ -20,13 +20,13 @@ the frame needs, which follows the bottle (its foot is level with the Hugger,
 3 mm above the Ecojoiner). Every joint is M3.
 
 The .scad output comes from generator/generate_sails.py (build_scad()), which
-writes turtle_body's own vendored bundle with the builder's dimensions. This
+writes turtle_sim's own vendored bundle with the builder's dimensions. This
 module adds the JSON-manifest/job-folder contract plus the SVG/DXF/PDF
 carpenter files for the 5 wooden part shapes. The sail membrane is soft goods
 (objects/sail_cutout.py draws it); it is not on these sheets.
 
 Upstream contract: every constant below mirrors a ``p_*()`` function in
-turtle_body/lib/params.scad (named in the comments), and derive_dimensions()
+turtle_sim/lib/params.scad (named in the comments), and derive_dimensions()
 mirrors lib/sail_frame.scad + lib/hugger.scad. check_params_sync.py compares
 the default derived values with the vendored params.json. Do not change a value
 here without checking upstream first -- see CLAUDE.md "Turtle Generator".
@@ -92,7 +92,7 @@ PART_QUANTITIES = {
     "Brace": 2,
 }
 
-# Form-driven inputs.                       upstream (turtle_body/lib/params.scad)
+# Form-driven inputs.                       upstream (turtle_sim/lib/params.scad)
 DEFAULTS = {
     "wood_thickness": 12.0,               # p_wood_t()
     "bottle_diameter": 84.0,              # p_bottle_d()

@@ -1,6 +1,6 @@
-# Syncing the turtle generators to `turtle_body`
+# Syncing the turtle generators to `turtle_sim`
 
-**Status (2026-09-08, turtle_body v1.8.1):** all recorded drift is fixed and the
+**Status (2026-09-08, turtle_sim v1.8.1):** all recorded drift is fixed and the
 sync *mechanism* (S-5) is built. Value-level drift is now caught automatically;
 structural changes still need a manual propagation pass. Remaining backlog: S-5b
 and S-6 (below), plus the larger "automatic structural propagation" work, which
@@ -12,7 +12,7 @@ Running record of every upstream change and how it was carried: `SYNC_LOG.md`.
 
 ## 1. Ground rule
 
-`../turtle_body/lib/params.scad` and the wooden component modules
+`../turtle_sim/lib/params.scad` and the wooden component modules
 (`lib/ecojoiner.scad`, `lib/rear_fin.scad`, `lib/ballast_fin.scad`,
 `lib/sail_frame.scad`) are the authoritative geometry. The generators in
 `generator/` are downstream consumers. **When a value or rule differs, the
@@ -48,12 +48,12 @@ remove copies 2–3 — that is what section 5 is about.
 
 | Piece | Repo | What it does |
 |---|---|---|
-| `build/export_params.py` → `build/params.json` | turtle_body | Renders every `p_*()` and writes them as JSON (values + version). Run by `build/build.py`; a stale snapshot fails `build/lint.py --check`. |
-| `generator/sync_from_turtle_body.py` | here | Pure copy of `params.json` + the four `v1.0 SCADs/*.scad` bundles into `generator/turtle_body/` (`params.json`, `scad/`, `VERSION`). `--check` reports staleness. |
+| `build/export_params.py` → `build/params.json` | turtle_sim | Renders every `p_*()` and writes them as JSON (values + version). Run by `build/build.py`; a stale snapshot fails `build/lint.py --check`. |
+| `generator/sync_from_turtle_sim.py` | here | Pure copy of `params.json` + the four `v1.0 SCADs/*.scad` bundles into `generator/turtle_sim/` (`params.json`, `scad/`, `VERSION`). `--check` reports staleness. |
 | `generator/check_params_sync.py` | here | 39 assertions: every generator's shared-**input** default vs the vendored snapshot (`slat_thickness`/`wood_thickness` ↔ `p_wood_t`, `cap_diameter` ↔ `p_bottle_cap_d`, `screw_diameter`/`shaft_hole_diameter`/`MOUNT_HOLE_DIAMETER` ↔ `p_m6_clearance_d`, solar panel dims, dome heights, …). Exit 1 + a `DRIFT` table on any mismatch. Runs in `npm run lint`. |
 
 `npm run generator:sync` = copy + check. `npm run generator:sync-check` is the
-release gate (needs `../turtle_body`). `npm run generator:check` runs the checker
+release gate (needs `../turtle_sim`). `npm run generator:check` runs the checker
 alone against the committed snapshot (no sibling checkout needed).
 
 **What the checker covers:** the ~39 shared scalar inputs. A changed `p_*()`
@@ -65,15 +65,15 @@ geometry restructuring. Those are silent to the checker.
 
 ---
 
-## 4. Standing procedure after a turtle_body release
+## 4. Standing procedure after a turtle_sim release
 
 ```bash
-# in ../turtle_body
+# in ../turtle_sim
 git pull && python3 build/build.py            # refreshes build/params.json
 
 # in hopeTurtles.org
 npm run generator:sync                        # vendor snapshot + bundles, run the checker
-git diff generator/turtle_body/              # read the contract change
+git diff generator/turtle_sim/              # read the contract change
 ```
 
 Then, by change type:
@@ -91,7 +91,7 @@ Then, by change type:
      - `generator/.venv/bin/python3 generator/generate_exports.py --json <payload> --dry-run`
        → `"ok": true` for `6fc`, `fin`, `ballast`, `sails`;
      - generated `.scad` customizer block == the matching
-       `generator/turtle_body/scad/*.scad` bundle at default inputs;
+       `generator/turtle_sim/scad/*.scad` bundle at default inputs;
      - manifest `derived` values == the `p_*()` snapshot and the `eco_*`/`rf_*`/`bl_*`
        lib functions.
   4. Record it in `SYNC_LOG.md`.
@@ -117,7 +117,7 @@ plus a one-line edit.
 
 Replace each `DEFAULTS = { "wood_thickness": 12.0, ... }` and the named constants
 (`SCREW_SIDE_OFFSET`, `MOUNT_HOLE_DIAMETER`, `DEFAULT_PORT_ALLOWANCE_MM`, …) with
-reads from `generator/turtle_body/params.json` via a small
+reads from `generator/turtle_sim/params.json` via a small
 `generator/turtle_params.py` loader (`p("p_wood_t")`).
 
 - **Effect:** value changes need *zero* generator edits after `sync`.
@@ -132,9 +132,9 @@ reads from `generator/turtle_body/params.json` via a small
 
 ### Level 2 — generate the SCAD from the vendored bundle, not an embedded template
 
-turtle_body already ships self-contained `v1.0 SCADs/*.scad` bundles with a
+turtle_sim already ships self-contained `v1.0 SCADs/*.scad` bundles with a
 customizer block at the top. Replace each generator's embedded SCAD (copy 2)
-with: take `generator/turtle_body/scad/Turtle_<part>_v1.scad`, rewrite the
+with: take `generator/turtle_sim/scad/Turtle_<part>_v1.scad`, rewrite the
 customizer-block assignments to the user's inputs, set the `part=` selector,
 return it.
 
@@ -148,7 +148,7 @@ return it.
   generator can ask for `layout` / `full_set` / one part.
 - **Risk:** brittle if the bundle's customizer block isn't cleanly parseable or
   its variable names drift. Mitigation below.
-- **Dependency (turtle_body):** a **stable customizer contract** — every wooden
+- **Dependency (turtle_sim):** a **stable customizer contract** — every wooden
   bundle exposes the same top-of-file block, one `name = value;` per line, names
   that don't churn between releases. Worth adding a `build/lint.py` check upstream
   that the customizer names for a bundle match a checked-in list. Small upstream
@@ -171,7 +171,7 @@ each flat part has to come *from* the upstream geometry. Three ways, pick one:
     a DXF.
   - *Effort:* medium, but the server-dependency decision is the real gate.
 
-- **3b — a parts manifest emitted by the lib modules.** turtle_body's wooden
+- **3b — a parts manifest emitted by the lib modules.** turtle_sim's wooden
   modules `echo()` a structured description of every flat part — outline polygon,
   hole list, slot list, label, suggested layout — the same way `params.json` is
   an `echo()` dump. `build/export_params.py` grows a sibling `export_parts.py` →
@@ -179,7 +179,7 @@ each flat part has to come *from* the upstream geometry. Three ways, pick one:
   generic renderer** replacing the four hand-written ones.
   - *Pro:* no OpenSCAD on the server; outlines are upstream-authored; 4 writers
     collapse to 1; the manifest is diffable like `params.json`.
-  - *Con:* turtle_body must add and *maintain* the `echo()` part descriptions in
+  - *Con:* turtle_sim must add and *maintain* the `echo()` part descriptions in
     every wooden module (real ongoing upstream work), and the schema has to cover
     arcs, chamfers and text placement, not just line segments.
   - *Effort:* large. ~1 week upstream to describe all ~20 flat parts + schema;
@@ -187,7 +187,7 @@ each flat part has to come *from* the upstream geometry. Three ways, pick one:
   - *This is the recommended end state* — it removes copy 3 without a server
     dependency and keeps geometry authorship in one place.
 
-- **3c — vendor pre-rendered reference files, scale per bottle.** turtle_body
+- **3c — vendor pre-rendered reference files, scale per bottle.** turtle_sim
   commits SVG/DXF/PDF for the reference bottle; the generator scales them to the
   user's bottle.
   - *Pro:* cheapest server-side.
@@ -216,7 +216,7 @@ still needs a form field + (Level 3b) a manifest entry + renderer support.
 
 | Id | Item | Size | Status |
 |---|---|---|---|
-| S-5b | Generators load scalar defaults from `turtle_body/params.json` (Level 1 above) | small | **Deferred.** Authoring de-dup, not a drift-protection gap — the checker already enforces agreement. |
+| S-5b | Generators load scalar defaults from `turtle_sim/params.json` (Level 1 above) | small | **Deferred.** Authoring de-dup, not a drift-protection gap — the checker already enforces agreement. |
 | S-6 | Hygiene | small | **Partly done.** `bottom_fin_raw.py` deleted (folded into S-2). `common.DESIGN_VERSION` ("3.2") is the 6FC object's own revision marker, not a suite version — left alone. `claude_code_ecojoiner_backend_prompt_v3_2.md` still holds unique detail (validation ranges, job-slug format) not folded into `CLAUDE.md` — not deleted. |
 | Level 2 | SCAD from the vendored bundle | ~1 day/generator + small upstream task | Not started. |
 | Level 3b | Lib-emitted parts manifest + one generic 2D renderer | ~2 weeks split upstream/here | Not started; recommended end state. |
@@ -225,7 +225,7 @@ still needs a form field + (Level 3b) a manifest entry + renderer support.
 
 ## 7. History (S-1…S-5, all 2026-09-08)
 
-Fixed by hand, in order, against turtle_body v1.7.1 (S-5 not built first — a
+Fixed by hand, in order, against turtle_sim v1.7.1 (S-5 not built first — a
 scope call). Full detail per item in `SYNC_LOG.md`.
 
 - **S-1 rear fin.** `shaft_hole_diameter` 6.0 → 6.4 (`p_m6_clearance_d()`).
@@ -249,7 +249,7 @@ scope call). Full detail per item in `SYNC_LOG.md`.
   `collar_diameter` 32→34, `port_height` 85→82, `screw_diameter` 4.5→6.4.
   `objects/six_fc.py` → `objects/ecojoiner_6fc.py` (internal only; `object_type`,
   job-slug prefix and public API unchanged). **Master John:** removed here, then
-  **restored** when turtle_body v1.8.1 lifted the rule upstream
+  **restored** when turtle_sim v1.8.1 lifted the rule upstream
   (`eco_master_slot_depth()` = `min(floor(port_height/2), floor(john_height·0.6))`,
   34 vs standard 29) — removing it had been the one wrong call in the pass. Part
   list: Long ×6 + Little ×5 + Master ×1 + Final Key ×4 + Presser ×12.

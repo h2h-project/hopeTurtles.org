@@ -54,7 +54,7 @@ Then "bottles currently aboard turtle N" is `WHERE turtle_id = N AND status = 'a
 **Status:** DONE 2026-07-24 — option C. No split. One endpoint, hopeturtles fields only.
 
 Shipped: `home_name` → `hub_name`, `room_name` / `community_name` / `timezone_offset_min`
-deleted, `bottle_count` added. Verified against turtleOS at `~/PycharmProjects/turtleOS`
+deleted, `bottle_count` added. Verified against turtleOS at `~/Repositories/PycharmProjects/turtleOS`
 before deleting — all four consumers use `.get()` with blank defaults, so missing keys
 degrade to empty rather than faulting, and `time.py` already falls back from
 `timezone_offset_min` to `tz_offset_min`. No firmware change required.

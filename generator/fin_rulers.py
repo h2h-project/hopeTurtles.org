@@ -1,7 +1,7 @@
 """Calibration ruler paths shared by head/rear SCAD, SVG, DXF and PDF exports.
 
 Pure Python at runtime: the website does not require OpenSCAD. Fit rules and
-vector glyphs mirror turtle_body/lib/fin_ruler.scad; verify_fin_rulers.py checks
+vector glyphs mirror turtle_sim/lib/fin_ruler.scad; verify_fin_rulers.py checks
 geometric parity against the vendored SCAD at defaults and custom dimensions.
 SCAD definitions themselves are extracted verbatim from the vendored bundle.
 """
@@ -10,7 +10,7 @@ import math
 import re
 from functools import lru_cache
 from pathlib import Path
-import turtle_body_bundle as tbb
+import turtle_sim_bundle as tbb
 
 BUNDLE = 'Turtle_Rear_Fin.scad'
 ENGRAVE_LAYER = 'ENGRAVE'
@@ -69,7 +69,7 @@ def _glyph(char):
         result.append(_rect(0,1.375,1.5,.25))
         if char=='+':result.append(_rect(.625,.75,.25,1.5))
     if char=='m':
-        # one top bar over three legs (turtle_body v6.6.7)
+        # one top bar over three legs (turtle_sim v6.6.7)
         result.append(_rect(0,1.25,1.75,.25))
         for x in (0,.75,1.5):
             result.append(_rect(x,0,.25,1.5))
@@ -108,7 +108,7 @@ def ruler_geometry(kind, inputs, derived, *, mirrored=False):
                 and x0>=(width-2*t)/2+clearance/2+5 and x1<=width-2*t-5)
     paths=[];ticks=[]
     # fr_half_range(): fr_range_beyond() PAST +-bottle radius (10 mm + a 5 mm
-    # margin), rounded up to the next 5 mm mark (turtle_body v6.6.9).
+    # margin), rounded up to the next 5 mm mark (turtle_sim v6.6.9).
     half=math.ceil((bd/2+_literal('fr_range_beyond'))/5)*5
     for value in range(-half,half+1):
         z=zero+value

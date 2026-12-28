@@ -1,4 +1,4 @@
-# Front/rear fin calibration rulers — turtle_body 6.6.0
+# Front/rear fin calibration rulers — turtle_sim 6.6.0
 
 Both broad fin faces carry shallow 0.3 mm engraving. Zero is the horizontal
 bottle-axis height, not the middle of the fin outline. Signed millimetres increase
@@ -47,17 +47,17 @@ generator/.venv/bin/python generator/verify_fin_rulers.py
 python3 generator/check_params_sync.py
 ```
 
-## turtle_body checkout
+## turtle_sim checkout
 
-Upstream is `/home/russs/PycharmProjects/turtle_body` (moved out of WebstormProjects on
-2026-11-12). `sync_from_turtle_body.py` finds it by default, then falls back to a sibling
-`../turtle_body`. `--turtle-body` or `TURTLE_BODY_DIR` overrides both:
+Upstream is `/home/russs/Repositories/PycharmProjects/turtle_sim` (moved out of WebstormProjects on
+2026-11-12). `sync_from_turtle_sim.py` finds it by default, then falls back to a sibling
+`../turtle_sim`. `--turtle-sim` or `TURTLE_SIM_DIR` overrides both:
 
 ```bash
-python3 generator/sync_from_turtle_body.py            # or: npm run generator:sync
-python3 generator/sync_from_turtle_body.py --check
+python3 generator/sync_from_turtle_sim.py            # or: npm run generator:sync
+python3 generator/sync_from_turtle_sim.py --check
 python3 generator/check_params_sync.py
 ```
 
-The stale clone `/home/russs/WebstormProjects/turtle_body_OLD- nov11` must not be synced from.
+The stale clone `/home/russs/Repositories/WebstormProjects/turtle_body_OLD- nov11` must not be synced from.
 Do not edit vendored bundles directly or sync from the older checkout by accident.

@@ -5,8 +5,8 @@ Generate the Hope Turtle bottom ballast OpenSCAD assembly.
 If a dimension is omitted on the command line, the script asks for it
 interactively and shows the current design value as the default.
 
-All dimensions are millimetres. Defaults follow turtle_body's
-lib/params.scad and lib/ballast_fin.scad (the sibling ../turtle_body
+All dimensions are millimetres. Defaults follow turtle_sim's
+lib/params.scad and lib/ballast_fin.scad (the sibling ../turtle_sim
 repository's shared dimension contract) -- see generator/SYNC_PLAN.md item
 S-2.
 
@@ -26,7 +26,7 @@ kind of derived value as the 6FC ecojoiner's port_length (taper_height +
 port_allowance, or a direct override), not a raw board/bottle measurement,
 so build_scad() takes it as its own argument rather than through `overrides`.
 It governs the centred M5 clamp + collar-lock hole positions (where the slat
-is bolted to the Ecojoiner Little John's own holes, turtle_body v7.0.0) -- see MOUNT_HOLE_SCREW_SIDE_OFFSET
+is bolted to the Ecojoiner Little John's own holes, turtle_sim v7.0.0) -- see MOUNT_HOLE_SCREW_SIDE_OFFSET
 below.
 It is NOT the same thing as bottle_diameter/port_height; the slat's shoulder
 cut begins at max(port_height, port_length) + wood_thickness below the slat
@@ -47,19 +47,19 @@ DEFAULTS = {
     "bottle_diameter": 84,
     "cap_height": 17,
     "cap_diameter": 31,
-    "fin_board_width": 95,  # p_fin_board_w() (93 before turtle_body v7.8.0)
+    "fin_board_width": 95,  # p_fin_board_w() (93 before turtle_sim v7.8.0)
 }
 
-# Mirrors turtle_body lib/params.scad p_screw_side_offset() and p_m5_hole_d()
+# Mirrors turtle_sim lib/params.scad p_screw_side_offset() and p_m5_hole_d()
 # -- the Ecojoiner-frame mounting-hole geometry the core slat must align with,
-# not board/bottle-specific tuning. turtle_body v7.0.0: the John carries two
+# not board/bottle-specific tuning. turtle_sim v7.0.0: the John carries two
 # CENTRED M5 holes per port end -- a clamp hole and a collar-lock hole -- so the
 # slat gets both on its centreline (the v5.0.0-v6.x pair at +-18 is gone). The
 # lock hole sits p_eco_lock_from_clamp() nearer the slat top (= the core).
-MOUNT_HOLE_SCREW_SIDE_OFFSET = SCREW_SIDE_OFFSET_MM  # 17; was 25 until turtle_body v4.2.0
+MOUNT_HOLE_SCREW_SIDE_OFFSET = SCREW_SIDE_OFFSET_MM  # 17; was 25 until turtle_sim v4.2.0
 MOUNT_HOLE_DIAMETER = 5.2            # M5 bite hole (v5.1.0); 5.5 in v5.0.0, 6.4 (M6) before
 # Legs of the 45-degree chamfers on both corners of the orange board's foot-slot
-# (front) edge -- turtle_body lib/ballast_fin.scad bl_board_front_chamfer(), v5.5.0.
+# (front) edge -- turtle_sim lib/ballast_fin.scad bl_board_front_chamfer(), v5.5.0.
 BOARD_FRONT_CHAMFER = 20.0
 
 # Everything after the foundation-variable assignments, which build_scad()
@@ -83,7 +83,7 @@ $fn = 64;
 // the bottle between them, so they follow the PORT height: bottle diameter +
 // the generator form's "Adjust connection" offset (port_fit_mm, negative =
 // tighter) -- the same height the 6FC cuts its Johns to. Slat width == John
-// height (turtle_body bl_core_w()); slat gap == port height. Cuts that only
+// height (turtle_sim bl_core_w()); slat gap == port height. Cuts that only
 // need to CLEAR the bottle (the yellow fin's seat, board/fin proportions)
 // stay on the measured bottle_diameter.
 port_height =
@@ -113,7 +113,7 @@ shoulder_step =
 
 // The shoulder cut begins at or below the outer John's port end, which sits
 // port_length + wood_thickness below the seated slat top, and at least one
-// board width below the old one-port_height start (turtle_body v5.6.0,
+// board width below the old one-port_height start (turtle_sim v5.6.0,
 // bl_upper_diag_from_top(); was port_height, 10 mm inside the John).
 upper_diagonal_start_z =
     slat_height - (max(port_height, port_length) + wood_thickness);
@@ -131,10 +131,10 @@ lower_neck_start_z =
     lower_full_width_return_z + shoulder_step;
 
 // Centred M5 holes bolting this slat to the Ecojoiner Little John (mirrors
-// turtle_body lib/ballast_fin.scad bl_mount_hole_*() / bl_lock_hole_*(),
+// turtle_sim lib/ballast_fin.scad bl_mount_hole_*() / bl_lock_hole_*(),
 // v7.0.0): the clamp hole, and the collar-lock hole p_eco_lock_from_clamp()
 // = (port_length + t - ceil(t + collar allow + M5 hole/2)) - screw_side_offset
-// nearer the top (p_eco_lock_from_clamp(), turtle_body v7.12.0).
+// nearer the top (p_eco_lock_from_clamp(), turtle_sim v7.12.0).
 mount_hole_from_top =
     port_length + wood_thickness - screw_side_offset;
 
@@ -158,7 +158,7 @@ lock_hole_y =
 // ============================================================================
 
 // Overall board size
-// Length = 3.5 bottle diameters + 2 board thicknesses (turtle_body v5.5.0,
+// Length = 3.5 bottle diameters + 2 board thicknesses (turtle_sim v5.5.0,
 // p_ballast_board_len(): the ends past the foot slots grew 2t -> 3t and every
 // slot kept its position relative to centre).
 ballast_bottom_length =
@@ -185,7 +185,7 @@ center_ballast_slot_depth =
 // Center slot is centered on the whole board.
 // Left and right slots hold the two green slats: their centres are one port
 // height + one stock thickness apart, so the slats' INNER faces are one port
-// height apart -- exactly the bottle gap (turtle_body bl_slat_spacing()).
+// height apart -- exactly the bottle gap (turtle_sim bl_slat_spacing()).
 // Until 2026-10-10 these sat one bare bottle diameter apart (84 mm), which
 // left only 72 mm between the slats for an 84 mm bottle.
 center_slot_center =
@@ -201,7 +201,7 @@ right_slot_center =
 // Two slots from the upper long edge (the FRONT edge in the turtle).
 //
 // The NEAR EDGE of each slot begins 3 x wood_thickness from the board end
-// (turtle_body bl_end_slot_offset(); 2 x until v5.5.0 -- widened so the ends
+// (turtle_sim bl_end_slot_offset(); 2 x until v5.5.0 -- widened so the ends
 // past the foot slots are stronger).
 end_slot_edge_offset =
     3 * wood_thickness;
@@ -395,7 +395,7 @@ module ballast_bottom_board() {
     difference() {
 
         // Outline with 45-degree chamfers (legs = board_front_chamfer) on
-        // both corners of the foot-slot edge (turtle_body v5.5.0).
+        // both corners of the foot-slot edge (turtle_sim v5.5.0).
         polygon([
             [0, 0],
             [ballast_bottom_length, 0],
@@ -764,7 +764,7 @@ def build_scad(overrides: dict[str, float], port_length: float, port_fit_mm: flo
     unknown = set(overrides) - set(DEFAULTS)
     if unknown:
         raise ValueError(f"Unknown parameters: {sorted(unknown)}")
-    lines = [f"/* Hope Turtle bottom ballast fin, turtle_body v{DESIGN_VERSION}. Units: mm.",
+    lines = [f"/* Hope Turtle bottom ballast fin, turtle_sim v{DESIGN_VERSION}. Units: mm.",
              "   Generated by bottom_ballast_fin_generator.py. */", "", "/* [Foundation dimensions] */"]
     lines.extend(f"{k} = {p[k]:.12g};" for k in DEFAULTS)
     lines.append(f"port_length = {port_length:.12g};")

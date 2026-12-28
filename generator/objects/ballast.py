@@ -95,7 +95,7 @@ class BallastInputs:
     cap_diameter: float = _BALLAST_DEFAULTS["cap_diameter"]
     fin_board_width: float = _BALLAST_DEFAULTS["fin_board_width"]
 
-    taper_height: Optional[float] = 62.0  # turtle_body p_top_dome_h() (was 60, drift)
+    taper_height: Optional[float] = 62.0  # turtle_sim p_top_dome_h() (was 60, drift)
     port_length: Optional[float] = None
     port_allowance: float = DEFAULT_PORT_ALLOWANCE_MM
     # "Adjust connection" (generator form Panel 5), mm added to the bottle
@@ -132,7 +132,7 @@ class BallastDerived:
     mount_hole_x: float
     mount_hole_y: float
     mount_hole_from_top: float
-    # turtle_body v7.0.0: centred collar-lock hole, nearer the slat top.
+    # turtle_sim v7.0.0: centred collar-lock hole, nearer the slat top.
     lock_hole_from_top: float
     lock_hole_y: float
 
@@ -235,7 +235,7 @@ def derive_dimensions(inputs: BallastInputs) -> BallastDerived:
     shoulder_step = slat_width - neck_width
     # The shoulder cut begins at or below the outer John's port end
     # (port_length + t below the seated slat top) and at least one board
-    # width below the old one-port-height start -- turtle_body v5.6.0
+    # width below the old one-port-height start -- turtle_sim v5.6.0
     # bl_upper_diag_from_top() = max(port_height, port_length) + t.
     upper_diagonal_start_z = slat_height - (max(ph, port_length) + t)
     upper_neck_start_z = upper_diagonal_start_z - shoulder_step
@@ -245,7 +245,7 @@ def derive_dimensions(inputs: BallastInputs) -> BallastDerived:
     lower_neck_start_z = lower_full_width_return_z + shoulder_step
 
     # Centred M5 clamp + collar-lock holes bolting this slat to the
-    # Ecojoiner Little John (turtle_body lib/ballast_fin.scad
+    # Ecojoiner Little John (turtle_sim lib/ballast_fin.scad
     # bl_mount_hole_*() / bl_lock_hole_*(), v7.0.0).
     mount_hole_diameter = _BALLAST_MOUNT_HOLE_DIAMETER
     mount_hole_from_top = port_length + t - _BALLAST_SCREW_SIDE_OFFSET
@@ -254,7 +254,7 @@ def derive_dimensions(inputs: BallastInputs) -> BallastDerived:
     lock_hole_from_top = mount_hole_from_top - collar_lock_from_clamp(port_length, t)
     lock_hole_y = slat_height - lock_hole_from_top
 
-    # +2t (turtle_body v5.5.0, p_ballast_board_len()): keeps every slot where
+    # +2t (turtle_sim v5.5.0, p_ballast_board_len()): keeps every slot where
     # it was relative to centre while the ends past the foot slots grow 2t -> 3t.
     ballast_bottom_length = 3.5 * bd + 2 * t
     ballast_bottom_width = fw
@@ -263,7 +263,7 @@ def derive_dimensions(inputs: BallastInputs) -> BallastDerived:
     center_ballast_slot_depth = bd / 2
     center_slot_center = ballast_bottom_length / 2
     # Slat slots: centres one port height + one stock apart, so the slats'
-    # inner faces are one port height apart (turtle_body bl_slat_spacing()).
+    # inner faces are one port height apart (turtle_sim bl_slat_spacing()).
     # Was +-bd/2 (84 mm apart), leaving 72 mm between the slats.
     left_slot_center = center_slot_center - (ph + t) / 2
     right_slot_center = center_slot_center + (ph + t) / 2
@@ -288,11 +288,11 @@ def derive_dimensions(inputs: BallastInputs) -> BallastDerived:
     ballast_fin_slot_height = t
     ballast_fin_slot_depth = bd / 2
     # +1 stock thickness beyond the bare bottle diameter so the bottle
-    # actually clears the cut (see turtle_body CLAUDE.md s12).
+    # actually clears the cut (see turtle_sim CLAUDE.md s12).
     ballast_fin_upper_cut_depth = bd + t
     ballast_fin_upper_cut_z0 = ballast_fin_lower_protrusion + ballast_fin_slot_height + 1.5 * t
     # One full board thickness of solid material between the chamfer and the
-    # slot above it (was 1.5*t, leaving only 0.5*t there -- turtle_body
+    # slot above it (was 1.5*t, leaving only 0.5*t there -- turtle_sim
     # lib/ballast_fin.scad bl_fin_front_chamfer(), the source of this rule).
     ballast_fin_front_chamfer = ballast_fin_lower_protrusion - t
 

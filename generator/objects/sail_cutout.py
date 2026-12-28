@@ -14,7 +14,7 @@ corner cut come straight from objects/sails.py::derive_dimensions() -- the
 same chain lib/sail_frame.scad uses -- so this module does not re-derive that
 formula chain. It adds the straight fold-over tab at the top and bottom edge
 (height = wood_thickness) and the SVG/PDF writers for the polygon. Since
-turtle_body v8.0.0 (Turtle v1.2) the sail runs from the batten's outer face
+turtle_sim v8.0.0 (Turtle v1.2) the sail runs from the batten's outer face
 out to the tips, and a 45 degree triangle is cut from its inner bottom corner
 where the brace sits (lib/sail_frame.scad sails_native()).
 
@@ -66,7 +66,7 @@ PART_QUANTITIES = {
 
 # Form-driven inputs, a subset of objects/sails.py's own DEFAULTS/TUNING --
 # kept as direct references so a change to the sail geometry chain upstream
-# (turtle_body/lib/params.scad -> objects/sails.py) is automatically picked
+# (turtle_sim/lib/params.scad -> objects/sails.py) is automatically picked
 # up here too.
 DEFAULTS = {
     "wood_thickness": SAILS_DEFAULTS["wood_thickness"],
@@ -79,7 +79,7 @@ DEFAULTS = {
     "bottom_dome_height": SAILS_DEFAULTS["bottom_dome_height"],
 }
 
-# turtle_body v8.0.0: no batten-height input any more (the frame derives it).
+# turtle_sim v8.0.0: no batten-height input any more (the frame derives it).
 TUNING: Dict[str, float] = {}
 
 

@@ -15,7 +15,7 @@ npm install          # install dependencies
 npm run dev          # development server (nodemon, auto-restart on file change)
 npm start            # production start
 npm run generator:setup  # one-time: python venv + reportlab/ezdxf for the turtle generator
-npm run generator:sync   # vendor turtle_body's params.json + bundles, then check for drift
+npm run generator:sync   # vendor turtle_sim's params.json + bundles, then check for drift
 npm run lint         # ESLint + generator param-sync check
 npm run format       # Prettier --write
 ```
@@ -234,7 +234,7 @@ Following the turtleAPI pattern:
 
 ### Reference: turtleOS firmware (the client)
 
-The turtleOS firmware lives at **`~/PycharmProjects/turtleOS`** on this machine. Live
+The turtleOS firmware lives at **`~/Repositories/PycharmProjects/turtleOS`** on this machine. Live
 source is `device/`; `.tmp_xiao_sync/stage/` is a build staging copy — edit `device/`.
 
 Files that consume this server's device API:
@@ -276,20 +276,20 @@ part of that turtle, not the whole product — the directory was renamed from `e
 `generator/.venv` with reportlab + ezdxf (system python3 is PEP-668 externally-managed, so a
 global `pip install` will not work).
 
-### Upstream contract — turtle_body is the source of truth
+### Upstream contract — turtle_sim is the source of truth
 
-The geometry here is **downstream of the turtle_body repository**
-(`/home/russs/PycharmProjects/turtle_body`, [github](https://github.com/h2h-project/turtle_body)). Its
+The geometry here is **downstream of the turtle_sim repository**
+(`/home/russs/Repositories/PycharmProjects/turtle_sim`, [github](https://github.com/h2h-project/turtle_sim)). Its
 `lib/params.scad` (every shared dimension as a `function p_*()`) and the wooden-component modules
 `lib/ecojoiner.scad`, `lib/rear_fin.scad`, `lib/ballast_fin.scad`, `lib/sail_frame.scad` are
 authoritative. When a value or formula here differs from upstream, **the generator is wrong.**
 
-**Checkout locations (2026-11-12).** turtle_body moved out of WebstormProjects into
-`/home/russs/PycharmProjects/turtle_body`, so it is **not** a sibling of this repo. Wherever
-this file or a generator docstring says `../turtle_body`, read it as that path. The sync script
-and `tools/assembly_drawings/turtle_steps.py` look in `~/PycharmProjects/turtle_body` first, then
-fall back to `../turtle_body`. `--turtle-body` / `$TURTLE_BODY_DIR` (or `$TURTLE_BODY` for
-turtle_steps) override both. `/home/russs/WebstormProjects/turtle_body_OLD- nov11` is a stale older
+**Checkout locations (2026-11-12).** turtle_sim moved out of WebstormProjects into
+`/home/russs/Repositories/PycharmProjects/turtle_sim`, so it is **not** a sibling of this repo. Wherever
+this file or a generator docstring says `../turtle_sim`, read it as that path. The sync script
+and `tools/assembly_drawings/turtle_steps.py` look in `~/Repositories/PycharmProjects/turtle_sim` first, then
+fall back to `../turtle_sim`. `--turtle-sim` / `$TURTLE_SIM_DIR` (or `$TURTLE_SIM` for
+turtle_steps) override both. `/home/russs/Repositories/WebstormProjects/turtle_body_OLD- nov11` is a stale older
 clone. Never sync from it or edit it.
 
 Rules:
@@ -297,21 +297,21 @@ Rules:
 - **Never change a geometry default, formula or part list in `generator/` on its own.** Check the
   upstream `p_*()` / `rf_*` / `bl_*` / `eco_*` definition first and cite its name in a comment next
   to the generator constant (see `generator/objects/sails.py` for the pattern).
-- **When turtle_body's `VERSION.json` changes**, read its `changelog` entry and turtle_body's
+- **When turtle_sim's `VERSION.json` changes**, read its `changelog` entry and turtle_sim's
   `CLAUDE.md` §19 (the mapping table + propagation rule), then run the sync (below), update any
   generator the checker flags or the formula review turns up, and add/close an entry in
   `generator/SYNC_LOG.md`. A minor or major upstream bump almost always touches a generator; a
   patch bump to a PLA part (cap, cage, axle, mold) never does.
-- **Syncing (S-5, built 2026-09-08).** turtle_body's `build/build.py` writes
+- **Syncing (S-5, built 2026-09-08).** turtle_sim's `build/build.py` writes
   `build/params.json` (every `p_*()` value + version). Here:
-  - `python3 generator/sync_from_turtle_body.py` vendors that + the five wooden bundles into
-    `generator/turtle_body/` (`params.json`, `scad/*.scad`, `VERSION`) — a pure copy.
+  - `python3 generator/sync_from_turtle_sim.py` vendors that + the five wooden bundles into
+    `generator/turtle_sim/` (`params.json`, `scad/*.scad`, `VERSION`) — a pure copy.
   - `python3 generator/check_params_sync.py` asserts every generator's shared-**input** default
     (39 rows: `slat_thickness`/`wood_thickness`↔`p_wood_t`, `cap_diameter`↔`p_bottle_cap_d`,
     `screw_diameter`↔`p_m6_clearance_d`, …) still matches the snapshot. Exit 1 + a diff table on
     drift. Runs in `npm run lint`; `npm run generator:sync` does both.
   - The **formula layer** (`derive_dimensions()` in each object module) is *not* covered — after
-    a sync, still eyeball it against the matching `generator/turtle_body/scad/*.scad` bundle.
+    a sync, still eyeball it against the matching `generator/turtle_sim/scad/*.scad` bundle.
 - **`generator/SYNC_PLAN.md` is the backlog** (its §5 also scopes automatic *structural*
   propagation). S-1…S-5 are done; S-5b (generators *load* defaults from the snapshot rather
   than carry checked literals) and S-6 (hygiene) are deferred.
@@ -335,18 +335,18 @@ verified against real OpenSCAD-rendered bounding boxes; 6FC's `cap_diameter` 32�
 `bottom_fin_raw.py` deleted. Full detail in `generator/SYNC_PLAN.md` §7 (History)
 and `SYNC_LOG.md`.
 
-**Master John — corrected 2026-09-08 (turtle_body v1.8.1).** The v1.7.1 6FC sync also
+**Master John — corrected 2026-09-08 (turtle_sim v1.8.1).** The v1.7.1 6FC sync also
 flattened the **Master John** (Little John ×5 + Master John ×1 → six Little Johns). That
 was wrong: the Master John is the cross-slat fitted last, with deeper top slots
 (`master_slot_depth = min(floor(port_height/2), floor(john_height·0.6))`, 34 vs 29 at the
 reference bottle) so it can spring into the almost-closed frame. The generator had always
 carried the rule; lib merely lacked it. Per the "lib owns the rule" precedent, it was
-lifted upstream — turtle_body v1.8.1 adds `eco_master_slot_depth()` / `eco_master_john()`
+lifted upstream — turtle_sim v1.8.1 adds `eco_master_slot_depth()` / `eco_master_john()`
 to `lib/ecojoiner.scad` — and `objects/ecojoiner_6fc.py` was restored (keeping the param
 changes above). Part list is back to Long John ×6, Little John ×5, Master John ×1, Final
 Key ×4, Presser ×12.
 
-**Port length is not drift** (resolved 2026-09-08, turtle_body v1.7.2). The generators derive
+**Port length is not drift** (resolved 2026-09-08, turtle_sim v1.7.2). The generators derive
 `port_length = taper_height + port_allowance` (20); lib had flattened that to a constant 82 and
 was corrected to `p_port_length() = p_top_dome_h() + p_port_allowance()`. The form's **top
 tapper** field is the builder's measurement of `p_top_dome_h()`. This is the precedent for the
@@ -358,20 +358,20 @@ has hardcoded, lift the rule upstream instead of flattening the generator.
 | Path | Role |
 |---|---|
 | `generator/generate_exports.py` | CLI dispatcher — the only script Node runs. `OBJECT_MODULES` maps `object_type` (`6fc`, `fin`, `ballast`, `sails`, `sail_cutout`, `head_fin`) to an object module. No geometry. |
-| `generator/turtle_body_bundle.py` | Builds a builder-specific SCAD straight from a vendored turtle_body bundle by overriding its base `p_*()` literals (each must occur exactly once) and wrapper customizer values. Used by the sails, head fin and rear fin (rear fin since 2026-12-02, Turtle v1.1); the 6FC and ballast generators still carry hand-copied SCAD templates. Vendored bundles come from turtle_body `scads_v1.2/` (Turtle v1.2, turtle_body v8.0.0) since 2026-12-10; `scads_v1.1/` from 2026-12-02. |
-| `generator/common.py` | Shared SVG/DXF/PDF primitives, fonts, slugify, `GeneratedFile`, `DESIGN_VERSION`. `DESIGN_VERSION` is the vendored turtle_body release (`generator/turtle_body/params.json` → `version`), and every export — PDF title/footer, SVG metadata, DXF custom property `TURTLE_BODY_VERSION`, SCAD header, JSON manifest `design_version` — carries it. There are no per-generator design versions; a sync bumps them all. |
-| `generator/objects/ecojoiner_6fc.py` | 6FC Ecojoiner core (Long John ×6, Little John ×5, Master John ×1 — the deeper-slotted John fitted last — Final Key ×4; since turtle_body v5.0.0 no Presser — each Little/Master John end has two Ø5.2 M5 bite holes for black cap-screw + acorn-nut clamps (no nut since v5.1.0), 24 hardware sets). Self-contained SCAD writer + SVG/DXF/PDF (en/id/tr). |
-| `generator/objects/back_fin.py` + `generator/back_fin_generator.py` | Rear fin ×1, bottle-holder shaft ×2, solar-panel holder ×1 (the Turtle v1.1 T crossbar: panel centre-mounted through its own two M3 holes and tilted 15° forward; the fin top follows the tilt; the v7.3.0 Front Solar Holder was removed in turtle_body v7.9.0). `back_fin_generator.build_scad()` writes the vendored `Turtle_Rear_Fin.scad` bundle (no hand template since 2026-12-02); `dimensions()` mirrors `rf_*()` for the 2D writers in the object module. |
+| `generator/turtle_sim_bundle.py` | Builds a builder-specific SCAD straight from a vendored turtle_sim bundle by overriding its base `p_*()` literals (each must occur exactly once) and wrapper customizer values. Used by the sails, head fin and rear fin (rear fin since 2026-12-02, Turtle v1.1); the 6FC and ballast generators still carry hand-copied SCAD templates. Vendored bundles come from turtle_sim `scads_v1.2/` (Turtle v1.2, turtle_sim v8.0.0) since 2026-12-10; `scads_v1.1/` from 2026-12-02. |
+| `generator/common.py` | Shared SVG/DXF/PDF primitives, fonts, slugify, `GeneratedFile`, `DESIGN_VERSION`. `DESIGN_VERSION` is the vendored turtle_sim release (`generator/turtle_sim/params.json` → `version`), and every export — PDF title/footer, SVG metadata, DXF custom property `TURTLE_SIM_VERSION`, SCAD header, JSON manifest `design_version` — carries it. There are no per-generator design versions; a sync bumps them all. |
+| `generator/objects/ecojoiner_6fc.py` | 6FC Ecojoiner core (Long John ×6, Little John ×5, Master John ×1 — the deeper-slotted John fitted last — Final Key ×4; since turtle_sim v5.0.0 no Presser — each Little/Master John end has two Ø5.2 M5 bite holes for black cap-screw + acorn-nut clamps (no nut since v5.1.0), 24 hardware sets). Self-contained SCAD writer + SVG/DXF/PDF (en/id/tr). |
+| `generator/objects/back_fin.py` + `generator/back_fin_generator.py` | Rear fin ×1, bottle-holder shaft ×2, solar-panel holder ×1 (the Turtle v1.1 T crossbar: panel centre-mounted through its own two M3 holes and tilted 15° forward; the fin top follows the tilt; the v7.3.0 Front Solar Holder was removed in turtle_sim v7.9.0). `back_fin_generator.build_scad()` writes the vendored `Turtle_Rear_Fin.scad` bundle (no hand template since 2026-12-02); `dimensions()` mirrors `rf_*()` for the 2D writers in the object module. |
 | `generator/objects/ballast.py` + `generator/bottom_ballast_fin_generator.py` | Core slat ×2, ballast bottom board ×1, lock foot ×2, ballast fin ×1. Same split. |
-| `generator/objects/sails.py` + `generator/generate_sails.py` | **Turtle v1.2 cage-less frame (turtle_body v8.0.0):** Sail Crossbar Connector ×1 on top (Ø6 shaft hole, Ø10.5 blind hub pocket and four M3s for the bought flange coupling, key hole for its grub screw), Top Sail Bar Half ×2 under it beside the Ø93 master cap, Sail Battens ×2 (mirror pair, at r 74.5, height derived from the bottle via `p_ctrl_cap_face_above_eco()`), Bottom Sail Bar ×2 (from the Hugger out to the tips, Hugger M3), Brace ×2 (45°), sails ×2; screw eyes + cord at the tips; every joint M3. No non-sail battens, C pieces, strengtheners or cage holes, and no batten-height input. Board thickness 11.5–14 mm only (fixed M3 lengths). Screws since turtle_body v8.2.0: M3 × 20 everywhere except M3 × 25 into the Hugger; two connector↔half screws per side (outboard up from under the half, inboard down from the connector top), no screw into the batten at the top. `generate_sails.build_scad()` writes the vendored `Turtle_Sail_Apparatus.scad` bundle (no hand template since 2026-10-22). Full SCAD/SVG/DXF/PDF. |
-| `generator/objects/head_fin.py` + `generator/head_fin_generator.py` | **Head Fin (experimental, turtle_body v5.8.0+):** front fin ×1 (one board wide, raked front edge, 3t flat nose, 45° bottom cut) + head fin slat ×2 that bolt to the front-port Little Johns like the rear shafts (reuses `back_fin_generator`'s port-height / M5-pair / hole-position rules, so it follows "Adjust connection"). SCAD = the vendored `Turtle_Head_Fin.scad` bundle; SVG/DXF/PDF in the back fin's shape. Profile needs 7·t < board width (4t top edge + 3t cut). |
-| `generator/objects/control_tower.py` | **Control tower (3D-printed, `/turtles/generate_control_tower`, object_type `control_tower`, slug `ctower_`).** SCAD, plus STL for the Hugger, control cap and board sandwich (`PREBUILT_STLS`): one file per chosen component (Hugger — replaced the retired cage in turtle_body v8.0.0 — cap, plug, ballast tray + lid, wooden board sandwich: board A (curved), board B, spacer — printable for builders without a workshop), each a vendored turtle_body bundle via `turtle_body_bundle.py`. Only the plug's mouth (`p_bottle_cap_d`/`p_collar_d`/`p_bottle_cap_h`) and the sand ballast container (`p_bottle_d`/`p_bottle_h`/`p_top_dome_h`) take the bottle; Hugger/cap/boards are pipe-sized and shipped as-is. The form's print clearance is recorded, not applied (no upstream param for it yet). The STLs are rendered at sync time (`sync_from_turtle_body.py --render-stls`, needs OpenSCAD on the dev machine only) into `generator/turtle_body/stl/` and copied into the job; a part with no up-to-date STL is delivered as SCAD. Rest of the plan: `docs/stl_generation_plan.md`. |
-| `generator/sync_from_turtle_body.py` | Vendors turtle_body's `build/params.json` (default `~/PycharmProjects/turtle_body`, else `../turtle_body`) + the 5 wooden bundles (incl. `Turtle_Head_Fin.scad`) and the 7 control-tower bundles into `generator/turtle_body/`. Pure copy; `--check` reports staleness. |
-| `generator/check_params_sync.py` | Asserts 81 shared-input / key-derived defaults across the generators against `generator/turtle_body/params.json`. Runs in `npm run lint`. Mostly the input layer — the rest of `derive_dimensions()` still needs a human eye. |
+| `generator/objects/sails.py` + `generator/generate_sails.py` | **Turtle v1.2 cage-less frame (turtle_sim v8.0.0):** Sail Crossbar Connector ×1 on top (Ø6 shaft hole, Ø10.5 blind hub pocket and four M3s for the bought flange coupling, key hole for its grub screw), Top Sail Bar Half ×2 under it beside the Ø93 master cap, Sail Battens ×2 (mirror pair, at r 74.5, height derived from the bottle via `p_ctrl_cap_face_above_eco()`), Bottom Sail Bar ×2 (from the Hugger out to the tips, Hugger M3), Brace ×2 (45°), sails ×2; screw eyes + cord at the tips; every joint M3. No non-sail battens, C pieces, strengtheners or cage holes, and no batten-height input. Board thickness 11.5–14 mm only (fixed M3 lengths). Screws since turtle_sim v8.2.0: M3 × 20 everywhere except M3 × 25 into the Hugger; two connector↔half screws per side (outboard up from under the half, inboard down from the connector top), no screw into the batten at the top. `generate_sails.build_scad()` writes the vendored `Turtle_Sail_Apparatus.scad` bundle (no hand template since 2026-10-22). Full SCAD/SVG/DXF/PDF. |
+| `generator/objects/head_fin.py` + `generator/head_fin_generator.py` | **Head Fin (experimental, turtle_sim v5.8.0+):** front fin ×1 (one board wide, raked front edge, 3t flat nose, 45° bottom cut) + head fin slat ×2 that bolt to the front-port Little Johns like the rear shafts (reuses `back_fin_generator`'s port-height / M5-pair / hole-position rules, so it follows "Adjust connection"). SCAD = the vendored `Turtle_Head_Fin.scad` bundle; SVG/DXF/PDF in the back fin's shape. Profile needs 7·t < board width (4t top edge + 3t cut). |
+| `generator/objects/control_tower.py` | **Control tower (3D-printed, `/turtles/generate_control_tower`, object_type `control_tower`, slug `ctower_`).** SCAD, plus STL for the Hugger, control cap and board sandwich (`PREBUILT_STLS`): one file per chosen component (Hugger — replaced the retired cage in turtle_sim v8.0.0 — cap, plug, ballast tray + lid, wooden board sandwich: board A (curved), board B, spacer — printable for builders without a workshop), each a vendored turtle_sim bundle via `turtle_sim_bundle.py`. Only the plug's mouth (`p_bottle_cap_d`/`p_collar_d`/`p_bottle_cap_h`) and the sand ballast container (`p_bottle_d`/`p_bottle_h`/`p_top_dome_h`) take the bottle; Hugger/cap/boards are pipe-sized and shipped as-is. The form's print clearance is recorded, not applied (no upstream param for it yet). The STLs are rendered at sync time (`sync_from_turtle_sim.py --render-stls`, needs OpenSCAD on the dev machine only) into `generator/turtle_sim/stl/` and copied into the job; a part with no up-to-date STL is delivered as SCAD. Rest of the plan: `docs/stl_generation_plan.md`. |
+| `generator/sync_from_turtle_sim.py` | Vendors turtle_sim's `build/params.json` (default `~/Repositories/PycharmProjects/turtle_sim`, else `../turtle_sim`) + the 5 wooden bundles (incl. `Turtle_Head_Fin.scad`) and the 7 control-tower bundles into `generator/turtle_sim/`. Pure copy; `--check` reports staleness. |
+| `generator/check_params_sync.py` | Asserts 81 shared-input / key-derived defaults across the generators against `generator/turtle_sim/params.json`. Runs in `npm run lint`. Mostly the input layer — the rest of `derive_dimensions()` still needs a human eye. |
 | `tools/turtle_view.py` | The one viewpoint shared by the `/turtles/generate` banner (`tools/turtle_hero/render.py` → `turtle-banner-cutout.webp`) and every Step 4 pen-and-ink card: head fin out to the left, rear fin to the right, sails turned 45° the same way. Each card adds only the turn its part gets when fitted to the turtle. To change the angle, edit it here and re-run both scripts; do not set a view per card. |
 | `tools/component_previews/render.py` | Renders the generator's Step 4 pen-and-ink cards `public/images/ecojoiners/head-fin.webp` and `sail-frame.webp`, plus 1000 px `ballast-fin-high` / `rear-fin-high` / `head-fin-high` / `sail-frame-high.webp` for the `/turtles/build` "Assemble Sail Components" panel (`sail-frame-high` is also on the sails PDF) from the vendored bundles, reusing `tools/assembly_drawings/render.py`. Re-run after an upstream shape change. Needs openscad, numpy, Pillow. |
-| `tools/assembly_drawings/turtle_steps.py` | Renders the `/turtles/build` "Put It All Together" drawings `public/images/ecojoiners/assembly/together-{1..3}.webp` from turtle_body's `src/Full_Turtle.scad` (not vendored — reads `~/PycharmProjects/turtle_body`, else `../turtle_body`, or `$TURTLE_BODY` / `$TURTLE_BODY_DIR`). Patches a temp copy so each `color()` filters one material, then inks via `component_previews/render.py`'s `draw_view()`. The Turtle Shell in scene 2 is a stand-in board. |
-| `generator/turtle_body/` | Vendored, do not hand-edit: `params.json` (upstream `p_*()` snapshot), `scad/*.scad` (the 4 bundles), `VERSION`. See its `README.md`. |
+| `tools/assembly_drawings/turtle_steps.py` | Renders the `/turtles/build` "Put It All Together" drawings `public/images/ecojoiners/assembly/together-{1..3}.webp` from turtle_sim's `src/Full_Turtle.scad` (not vendored — reads `~/Repositories/PycharmProjects/turtle_sim`, else `../turtle_sim`, or `$TURTLE_SIM` / `$TURTLE_SIM_DIR`). Patches a temp copy so each `color()` filters one material, then inks via `component_previews/render.py`'s `draw_view()`. The Turtle Shell in scene 2 is a stand-in board. |
+| `generator/turtle_sim/` | Vendored, do not hand-edit: `params.json` (upstream `p_*()` snapshot), `scad/*.scad` (the 4 bundles), `VERSION`. See its `README.md`. |
 | `generator/SYNC_PLAN.md` / `generator/SYNC_LOG.md` | The upstream-sync assessment and its running log. |
 | `generator/claude_code_ecojoiner_backend_prompt_v3_2.md` | Historical: the original brief for the 6FC backend. Not current documentation. |
 
@@ -414,7 +414,7 @@ Safety rules: user values are passed only inside a temp JSON file (`--json`), ne
 never through a shell. Output is confined to `public/ecojoiner_exports/<jobSlug>/` (served at
 `/ecojoiner_exports`); the trusted `generator/` source directory is never a write target.
 
-### Collar-lock position rule (turtle_body v7.12.0, 2026-12-02)
+### Collar-lock position rule (turtle_sim v7.12.0, 2026-12-02)
 
 The collar-lock hole on every Little/Master John is placed from the John's top slot, not
 centred on the bottle neck. Distance from the lock-hole centre to the near edge of the adjacent
@@ -428,11 +428,11 @@ t = 12, so the lock sits 77 mm from the John end and 60 mm from the clamp hole).
 Every step rounds **up** on purpose. It is fine for the lock screw to sit slightly higher
 than the bottle neck (toward the cap): the natural slope of the bottle guides the screw into
 position as it is turned in. It must never land on the support ring, which is the only
-side turtle_body's `eco_assert_valid()` checks. Don't "correct" the rounding back toward the
+side turtle_sim's `eco_assert_valid()` checks. Don't "correct" the rounding back toward the
 nominal neck centre. The 6FC PDF shows this distance as a dimension on the Little and Master
 John; the explanation lives here, not on the sheet.
 
-### Fin calibration rulers (turtle_body v6.6.0)
+### Fin calibration rulers (turtle_sim v6.6.0)
 
 Front/head and rear/back fin exports include signed millimetre rulers at the
 horizontal bottle axis, 0.3 mm engraved on both faces. `generator/fin_rulers.py`
@@ -444,7 +444,7 @@ face file registered about X=0 at the same Y=10 mm origin. See
 `generator/.venv/bin/python generator/verify_fin_rulers.py` (OpenSCAD only for
 verification, never in the website runtime).
 
-Upstream is `/home/russs/PycharmProjects/turtle_body`, which the sync script now finds by
+Upstream is `/home/russs/Repositories/PycharmProjects/turtle_sim`, which the sync script now finds by
 default (see "Checkout locations" above).
 
 ## Contributions, Commissioning & OpenBooks
@@ -494,7 +494,7 @@ fails it answers 500, so Stripe retries. Code: `controllers/contributionsControl
 **Stripe account (confirmed 2026-11-19).** hopeturtles.org has its **own Stripe account**,
 "HopeTurtles.org" (+ a "HopeTurtles.org sandbox" for testing), separate from **earthcal.app**'s
 but under the same Stripe organization. Separate accounts have separate keys, events and
-webhook endpoints, so earthcal's webhook (`~/WebstormProjects/earthcal/api/v1/stripe_webhook.php`)
+webhook endpoints, so earthcal's webhook (`~/Repositories/WebstormProjects/earthcal/api/v1/stripe_webhook.php`)
 never sees our sessions. The earlier safeguards stay anyway, as belt and braces: sessions carry
 `metadata.app = 'hopeturtles'` and our webhook ignores anything without it; the contributor's
 ID is `metadata.ht_buwana_id`, never `buwana_id` (the key earthcal's webhook acts on); and we

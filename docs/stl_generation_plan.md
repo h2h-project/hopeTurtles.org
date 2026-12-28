@@ -3,13 +3,13 @@
 Status: **in progress.** STL export works for the Hugger, control cap and
 board sandwich (2026-12-03; not committed or deployed yet).
 
-> **2026-12-10, turtle_body v8.0.0 (Turtle v1.2):** the cage is retired. The **Hugger**
+> **2026-12-10, turtle_sim v8.0.0 (Turtle v1.2):** the cage is retired. The **Hugger**
 > (`Hugger.scad`, `part="print"`, pipe-sized) replaces it as a component and a prebuilt STL.
 > The cage timings and speed-up notes below are history.
 
 - [x] Step 0: faster SCAD upstream.
 - [x] Step 2: prebuilt STLs for all fixed parts. The boards and spacer got flat print poses in
-  turtle_body v7.14.3.
+  turtle_sim v7.14.3.
 - [x] Steps 3–5 for the fixed parts: generator, server and page.
 - [ ] Step 1: OpenSCAD on the server (next).
 - [ ] Steps 3–5 for the bottle-sized parts: plug and ballast container, rendered per request.
@@ -21,11 +21,11 @@ Page: `/turtles/generate_control_tower`. Generator: `generator/objects/control_t
 ## Where we are
 
 The control tower generator writes **SCAD only**, one file per chosen component, each built
-from a vendored turtle_body bundle (`generator/turtle_body/scad/`) with the builder's bottle
+from a vendored turtle_sim bundle (`generator/turtle_sim/scad/`) with the builder's bottle
 written into the base `p_*()` literals. (This section describes the state before
 2026-12-03.)
 
-Not every part depends on the bottle (turtle_body v7.13.0):
+Not every part depends on the bottle (turtle_sim v7.13.0):
 
 | Component | Files | Follows the bottle? |
 |---|---|---|
@@ -77,22 +77,22 @@ same pattern: its wire channels are hulls of spheres at `$fn = 120`.
 ## Approach
 
 **Use the OpenSCAD CLI, not pure Python.** These are curved, revolved, filleted solids defined
-in turtle_body's SCAD. Re-modelling them with `trimesh`/`shapely` would mean hand-copying
-geometry and breaking the "turtle_body is the source of truth" rule. (The pure-Python STL idea
+in turtle_sim's SCAD. Re-modelling them with `trimesh`/`shapely` would mean hand-copying
+geometry and breaking the "turtle_sim is the source of truth" rule. (The pure-Python STL idea
 in CLAUDE.md's backlog is for the *flat wooden* parts and stays separate.)
 
 **Split the parts by whether they follow the bottle:**
 
-- **Fixed parts** (cage, cap, boards, spacer): render once per turtle_body release, vendor the
+- **Fixed parts** (cage, cap, boards, spacer): render once per turtle_sim release, vendor the
   STLs, and copy them into the job folder. No per-request render.
 - **Bottle-sized parts** (plug, ballast tray + lid): render per request. About 5 s total even on
   the old OpenSCAD.
 
 ## Steps
 
-### Step 0 — Simplify the slow SCAD upstream (turtle_body) — DONE (v7.13.1, 2026-12-02)
+### Step 0 — Simplify the slow SCAD upstream (turtle_sim) — DONE (v7.13.1, 2026-12-02)
 
-Done in turtle_body v7.13.1 and synced here: `cage_detail_fn()` = 32 for the bearing bumps
+Done in turtle_sim v7.13.1 and synced here: `cage_detail_fn()` = 32 for the bearing bumps
 (now a revolved quarter-disc with an exact pole vertex) and the M3 holes; the cap's wire-channel
 spheres at 24. Cage 84.5 → 9.1 s, cap 13.6 → 7.1 s, bounding boxes unchanged. The wave wall
 was left at 240 (only ~1 s more to gain). Upstream's mesh regression (`build/test.py`) is
@@ -100,7 +100,7 @@ maintainer-run and was **not** run; it compares bounding boxes, which did not mo
 
 Original notes:
 
-The cage/cap fixes belong in **turtle_body** (`lib/control_cage.scad`, `lib/control_cap.scad`),
+The cage/cap fixes belong in **turtle_sim** (`lib/control_cage.scad`, `lib/control_cap.scad`),
 not in the vendored copies here (those are never hand-edited). A patch bump per the bump rules:
 
 - Give small features their own resolution, independent of the part's `fn`: bearing
@@ -126,16 +126,16 @@ This makes SCAD-to-STL fast for users exporting at home as well as for the serve
 
 ### Step 2 — Prebuilt STLs for the fixed parts — DONE (2026-12-03)
 
-- In `generator/sync_from_turtle_body.py`, add a vendoring step for prebuilt STLs into
-  `generator/turtle_body/stl/`. Two options:
-  1. Copy turtle_body's `stls_v1.1/` exports. These are currently **v7.11.1** — they must be
+- In `generator/sync_from_turtle_sim.py`, add a vendoring step for prebuilt STLs into
+  `generator/turtle_sim/stl/`. Two options:
+  1. Copy turtle_sim's `stls_v1.1/` exports. These are currently **v7.11.1** — they must be
      re-exported upstream (`build/export_stl.py`) at the vendored version first, and the
      sync should refuse a version mismatch.
   2. Render them here from the vendored bundles (a `--render-stls` flag on the sync script,
      needs OpenSCAD on the dev machine), so they always match `VERSION`.
   Option 2 is preferred: one source, no version skew.
 - The board sandwich (board A, board B, spacer) ships as STLs: it's wood, but printing is the
-  no-workshop option. Upstream gaps to close first (turtle_body):
+  no-workshop option. Upstream gaps to close first (turtle_sim):
   - the boards have no print pose: they stand 200 mm tall and 6 mm thin. Add a
     `part="print"` that lays each board flat (a slicer can rotate it, but the default
     should already print well);
@@ -151,7 +151,7 @@ This makes SCAD-to-STL fast for users exporting at home as well as for the serve
 
 - Add `"stl"` to `SUPPORTED_FORMATS`.
 - For each chosen component:
-  - fixed part → copy `generator/turtle_body/stl/<name>.stl` into the job folder;
+  - fixed part → copy `generator/turtle_sim/stl/<name>.stl` into the job folder;
   - bottle-sized part → write the SCAD to a temp file (or the job folder), then
     `subprocess.run([openscad, "-o", out.stl, "--export-format", "binstl", in.scad],
     timeout=...)`, **no shell**, args never derived from user text (the job slug is already
@@ -161,7 +161,7 @@ This makes SCAD-to-STL fast for users exporting at home as well as for the serve
   path untouched.
 - Add each STL to the manifest as `GeneratedFile("stl", ...)`, file stems matching the SCAD
   stems (`_cage.stl`, `_bottom_plug.stl`, ...) so the page's label map works unchanged.
-- Check output: non-empty file and, optionally, bounding box within expected limits (turtle_body
+- Check output: non-empty file and, optionally, bounding box within expected limits (turtle_sim
   `build/export_stl.py` has `stl_bounds()` to borrow from).
 
 ### Step 4 — Node side
@@ -196,9 +196,9 @@ Only if renders still take more than ~30 s after Step 1:
 ### Step 7 — Print clearance (separate design decision)
 
 The form's Tight / Standard / Loose clearance (0.15 / 0.25 / 0.4 mm) is recorded in the manifest
-but **not applied**: turtle_body has no single print-clearance parameter. The fits are
+but **not applied**: turtle_sim has no single print-clearance parameter. The fits are
 separate values (`p_insert_shaft_radial_clearance()`, `p_cap_cage_radial_clearance()`,
-`ct_cheek_clearance()`, ...). Decide **in turtle_body** which ones the setting should drive
+`ct_cheek_clearance()`, ...). Decide **in turtle_sim** which ones the setting should drive
 (ideally a new `p_print_clearance()` they derive from), then override that one literal here.
 Don't invent the mapping in this repo.
 
@@ -206,24 +206,24 @@ Don't invent the mapping in this repo.
 
 - CLAUDE.md: update the `control_tower.py` row (STL supported, OpenSCAD dependency) and the
   "Safety rules" paragraph (OpenSCAD is now invoked, argv-only, no shell).
-- `generator/turtle_body/README.md`: document `stl/`.
-- `generator/SYNC_LOG.md`: note that a turtle_body bump now also means refreshing the
+- `generator/turtle_sim/README.md`: document `stl/`.
+- `generator/SYNC_LOG.md`: note that a turtle_sim bump now also means refreshing the
   prebuilt STLs.
 - Consider removing the **wall thickness** and **cut height** fields from the form: no
   v1.1 part uses them (left over from the cut-bottle control tower).
 
-## How the turtle_body link works (and why STL can use it too)
+## How the turtle_sim link works (and why STL can use it too)
 
-There is **no live link** to turtle_body over the web. `generator/sync_from_turtle_body.py`
-copies files from a local turtle_body checkout (`~/PycharmProjects/turtle_body`) into
-`generator/turtle_body/` (`params.json`, the `scad/` bundles, `VERSION`). Those copies are
+There is **no live link** to turtle_sim over the web. `generator/sync_from_turtle_sim.py`
+copies files from a local turtle_sim checkout (`~/Repositories/PycharmProjects/turtle_sim`) into
+`generator/turtle_sim/` (`params.json`, the `scad/` bundles, `VERSION`). Those copies are
 committed to this repo and reach production with the normal deploy (`git pull`). On every
 upstream release someone runs:
 
 ```bash
-python3 generator/sync_from_turtle_body.py   # copy the new master files in
+python3 generator/sync_from_turtle_sim.py   # copy the new master files in
 npm run lint                                 # includes check_params_sync.py
-git commit generator/turtle_body/ ...        # then deploy
+git commit generator/turtle_sim/ ...        # then deploy
 ```
 
 So the server always holds a **pinned, reviewed master copy** of the SCAD. Until someone
@@ -235,8 +235,8 @@ STL generation uses the same mechanism:
 - the fixed parts' STLs are rendered **at sync time** (Step 2, option 2) and vendored next
   to the SCAD, so one sync refreshes both, stamped with the same `VERSION`.
 
-Possible later improvement: make staleness visible. Add `sync_from_turtle_body.py --check`
-to CI (or to a turtle_body release checklist) so a new upstream version is flagged instead
+Possible later improvement: make staleness visible. Add `sync_from_turtle_sim.py --check`
+to CI (or to a turtle_sim release checklist) so a new upstream version is flagged instead
 of silently lagging. Fetching straight from GitHub at runtime is not recommended. If it's
 ever wanted, pin it to a release tag, not `main`.
 

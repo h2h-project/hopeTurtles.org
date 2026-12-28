@@ -23,7 +23,11 @@
         </div>
         <div>
           <h3><%= t.footer_regen || 'Regen Accounting' %></h3>
-          <p><%= t.footer_regen_blurb || 'Hosted in Indonesia, by Dewaweb with custom in site carbon accounting..' %></p>
+          <%# Unescaped so the Dewaweb link renders; the text comes only from our own locale files. %>
+          <p><%- (t.footer_regen_blurb || 'Hosted in Indonesia, by Dewaweb with custom in site carbon accounting..').replace(
+            'Dewaweb',
+            '<a href="https://www.dewaweb.com" target="_blank" rel="noreferrer">Dewaweb</a>'
+          ) %></p>
           <% if (includeWebsiteCarbon) { %>
             <div id="wcb" class="carbonbadge<%= theme === 'dark' ? ' wcb-d' : '' %>"></div>
             <script src="https://unpkg.com/website-carbon-badges@1.1.3/b.min.js" defer></script>

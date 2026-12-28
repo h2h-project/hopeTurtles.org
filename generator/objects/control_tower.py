@@ -1,17 +1,17 @@
 """Control tower (3D-printed parts) object.
 
-Upstream: turtle_body lib/control_tower.scad, control_cap.scad, hugger.scad,
+Upstream: turtle_sim lib/control_tower.scad, control_cap.scad, hugger.scad,
 control_board.scad, control_board_spacer.scad and sand_ballast.scad
-(turtle_body v7.1.0+; the PVC-pipe tower replaced the cut control bottle).
-turtle_body v8.0.0 (Turtle v1.2) retired the rotating control cage: the sail
+(turtle_sim v7.1.0+; the PVC-pipe tower replaced the cut control bottle).
+turtle_sim v8.0.0 (Turtle v1.2) retired the rotating control cage: the sail
 frame rides on the axle's flange coupling, and the printed Hugger ring under
 its bottom rails keeps it centred on the pipe. The "hugger" component
-replaces "cage". The .scad files written here are turtle_body's own vendored
-bundles (generator/turtle_body/scad/), with the builder's bottle written into
-the base `p_*()` literals -- the head fin's approach (turtle_body_bundle.py),
+replaces "cage". The .scad files written here are turtle_sim's own vendored
+bundles (generator/turtle_sim/scad/), with the builder's bottle written into
+the base `p_*()` literals -- the head fin's approach (turtle_sim_bundle.py),
 so no geometry is copied by hand.
 
-Which parts the bottle actually reaches (turtle_body v7.13.0):
+Which parts the bottle actually reaches (turtle_sim v7.13.0):
 
   * plug     -- its bottle-shaped mouth: p_bottle_cap_d() (and the neck,
                 p_bottle_neck_d() = cap - 3), p_collar_d(), p_bottle_cap_h().
@@ -27,7 +27,7 @@ p_*_clearance() values per joint), so nothing is overridden from it. Wood
 thickness (the board spacer, the ballast frame) stays at p_wood_t().
 
 STL: the parts in PREBUILT_STLS don't depend on the bottle, so they are rendered
-once at sync time (sync_from_turtle_body.py --render-stls) and copied into the
+once at sync time (sync_from_turtle_sim.py --render-stls) and copied into the
 job. No OpenSCAD runs on the server. A part with no up-to-date STL is delivered
 as SCAD instead when only STL was asked for (docs/stl_generation_plan.md).
 """
@@ -43,12 +43,12 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 from common import DESIGN_VERSION, LICENSE_ID, GeneratedFile, _to_float, _slugify
-import turtle_body_bundle as tbb
+import turtle_sim_bundle as tbb
 
 OBJECT_TYPE = "control_tower"
 SUPPORTED_FORMATS = ("scad", "stl")
 
-# turtle_body reference bottle (generator/turtle_body/params.json).
+# turtle_sim reference bottle (generator/turtle_sim/params.json).
 DEFAULTS = {
     "bottle_diameter": 84.0,   # p_bottle_d()
     "bottle_height": 305.0,    # p_bottle_h()
@@ -80,7 +80,7 @@ COMPONENT_FILES = {
 # File stems shipped as ready-made STLs. Pipe-sized parts only: a bottle-sized
 # part has no single STL.
 PREBUILT_STLS = ("hugger", "control_cap", "board_a_curved", "board_b", "board_spacer")
-STL_DIR = Path(__file__).resolve().parent.parent / "turtle_body" / "stl"
+STL_DIR = Path(__file__).resolve().parent.parent / "turtle_sim" / "stl"
 STL_INDEX = STL_DIR / "index.json"     # stem -> sha256 of the SCAD it was rendered from
 
 COMPONENT_ORDER = ("hugger", "cap", "plug", "ballast", "boards")
@@ -144,7 +144,7 @@ def parse_inputs_from_dict(data: Dict[str, object]) -> ControlTowerInputs:
 
 def _plug_errors(inputs: ControlTowerInputs) -> List[str]:
     """Bottle sizes the printed plug cannot be made for. Mirrors the asserts in
-    turtle_body lib/bottom_plug.scad control_plug() (v8.5.10), so the builder
+    turtle_sim lib/bottom_plug.scad control_plug() (v8.5.10), so the builder
     gets a message here instead of a .scad that refuses to render. Values come
     from the vendored params.json; only the board stack is repeated."""
     p = json.loads((STL_DIR.parent / "params.json").read_text(encoding="utf-8"))
@@ -267,7 +267,7 @@ def prebuilt_source(stem: str) -> str:
 def source_hash(source: str) -> str:
     # Without the version banner, so a release that leaves a part alone doesn't
     # force a re-render (OpenSCAD's output isn't byte-stable between runs).
-    source = re.sub(r"^//\s+Turtle Body version .*\n", "", source, count=1, flags=re.M)
+    source = re.sub(r"^//\s+Turtle Sim version .*\n", "", source, count=1, flags=re.M)
     return hashlib.sha256(source.encode("utf-8")).hexdigest()
 
 
@@ -282,7 +282,7 @@ def prebuilt_stl(stem: str) -> Optional[Path]:
 
 def stamped_stl(path: Path, stem: str) -> bytes:
     """Binary STL with the design version in its free-text 80-byte header."""
-    header = f"Hope Turtle {stem} turtle_body {DESIGN_VERSION} {LICENSE_ID}".encode("ascii")
+    header = f"Hope Turtle {stem} turtle_sim {DESIGN_VERSION} {LICENSE_ID}".encode("ascii")
     return header[:80].ljust(80) + path.read_bytes()[80:]
 
 

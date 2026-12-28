@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Generate the standalone Hope Turtle sail apparatus as OpenSCAD.
 
-Upstream: ../turtle_body/lib/sail_frame.scad + lib/params.scad. Since
-turtle_body v8.0.0 (Turtle v1.2) the frame has no rotating cage: the crossbar
+Upstream: ../turtle_sim/lib/sail_frame.scad + lib/params.scad. Since
+turtle_sim v8.0.0 (Turtle v1.2) the frame has no rotating cage: the crossbar
 connector sits on a flange coupling that grips the axle above the master cap,
 the two crossbar halves hang beside the cap disk under it, the two sail battens
 carry both crossbar layers at the top and the bottom rails near their foot,
@@ -11,9 +11,9 @@ the batten/rail corners, and screw eyes + a cord tie the tips. All joints are
 M3. The batten height is derived (no longer an input): its foot is level with
 the Hugger, which hangs 3 mm above the Ecojoiner.
 
-The SCAD is turtle_body's own Turtle_Sail_Apparatus.scad bundle (vendored by
-sync_from_turtle_body.py) with the builder's bottle and board dimensions
-written into its p_*() functions -- see turtle_body_bundle.py.
+The SCAD is turtle_sim's own Turtle_Sail_Apparatus.scad bundle (vendored by
+sync_from_turtle_sim.py) with the builder's bottle and board dimensions
+written into its p_*() functions -- see turtle_sim_bundle.py.
 
 Wrapped for the web pipeline by generator/objects/sails.py.
 
@@ -23,7 +23,7 @@ import argparse
 import math
 from pathlib import Path
 
-import turtle_body_bundle as tbb
+import turtle_sim_bundle as tbb
 
 BUNDLE = "Turtle_Sail_Apparatus.scad"
 PARTS = ("assembly", "top_bar_half", "top_bar_connector", "sail_batten",

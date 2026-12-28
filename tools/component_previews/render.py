@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Pen-and-ink drawings of the turtle's wooden components.
 
-Renders a turtle component straight from its vendored turtle_body bundle
-(generator/turtle_body/scad/, refreshed by generator/sync_from_turtle_body.py)
+Renders a turtle component straight from its vendored turtle_sim bundle
+(generator/turtle_sim/scad/, refreshed by generator/sync_from_turtle_sim.py)
 so the card always shows the current design: OpenSCAD exports the wooden
 parts as one STL, the mesh is split into its separate boards, and each board
 is inked with outlines plus wood-grain hatching that runs along its own long
@@ -38,7 +38,7 @@ from render import read_stl, view_matrix, rasterise, dilate  # noqa: E402
 sys.path.insert(0, str(HERE.parent))
 from turtle_view import SAIL_TURN, card_view  # noqa: E402
 
-BUNDLES = ROOT / "generator" / "turtle_body" / "scad"
+BUNDLES = ROOT / "generator" / "turtle_sim" / "scad"
 OUT_DIR = ROOT / "public" / "images" / "ecojoiners"
 
 SIZE = 500
@@ -51,7 +51,7 @@ LIGHT /= np.linalg.norm(LIGHT)
 # group is split into boards and grain-hatched; an optional "fabric" group
 # (the sails) is drawn as a light woven mesh in the same coordinates.
 # The view is the banner turtle's (tools/turtle_view.py) plus the turn each part
-# gets when it is fitted to the turtle (turtle_body src/Full_Turtle.scad).
+# gets when it is fitted to the turtle (turtle_sim src/Full_Turtle.scad).
 COMPONENTS = {
     "ecojoiner": (
         "Turtle_Core_Ecojoiner.scad",
@@ -76,7 +76,7 @@ COMPONENTS = {
     "sail_frame": (
         "Turtle_Sail_Apparatus.scad",
         {
-            # turtle_body v8.0.0 (Turtle v1.2): no cage; the printed Hugger
+            # turtle_sim v8.0.0 (Turtle v1.2): no cage; the printed Hugger
             # hangs under the bottom rails.
             "wood": 'sail_frame(part = "native_assembly", show_hardware = false, show_sails = false, show_hugger = false, colored = false);',
             "printed": 'translate([0, 0, sf_rail_z0()]) hugger();',

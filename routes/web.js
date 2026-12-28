@@ -121,12 +121,12 @@ router.get("/turtles/build", (req, res) => {
   });
 });
 
-// Form layout only so far — not yet wired to turtle_body's SCAD sources.
+// Form layout only so far — not yet wired to turtle_sim's SCAD sources.
 // Logged-out visitors get a dedicated login page (same URL, so the login's
 // returnTo brings them straight back) since the form runs off their saved
 // bottle profiles.
 // The page was /turtles/generate_control_bottle until the control unit became
-// the control tower (a PVC tube, turtle_body v7.11.0); keep old links working.
+// the control tower (a PVC tube, turtle_sim v7.11.0); keep old links working.
 router.get("/turtles/generate_control_bottle", (req, res) => {
   res.redirect(301, "/turtles/generate_control_tower");
 });

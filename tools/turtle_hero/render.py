@@ -3,8 +3,8 @@
 
     python3 tools/turtle_hero/render.py [picture.webp ...]
 
-Reads turtle_body's Full_Turtle_v1.2.scad (Turtle v1.2, cage-less) ($TURTLE_BODY_DIR, else
-~/PycharmProjects/turtle_body) and writes to public/images/:
+Reads turtle_sim's Full_Turtle_v1.2.scad (Turtle v1.2, cage-less) ($TURTLE_SIM_DIR, else
+~/Repositories/PycharmProjects/turtle_sim) and writes to public/images/:
 
   turtle-banner-cutout.webp    /turtles/generate: colour-coded parts
   turtle-natural-cutout.webp   /turtles/build: real-life colours, other viewpoint
@@ -26,8 +26,8 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "tools"))
 from turtle_view import CAMERA_AZIMUTH, CAMERA_TILT, SAIL_TURN  # noqa: E402
 
-TURTLE_BODY = Path(os.environ.get("TURTLE_BODY_DIR") or Path.home() / "PycharmProjects" / "turtle_body")
-SCAD = TURTLE_BODY / "Full_Turtle_v1.2.scad"
+TURTLE_SIM = Path(os.environ.get("TURTLE_SIM_DIR") or Path.home() / "Repositories" / "PycharmProjects" / "turtle_sim")
+SCAD = TURTLE_SIM / "Full_Turtle_v1.2.scad"
 OUT_DIR = REPO / "public" / "images"
 RENDER_PX = 4800          # supersampled: the OpenSCAD preview isn't antialiased
 OUT_HEIGHT = 1400
